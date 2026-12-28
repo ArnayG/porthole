@@ -5,3 +5,8 @@
 *.woff2 binary
 Preview.html linguist-generated=true
 core/pictures.hpp linguist-generated=true
+
+*.pdf binary
+*.3mf binary
+*.usdz binary
+*.jpg binary

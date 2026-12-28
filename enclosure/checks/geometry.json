@@ -1,0 +1,345 @@
+{
+  "inputs_mm_except_angles": {
+    "pcb_w": 101.5,
+    "pcb_h": 54.5,
+    "pcb_t": 1.6,
+    "mounting_dx": 94.5,
+    "mounting_dy": 47.9,
+    "pcb_hole": 3.2,
+    "glass_w": 83.0,
+    "aa_w": 73.44,
+    "aa_h": 48.96,
+    "aa_from_mic_end": 11.4,
+    "glass_stack": 4.2,
+    "component_height": 4.7,
+    "mic_end": 3.94,
+    "mic_side": 9.82,
+    "button_inset": 3.26,
+    "boot_offset": -13.7,
+    "reset_offset": 13.73,
+    "speaker_socket_from_mic_end": 74.39,
+    "glass_gap": 0.55,
+    "window_extra": 1.62,
+    "pilot": 2.15,
+    "clearance": 3.0,
+    "usb_mouth_w": 18.0,
+    "usb_mouth_h": 11.6,
+    "usb_axis_above_pcb": 1.65,
+    "speaker_w": 40.5,
+    "speaker_h": 28.5,
+    "speaker_t": 10.0,
+    "speaker_side_gap": 0.9,
+    "rim_standoff": 1.4,
+    "pad_compressed": 1.4,
+    "width": 124.0,
+    "height": 114.0,
+    "radius": 14.0,
+    "wall": 2.4,
+    "face": 2.4,
+    "back": 2.8,
+    "depth": 61.0,
+    "seam": 16.2,
+    "screen_y": -18.5,
+    "speaker_x": -23.0,
+    "speaker_y": 33.5,
+    "foot_x": 38.0,
+    "lean": 6.5,
+    "tape": 0.15,
+    "aerial_z": 31.0
+  },
+  "STEP": {
+    "valid_solids_after_reimport": 9,
+    "volume_mm3": 156932.456,
+    "relative_volume_error": 1.2353e-07
+  },
+  "reference_STEP": {
+    "valid_solids_after_reimport": 8,
+    "contains": [
+      "pcb",
+      "lcd_stack",
+      "components",
+      "usb_c",
+      "boot",
+      "reset",
+      "speaker_box",
+      "pad"
+    ]
+  },
+  "STL": {
+    "01_face": {
+      "size_mm": [
+        124.0,
+        114.0,
+        58.05
+      ],
+      "triangles": 40332,
+      "solid_mm3": 46115.66,
+      "relative_volume_error": 0.0002004,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "02_back": {
+      "size_mm": [
+        124.0,
+        114.0,
+        47.1
+      ],
+      "triangles": 48792,
+      "solid_mm3": 84758.36,
+      "relative_volume_error": 0.0001018,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "03_visor": {
+      "size_mm": [
+        104.0,
+        68.6,
+        4.25
+      ],
+      "triangles": 8686,
+      "solid_mm3": 7493.01,
+      "relative_volume_error": 0.0001288,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "04_tuning": {
+      "size_mm": [
+        18.657,
+        18.657,
+        10.1
+      ],
+      "triangles": 16054,
+      "solid_mm3": 2122.66,
+      "relative_volume_error": 6.5e-06,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "05_volume": {
+      "size_mm": [
+        14.6663,
+        14.6663,
+        9.3
+      ],
+      "triangles": 14158,
+      "solid_mm3": 1152.45,
+      "relative_volume_error": 3.52e-05,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "06_clamp": {
+      "size_mm": [
+        60.3,
+        7.8,
+        3.2
+      ],
+      "triangles": 1244,
+      "solid_mm3": 1424.2,
+      "relative_volume_error": 3.51e-05,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "08_aerial": {
+      "size_mm": [
+        83.3976,
+        51.4,
+        3.6
+      ],
+      "triangles": 6156,
+      "solid_mm3": 1907.54,
+      "relative_volume_error": 0.0001147,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "07_foot": {
+      "size_mm": [
+        75.2085,
+        14.6903,
+        10.5
+      ],
+      "triangles": 13490,
+      "solid_mm3": 5969.82,
+      "relative_volume_error": 1.96e-05,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "09_service_key": {
+      "size_mm": [
+        71.6,
+        7.5,
+        2.4
+      ],
+      "triangles": 2044,
+      "solid_mm3": 544.82,
+      "relative_volume_error": 9.09e-05,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "test_USBC": {
+      "size_mm": [
+        23.66,
+        55.24,
+        16.2
+      ],
+      "triangles": 3812,
+      "solid_mm3": 4389.92,
+      "relative_volume_error": 7.14e-05,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    },
+    "test_speaker": {
+      "size_mm": [
+        63.3,
+        37.3,
+        15.2
+      ],
+      "triangles": 13476,
+      "solid_mm3": 6508.93,
+      "relative_volume_error": 0.0001104,
+      "components": 1,
+      "closed": true,
+      "consistent_winding": true,
+      "degenerate_or_duplicate_faces": 0,
+      "manifold3d": "NoError"
+    }
+  },
+  "3MF": {
+    "objects": 11,
+    "extent_mm": [
+      238.0,
+      226.1285,
+      58.05
+    ],
+    "spacing_mm_minimum_checked": 3.0,
+    "layout_reference_bed_mm": [
+      256,
+      256
+    ],
+    "front_left_reserved_mm": [
+      18.0,
+      28.0
+    ],
+    "front_strip_reserved_mm": 20.0
+  },
+  "test_3MF": {
+    "objects": 3,
+    "extent_mm": [
+      96.48,
+      55.24,
+      16.2
+    ],
+    "spacing_mm_minimum_checked": 3.0,
+    "layout_reference_bed_mm": [
+      180,
+      180
+    ]
+  },
+  "interference": {
+    "printed_pairs": 36,
+    "gauges_and_hardware_vs_prints": 297,
+    "fasteners_vs_devices": 128,
+    "speaker_vs_board_and_plug": 14,
+    "tools_vs_board": 12,
+    "rear_insertion_and_driver_access": 24,
+    "positive_volume_clashes": 0
+  },
+  "minimum_gaps_mm": {
+    "active_after_0.8_XY_offset": 0.5176,
+    "printed_key_to_guide": 0.5909,
+    "active_pixels_to_aperture": 1.62,
+    "visible_window_to_aperture": 0.9419,
+    "glass_to_face": 0.55,
+    "mic_1.9_to_duct": 0.45,
+    "straight_usb_15x9_to_case": 1.0396,
+    "probe_2_to_boot_guide": 1.05,
+    "probe_2_to_reset_guide": 1.05,
+    "pcb_hole_radial_allowance": 0.35,
+    "speaker_side_gap": 0.9,
+    "speaker_rim_lift": 1.4,
+    "foam_after_compression": 1.4,
+    "rear_socket_radial_allowance": 0.5,
+    "aerial_key_allowance_per_side": [
+      0.35,
+      0.32
+    ]
+  },
+  "nominal_fastener_check": {
+    "board": {
+      "count": 4,
+      "M2.5_length_mm": 6,
+      "nominal_insertion_mm": 4.4,
+      "pilot_bottom_margin_mm": 1.75
+    },
+    "back": {
+      "count": 4,
+      "M2.5_length_mm": 8,
+      "nominal_insertion_mm": 5.05,
+      "pilot_bottom_margin_mm": 2.8
+    },
+    "knobs": {
+      "count": 2,
+      "M2.5_length_mm": 8,
+      "nominal_insertion_mm": 5.6,
+      "pilot_bottom_margin_mm": 1.05
+    },
+    "feet": {
+      "count": 4,
+      "M2.5_length_mm": 8,
+      "nominal_insertion_mm": 4.8,
+      "pilot_bottom_margin_mm": 2.2
+    },
+    "strap": {
+      "count": 2,
+      "M2.5_length_mm": 8,
+      "nominal_insertion_mm": 4.8,
+      "pilot_bottom_margin_mm": 2.95
+    }
+  },
+  "standing_width_depth_height_mm": [
+    124.0,
+    81.0658,
+    169.9236
+  ],
+  "grille_open_area_mm2": 562.0,
+  "desk_contact": {
+    "flat_pads": 4,
+    "fore_aft_limits_mm": [
+      -9.7192,
+      63.9632
+    ],
+    "uniform_solid_prints_only_centroid_mm": [
+      -0.5044,
+      29.5788,
+      61.9242
+    ]
+  }
+}

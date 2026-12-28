@@ -1,0 +1,200 @@
+{
+  "slicer": "Bambu Studio 02.06.00.51 CLI",
+  "nozzle_mm": 0.4,
+  "material": "Generic PETG",
+  "method": "Off-line slicing only. No print and no physical fit test.",
+  "settings": {
+    "wall_loops": 4,
+    "wall_generator": "Arachne",
+    "top_bottom_layers": 5,
+    "layer_mm": 0.2,
+    "support": false,
+    "sparse_infill": "15% gyroid",
+    "brim": "none",
+    "outer_wall_mm_per_s": 70,
+    "bridge_mm_per_s": 25
+  },
+  "jobs": {
+    "full_plate": {
+      "machine": "Bambu Lab A1",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 11,
+      "layers": 290,
+      "triangles": 166490,
+      "estimated_time": "8h 26m 26s",
+      "filament_g": 172.06,
+      "height_mm": 58.0
+    },
+    "coupons_plus_clamp": {
+      "machine": "Bambu Lab A1",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 3,
+      "layers": 81,
+      "triangles": 18532,
+      "estimated_time": "55m 23s",
+      "filament_g": 14.16,
+      "height_mm": 16.2
+    },
+    "full_plate_P1S": {
+      "machine": "Bambu Lab P1S",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 11,
+      "layers": 290,
+      "triangles": 166490,
+      "estimated_time": "7h 2m 50s",
+      "filament_g": 171.98,
+      "height_mm": 58.0
+    },
+    "coupons_plus_clamp_P1S": {
+      "machine": "Bambu Lab P1S",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 3,
+      "layers": 81,
+      "triangles": 18532,
+      "estimated_time": "48m 24s",
+      "filament_g": 14.17,
+      "height_mm": 16.2
+    },
+    "full_plate_X1C": {
+      "machine": "Bambu Lab X1 Carbon",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 11,
+      "layers": 290,
+      "triangles": 166490,
+      "estimated_time": "7h 4m 30s",
+      "filament_g": 172.22,
+      "height_mm": 58.0
+    },
+    "coupons_plus_clamp_X1C": {
+      "machine": "Bambu Lab X1 Carbon",
+      "status": "Success.",
+      "slice_warning": "",
+      "objects": 3,
+      "layers": 81,
+      "triangles": 18532,
+      "estimated_time": "50m 8s",
+      "filament_g": 14.41,
+      "height_mm": 16.2
+    }
+  },
+  "section_test": {
+    "method": "Every 0.2 mm, sample STL sections at layer midpoints with Manifold. Compare each island with the previous layer. Radius estimates the largest horizontal distance to the preceding section. It is not a prediction of sag.",
+    "parts": {
+      "01_face": {
+        "layers": 290,
+        "first_layer_islands": 5,
+        "bed_contact_mm2": 7237.6,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.53,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "02_back": {
+        "layers": 235,
+        "first_layer_islands": 11,
+        "bed_contact_mm2": 10982.8,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 2.56,
+        "large_spans_layer_midpoint_mm": [
+          [
+            32.3,
+            2.56
+          ]
+        ]
+      },
+      "03_visor": {
+        "layers": 21,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 2335.9,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.21,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "04_tuning": {
+        "layers": 50,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 233.3,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 1.07,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "05_volume": {
+        "layers": 46,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 136.0,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 1.07,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "06_clamp": {
+        "layers": 16,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 445.1,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.0,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "07_foot": {
+        "layers": 52,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 565.4,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.68,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "08_aerial": {
+        "layers": 18,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 445.4,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.21,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "09_service_key": {
+        "layers": 12,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 194.9,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.21,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "test_USBC": {
+        "layers": 81,
+        "first_layer_islands": 2,
+        "bed_contact_mm2": 1014.8,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.55,
+        "large_spans_layer_midpoint_mm": []
+      },
+      "test_speaker": {
+        "layers": 76,
+        "first_layer_islands": 1,
+        "bed_contact_mm2": 1785.3,
+        "unattached": [],
+        "max_unsupported_radius_mm_approx": 0.0,
+        "large_spans_layer_midpoint_mm": []
+      }
+    }
+  },
+  "files_sha256": {
+    "Porthole-35.step": "554905c747a0f1c0e6e8572fd406eec07f0432585052689af0be339315c13deb",
+    "Reference-only.step": "a02470f2139272eb981b4fa6429d31bb5565333ec8fc9e8305813a56568eec7f",
+    "01_face.stl": "ecd467375ff529444263ca9932b9fd669d4704d21f85e82138a365741dc02fb0",
+    "02_back.stl": "8a08bd9da553545b8d303baeed04cda21085d2fc4cb797bd2eca8383ad88882f",
+    "03_visor.stl": "3ff3f92d2b3d1da7a7360fc3234fa2fdf40a3a5bf1c2ea51ee05951caaafeaa5",
+    "04_tuning.stl": "fd993aa72ce85203af155c79d87d2271c6ef10ea1557a710b60c03178b45954a",
+    "05_volume.stl": "9b617303ed5cc29fdc50c33190eb6c711f4899dd9cf68fde7dfb4812dcc9a978",
+    "06_clamp.stl": "7bcf894f2b61039bff524fb0e8af27acef9aba67d56adf6fda9d90a20df261e0",
+    "07_foot.stl": "b6b58beba8eb2f8e65ba45bea1bae26fe8217f0865cc0550443e0472d1198a89",
+    "08_aerial.stl": "5328c3e6dc0a42e42fc366a8e27c8d6bbb938cab24803a43fea775325324ebf6",
+    "09_service_key.stl": "84fc6681a741f9cee2d224ebc017252490c9ed2ca87a107374bfa913bfe46177",
+    "Porthole-35_256mm.3mf": "f5538f22a6f157adc030f4d6384b8d74cb83fff9f2d4d1e172f7b702dc1c7eae",
+    "Fit-check.3mf": "fbc99e67dfae896f837637961a40beb9e0385fd7729e674325d9fd90c474f2ba",
+    "test_USBC.stl": "40a08944f349a1e971a9d8fc9758c0f9fed78fb502728b895cb3877db6c548ea",
+    "test_speaker.stl": "33af5361a76831a16af43a49fee5d3ccc76a266699d2a622d3b910efe0a57ff6"
+  }
+}
