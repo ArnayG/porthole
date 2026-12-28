@@ -90,6 +90,14 @@ def cases(directory):
     failure(lambda:flash.checked_image(directory))
     (directory/"Porthole.sha256").write_text(flash.digest(broken)+"  Porthole.bin\n")
     failure(lambda:flash.checked_image(directory))
+    # A locally repacked file can have a fresh outer digest and still
+    # contain an invalid bootloader, partition, segment size or trailing data.
+    for where in [150,28,0x8012,0x8040,0x10000+28]:
+        bad=bytearray(good)
+        bad[where]^=0x40
+        (directory/"Porthole.bin").write_bytes(bad)
+        (directory/"Porthole.sha256").write_text(flash.digest(bad)+"  Porthole.bin\n")
+        failure(lambda:flash.checked_image(directory))
     # A synthetic boot image followed by non-uniform "factory" bytes.
     original=good[:65536]+bytes(range(256))*((flash.FLASH-65536)//256)
     board=Board(original)

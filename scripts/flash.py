@@ -4,10 +4,14 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import struct
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FLASH = 16 * 1024 * 1024
+TABLE = 0x8000
+APP = 0x10000
+APP_CAPACITY = 12 * 1024 * 1024
 BLOCK = 256 * 1024
 JTAG = (0x303A, 0x1001)
 HELP = """Use a USB data cable directly to the Mac. Unplug other ESP boards.
@@ -32,13 +36,29 @@ def checked_image(folder):
     image = (folder / "Porthole.bin").read_bytes()
     expected = (folder / "Porthole.sha256").read_text().strip()
     require(expected == digest(image)+"  Porthole.bin", "Package checksum failed. Get a fresh copy.")
-    require(0x10000 < len(image) <= 0xC10000, "Unexpected package size.")
-    require(image[0x8000:0x800c] == bytes.fromhex("aa500000000001000000c000")
-            and image[0x8020:0x8022] == b"\xeb\xeb", "Wrong layout.")
-    for start in (0, 0x10000):
-        require(image[start] == 0xe9 and image[start+2:start+4] == b"\x02\x4f"
-                and image[start+12:start+14] == b"\x09\x00", "Expected 16 MB ESP32-S3.")
-    require(hashlib.sha256(image[0x10000:-32]).digest() == image[-32:], "Damaged application.")
+    require(APP + 256 < len(image) <= APP + APP_CAPACITY <= FLASH, "Unexpected package size.")
+    entry = image[TABLE:TABLE+32]
+    require(struct.unpack_from("<HBBII",entry)==(0x50AA,0,0,APP,APP_CAPACITY)
+            and image[TABLE+32:TABLE+34]==b"\xeb\xeb"
+            and image[TABLE+48:TABLE+64]==hashlib.md5(entry).digest()
+            and image[TABLE+64:APP]==b"\xff"*(APP-TABLE-64), "Wrong partition layout.")
+    # Check both embedded ESP image digests independently of the outer
+    # package checksum. Segment lengths must fit before any device is opened.
+    for start,limit,kind in ((0,TABLE,"bootloader"),(APP,len(image),"application")):
+        require(image[start]==0xe9 and image[start+2:start+4]==b"\x02\x4f"
+                and image[start+12:start+14]==b"\x09\x00", "Expected 16 MB ESP32-S3.")
+        error = f"Damaged {kind}."
+        require(image[start+23]==1 and 1<=image[start+1]<=16,error)
+        pos = start+24
+        for _ in range(image[start+1]):
+            require(pos+8<=limit,error)
+            pos += 8+struct.unpack_from("<I",image,pos+4)[0]
+        end = (pos+16) & ~15  # after checksum byte and 16-byte padding
+        require(end+32<=limit and image[end:end+32]==hashlib.sha256(image[start:end]).digest(),error)
+        if start==APP:
+            require(end+32==limit,error)
+        else:
+            require(image[end+32:limit]==b"\xff"*(limit-end-32),error)
     return image
 
 
@@ -173,7 +193,12 @@ def main(argv=None):
     require(esptool.__version__=="5.1.0", "Use the project's copy of esptool 5.1.0.")
     mode="restore" if args.restore else "backup" if args.backup_only else "install"
     payload=checked_image(ROOT / "install") if mode=="install" else None
-    if payload:print(f"Package verified  ·  {len(payload):,} bytes")
+    if payload:
+        used=len(payload)-APP
+        print(f"Package verified  ·  {len(payload):,} bytes")
+        print(f"Both themes  ·  {used:,} / {APP_CAPACITY:,} app bytes  ·  {APP_CAPACITY-used:,} free")
+        print("Target  ·  ESP32-S3  ·  16 MiB flash  ·  8 MiB octal PSRAM  ·  no SD card")
+
     if args.dry_run:
         if mode=="restore":
             print("Restore launcher ready. Backup selection requires a connected board.")
