@@ -16,20 +16,22 @@ api.setup(0);
 const ref=crc32(new Uint8Array(api.memory.buffer,api.frame(0,0,0,0),307200)).toString(16).padStart(8,'0');
 mkdirSync('.build',{recursive:true});
 const padded=Buffer.alloc(16*1024*1024,0xff);
-readFileSync('install/Porthole.bin').copy(padded);
+const image=readFileSync('install/Porthole.bin');
+image.copy(padded);
 const filename='.build/qemu-flash.bin';
 writeFileSync(filename,padded);
 const args=['-M','esp32s3','-m','8M','-drive','file='+filename+',if=mtd,format=raw',
   '-global','driver=timer.esp32s3.timg,property=wdt_disable,value=true',
   '-global','driver=ssi_psram,property=is_octal,value=true','-nic','none',
   '-nographic','-serial','mon:stdio','-no-reboot'];
-async function boot(i){
+async function boot(i,cut=false){
   const proc=spawn(qemu,args,{stdio:['ignore','pipe','pipe']});
   let log='',finished=false;
   function receive(bytes){
     log+=bytes.toString();
-    if(!finished && (/First frame CRC32 .*MiB/.test(log)||log.length>100000)){
-      finished=true;proc.kill('SIGTERM');
+    const milestone=cut?/esp_image: segment 0:/:/First frame CRC32 .*MiB/;
+    if(!finished && (milestone.test(log)||log.length>100000)){
+      finished=true;proc.kill(cut?'SIGKILL':'SIGTERM');
     }
   }
   proc.stdout.on('data',receive); proc.stderr.on('data',receive);
@@ -40,10 +42,25 @@ async function boot(i){
     clearTimeout(timeout);
     writeFileSync('.build/boot-'+i+'.log',log);
   }
-  assert(log.includes('SPI SRAM memory test OK') && log.includes('SPI Flash Size : 16MB'));
+  assert(log.includes('SPI Flash Size : 16MB') && log.includes('esp_image: segment 0:'),log.slice(-900));
   assert(!/Guru Meditation|abort\(\)|assert failed/.test(log));
-  assert(log.includes('First frame CRC32 '+ref+', PSRAM 8 MiB'),log.slice(-900));
   assert(readFileSync(filename).equals(padded),'Emulated flash changed');
+  if(cut){
+    assert(finished && proc.signalCode==='SIGKILL' && !log.includes('First frame CRC32'));
+    console.log('Power cut · stopped during image validation, flash unchanged');
+    return;
+  }
+  assert(log.includes('SPI SRAM memory test OK'));
+  assert(log.includes('First frame CRC32 '+ref+', PSRAM 8 MiB'),log.slice(-900));
   console.log(`Cold boot ${i} · S3, 16 MiB flash, 8 MiB OPI RAM, first-frame CRC32 ${ref}, flash unchanged`);
 }
-for(let i=1;i<=3;i++)await boot(i);
+await boot(1);
+// A normal install erases whole sectors only where the image is written.
+// Populate the leftover area with representative old data and cold boot.
+// Keep exactly the same flash backing file across a forced process kill.
+const erasedEnd=Math.ceil(image.length/4096)*4096;
+padded.fill(Buffer.from([0xb7,0x00,0xfa,0xd1,0x31,0xcc,0x45]),erasedEnd);
+writeFileSync(filename,padded);
+await boot(2);
+await boot('interrupted',true);
+await boot(3);

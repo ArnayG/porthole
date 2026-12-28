@@ -26,6 +26,8 @@ class Board:
     secure_download_mode=False
     chip=0x1840ef
     bad_at=None
+    cut_at=None
+    ram_code=1
     protected=False
 
     def __init__(self,original):
@@ -37,6 +39,7 @@ class Board:
     def read_spiflash_sfdp(self,address,bits):return 0xef
     def read_mac(self):return (2,2,3,4,5,6)
     def get_chip_revision(self):return 2
+    def get_psram_cap(self):return self.ram_code
     def get_encrypted_download_disabled(self):return False
     def get_secure_boot_enabled(self):return self.protected
     def get_flash_encryption_enabled(self):return self.protected
@@ -61,6 +64,9 @@ class Board:
         assert seq==self.seq
         self.seq+=1
         output=self.decoder.decompress(block)
+        if self.cut_at is not None and self.offset+len(output)>self.cut_at:
+            self.memory[self.offset:self.cut_at]=output[:self.cut_at-self.offset]
+            raise KeyboardInterrupt("simulated unplug during a compressed block")
         self.memory[self.offset:self.offset+len(output)]=output
         self.offset+=len(output)
     def flash_defl_finish(self,reboot,timeout):
@@ -110,6 +116,14 @@ def cases(directory):
     board.CHIP_NAME="ESP32"
     failure(lambda:flash.connect(esptool,board))
     board.CHIP_NAME="ESP32-S3"
+    # External PSRAM may have an unpopulated eFuse. The chip capacity
+    # hint must not prevent the original backup from being restored.
+    for code in (0,1,2,3,4):
+        board.ram_code=code
+        with contextlib.redirect_stdout(io.StringIO()) as finding:
+            flash.connect(esptool,board)
+        assert ("Could not confirm" in finding.getvalue())==(code!=1)
+    board.ram_code=1
     esp,mac=flash.connect(esptool,board)
     assert esp is board and mac=="020203040506"
     def run(action="install",confirm=True):
@@ -132,17 +146,30 @@ def cases(directory):
     assert flash.prior_image(directory,"112233445566") is None
     assert run("backup") and len(board.reads)==66
     assert run("restore") and board.writes==2 and board.memory==original
-    # A torn write can be retried without overwriting the saved image.
-    board.memory[:400000]=b"\xff"*400000
-    assert run() and board.writes==3
-    assert flash.prior_image(directory,mac)==original
+    # Drop power inside compressed writes to the actual bootloader,
+    # partition table and app. Retry without touching the saved factory bytes.
+    for where in (317,flash.TABLE+7,flash.APP+8801,len(good)-11):
+        board.cut_at=where
+        failure(run,KeyboardInterrupt)
+        assert board.memory[:where]==good[:where]
+        assert board.memory[where:len(good)]==b"\xff"*(len(good)-where)
+        assert flash.prior_image(directory,mac)==original
+    board.cut_at=None
+    assert run() and board.memory[:len(good)]==good
+    board.cut_at=12*1024*1024+17
+    failure(lambda:run("restore"),KeyboardInterrupt)
+    assert board.memory!=original and flash.prior_image(directory,mac)==original
+    board.cut_at=None
+    assert run("restore") and board.memory==original
+    assert len(board.reads)==66
+    writes=board.writes
     file=next(directory.glob("before-*.bin"))
     file.write_bytes(bytes(16))
     failure(lambda:run("restore"))
     failure(run)
-    assert board.writes==3
+    assert board.writes==writes
 
 if __name__=="__main__":
     with TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
         cases(Path(tmp))
-    print("Installer · refused wrong targets and damaged data, resumed backup, installed, restored 16 MiB and recovered from interruption")
+    print("Installer · refused wrong targets and damaged data, resumed backup, installed, recovered four interrupted installs and an interrupted 16 MiB restore")

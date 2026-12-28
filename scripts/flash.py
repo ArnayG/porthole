@@ -16,7 +16,7 @@ BLOCK = 256 * 1024
 JTAG = (0x303A, 0x1001)
 HELP = """Use a USB data cable directly to the Mac. Unplug other ESP boards.
 Hold BOOT, tap RESET, release BOOT, wait a moment and run this again.
-The 3.5-inch board can always enter the ROM loader this way."""
+This key sequence requests the ESP32-S3 ROM loader."""
 
 
 class InstallError(Exception):
@@ -142,6 +142,9 @@ def connect(loader,rom):
             "A protected device cannot use this installer.")
     mac = bytes(rom.read_mac()).hex()
     require(len(mac)==12 and mac not in ("00"*6,"ff"*6),"Unknown chip identity.")
+    # Espressif's S3 eFuse only identifies RAM inside the package. A zero
+    # can also mean an external chip. The power-on memory test is definitive.
+    psram = {1:8, 2:2, 3:16, 4:4}.get(rom.get_psram_cap())
     esp = loader.run_stub(rom)
     require(esp.IS_STUB, "Could not load Espressif's RAM helper.")
     loader.attach_flash(esp)
@@ -149,6 +152,10 @@ def connect(loader,rom):
     require(size=="16MB", f"Expected 16 MB of flash. Found {size!s}.")
     esp.flash_set_parameters(FLASH)
     print(f"\nESP32-S3  ·  {size}  ·  board {mac[-6:].upper()}")
+    if psram:
+        print(f"Chip reports {psram} MiB embedded PSRAM.")
+    if psram != 8:
+        print("Could not confirm the expected 8 MiB octal PSRAM. Check the N16R8 board marking.")
     print("The chip ID cannot distinguish LCDs. Check for the Hosyond 3.5-inch 320 x 480 capacitive board.")
     return esp, mac
 

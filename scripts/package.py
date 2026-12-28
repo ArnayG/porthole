@@ -35,6 +35,7 @@ def main():
     for guard in ("CONFIG_SPIRAM_MODE_OCT", "CONFIG_ESP_BROWNOUT_DET",
                   "CONFIG_BT_NIMBLE_ENABLED", "CONFIG_BT_NIMBLE_SM_SC",
                   "CONFIG_BT_NIMBLE_ROLE_PERIPHERAL", "CONFIG_BT_CONTROLLER_ENABLED",
+                  "CONFIG_STDATOMIC_S32C1I_SPIRAM_WORKAROUND",  # BLE queue counters in PSRAM
                   "CONFIG_BT_NIMBLE_GATT_SERVER",
                   "CONFIG_ESPTOOLPY_FLASHSIZE_16MB", "CONFIG_UAC_SUPPORT_MACOS"):
         check(f"\n{guard}=y" in config, f"Missing option: {guard}")
@@ -63,11 +64,14 @@ def main():
                                   BUILD / "porthole.elf"], text=True)
     symbols = {line.split()[-1] for line in nm.splitlines() if line.split()}
     for expected in ("esp_bt_controller_init", "ble_gap_adv_start", "ble_sm_inject_io",
-                     "ble_gatts_chr_updated", "tud_connect"):
+                     "ble_gatts_chr_updated", "tud_connect",
+                     "__wrap_tud_descriptor_configuration_cb"):
         check(expected in symbols, f"Missing {expected}")
     forbidden = {"esp_wifi_init", "esp_wifi_start", "esp_wifi_connect", "httpd_start",
                  "nvs_flash_init", "nvs_set_blob", "esp_flash_write", "esp_flash_erase_region"}
     check(symbols.isdisjoint(forbidden), f"Unexpected runtime feature {symbols & forbidden}")
+    check(bytes.fromhex("0902980002010080fa080b000201002000") in app and
+          b"Porthole Speaker\x00" in app, "Missing USB speaker configuration")
     check(len(app)+APP_OFFSET <= 16*1024**2 and b"Porthole %02X%02X" in app,
           "Invalid Bluetooth install image")
     merged = bytearray()

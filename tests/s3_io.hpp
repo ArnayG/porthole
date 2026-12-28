@@ -196,6 +196,27 @@ esp_err_t __wrap_i2s_channel_write(i2s_chan_handle_t,const void *buf,size_t size
 
 esp_err_t __wrap_uac_device_init(uac_device_config_t *cfg){
     CHECK(cfg->output_cb && !cfg->input_cb && cfg->set_mute_cb && cfg->set_volume_cb);
+    // Call the actual UAC2 descriptor selected by the product linker.
+    auto *d=tud_descriptor_configuration_cb(0);
+    CHECK(d && d[0]==9 && d[1]==2 && d[4]==2 && d[7]==0x80 && d[8]==250);
+    CHECK(!tud_descriptor_configuration_cb(1));
+    unsigned size=d[2]+d[3]*256U;
+    CHECK(size==TUD_CONFIG_DESC_LEN+TUD_AUDIO_DEVICE_DESC_LEN);
+    unsigned endpoints=0;
+    for(unsigned at=0;at<size;){
+        const auto *p=d+at;
+        CHECK(size-at>=2 && p[0]>=2 && at+p[0]<=size);
+        if(p[1]==5){
+            CHECK(p[0]==7);
+            unsigned bytes=p[4]+p[5]*256U;
+            if(p[2]==0x01 && p[3]==0x05 && bytes==196)endpoints|=1;
+            else if(p[2]==0x81 && p[3]==0x11 && bytes==4)endpoints|=2;
+            else CHECK(false);  // No microphone endpoint.
+        }
+        at+=p[0];
+    }
+    CHECK(endpoints==3);
+    printf("RIG USB speaker descriptor OK, 500 mA, stereo OUT and feedback only\n");
     host=*cfg;mounted=true;return ESP_OK;
 }
 bool __wrap_tud_mounted(){return mounted;}
