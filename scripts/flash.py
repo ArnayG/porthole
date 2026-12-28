@@ -161,8 +161,8 @@ def transfer(loader, esp, mac, folder, action, package, prompt=input):
 def main(argv=None):
     os.umask(0o077)
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true",help="check the chosen launcher without opening a port")
     action=parser.add_mutually_exclusive_group()
-    action.add_argument("--dry-run", action="store_true",help="check the installer without opening a port")
     action.add_argument("--restore",action="store_true",help="restore this board's original flash")
     action.add_argument("--backup-only",action="store_true",help="save the original flash without writing")
     parser.add_argument("--port",help="select an Espressif USB Serial/JTAG device")
@@ -175,6 +175,8 @@ def main(argv=None):
     payload=checked_image(ROOT / "install") if mode=="install" else None
     if payload:print(f"Package verified  ·  {len(payload):,} bytes")
     if args.dry_run:
+        if mode=="restore":
+            print("Restore launcher ready. Backup selection requires a connected board.")
         print(f"Espressif esptool {esptool.__version__} ready. No USB device opened.")
         return
     name=choose_device(list_ports.comports(),args.port)

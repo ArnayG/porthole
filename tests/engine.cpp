@@ -71,6 +71,8 @@ void controls(){
         tap(w,451,283);assert(w.sky()==!theme);
     }
     tap(w,28,281);assert(w.view==View::Settings);
+    tap(w,0,150);tap(w,479,151);tap(w,8,212);tap(w,477,209);
+    assert(!w.still && !w.flip && w.view==View::Settings && !w.sky());
     tap(w,193,98);assert(w.light==1);
     tap(w,403,93);assert(w.light==10);
     tap(w,136,153);assert(w.still);
@@ -84,13 +86,21 @@ void controls(){
     tap(w,292,250);assert(w.view==View::Window);
     tap(w,340,289);assert(w.view==View::Sound);
     tap(w,312,213);assert(w.view==View::Sound && w.requested==Route::Local);
-    w.hw.codec=true;tap(w,189,94);assert(w.volume==0);
+    w.hw.codec=true;
+    tap(w,89,97);tap(w,472,102);tap(w,3,215);tap(w,478,209);
+    assert(w.volume==5 && w.requested==Route::Local && w.view==View::Sound);
+    tap(w,189,94);assert(w.volume==0);
     tap(w,400,89);assert(w.volume==1);
     tap(w,353,93);assert(w.volume==10);
     tap(w,128,150);w.takeSound();assert(w.quiet);
     tap(w,260,155);assert(w.takeSound()==Cue::Test && w.soundTest);
     tap(w,125,210);assert(w.requested==Route::Wifi && w.view==View::Wireless);
     w.hw.live=w.requested;
+    w.hw.codes[0].size=29;w.hw.codes[1].size=25;
+    tap(w,137,105);assert(w.scanPage==-1);
+    tap(w,100,196);assert(w.scanPage==1);
+    tap(w,392,78);assert(w.scanPage==0 && w.view==View::Wireless);
+    tap(w,50,273);assert(w.view==View::Wireless && w.requested==Route::Wifi);
     tap(w,345,250);assert(w.view==View::Window && w.requested==Route::Wifi);
     tap(w,340,289);tap(w,321,210);
     assert(w.hint>0 && !w.soundTest && w.view==View::Sound && w.requested==Route::Wifi);

@@ -53,6 +53,6 @@ Start with the **[14 g fit-check plate](enclosure/test-fit/Fit-check.3mf)** and 
 
 ## Verification status
 
-Built and emulated before hardware delivery. Tests cover the complete 480 × 320 mapping in both orientations, all six game variants, native and WebAssembly output, resampling and buffering, recovery and a packaged S3 boot through the first rendered frame. The actual panel, touchscreen, audio, radio, power draw and physical fit still need a bench test. See [test details and limitations](docs/development.md).
+Built and emulated before hardware delivery. Tests cover the complete 480 × 320 mapping in both orientations, all six game variants, native and WebAssembly output, audio buffering, recovery and a packaged S3 boot through the first rendered frame. A separate S3 test build uses simulated peripherals to run the display driver, touch and audio tasks together, including file playback during a game. The actual panel, touchscreen, audio, radio, power draw and physical fit still need a bench test. See [test details and limitations](docs/development.md).
 
 This is a personal fan project. Character artwork adapts the owner’s uploaded references. No film still, comic scan, soundtrack, factory image or personal audio file is distributed in this repo.

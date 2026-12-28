@@ -73,6 +73,10 @@ def failure(fn,error=flash.InstallError):
 
 def cases(directory):
     # No serial interface, USB discovery or connection is used in this test.
+    from unittest.mock import patch
+    with patch("serial.tools.list_ports.comports",side_effect=AssertionError("Dry run opened USB")):
+        for flags in ([], ["--restore"], ["--backup-only"]):
+            flash.main([*flags,"--dry-run"])
     def device(pid=0x1001, name="1"):
         return SimpleNamespace(vid=0x303a,pid=pid,device="/dev/cu.usbmodem"+name)
     failure(lambda:flash.choose_device([device(1)]))

@@ -53,7 +53,7 @@ tap(240,137);for(let i=0;i<18;i++)idle(100);
 tap(86,89);tap(102,250);tap(416,47);
 tap(449,284);idle();tap(238,121);idle(100);
 events.push([55,1,225,136],[110,1,344,58],[110,1,389,164],[75,0,392,161]);
-tap(82,87);tap(241,248);tap(421,46);tap(220,288);tap(180,116);tap(331,248);
+tap(82,87);tap(143,248);tap(421,46);tap(220,288);tap(180,116);tap(331,248);
 for(let i=0;i<21;i++)idle(100);
 tap(444,21);tap(160,255);tap(180,181);tap(341,252);
 for(let i=0;i<21;i++)idle(100);
@@ -105,6 +105,7 @@ const mono=Buffer.from(scope.encode({numberOfChannels:1,getChannelData:i=>left},
 assert.equal(mono.readInt16LE(0),16384);assert.equal(mono.readInt16LE(2),-16384);
 console.log('Wi-Fi · test WAV, channel mixing, clipping and little-endian PCM passed');
 const image=readFileSync('install/Porthole.bin');
+assert(!image.includes(Buffer.from('RIG PASS')),'Test image must stay out of the installer');
 assert(image.includes(atlas),'Repackage firmware with fresh atlas');
 assert(image.includes(Buffer.from(html)),'Repackage firmware with fresh player');
 const sha=createHash('sha256').update(image).digest('hex');

@@ -40,6 +40,7 @@ idf.py build size
 cd ..
 python3 scripts/package.py
 ./Install.command --dry-run
+./Restore.command --dry-run
 npm test
 ```
 
@@ -95,6 +96,17 @@ npm run test:boot
 ```
 
 Three cold boots load the checked-in image, with a 16 MiB flash file and 8 MiB octal PSRAM. The test checks memory, the CRC32 of the first rendered RGB565 image against WASM and that the flash file is unchanged. It ends just before the display controller is needed. QEMU disables its watchdog for this check, following ESP-IDF’s invocation. The product keeps brownout detection and its normal watchdog configuration. The [emulated peripheral list](https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/README.md) excludes general SPI, I²C, I²S and Wi-Fi. Real boot timing, USB enumeration, physical audio, touchscreen alignment, heat, power loss and printed fit remain hardware tests.
+
+### Run the controllers together
+
+With the same ESP-IDF and QEMU environment, run `python tests/rig.py` from the project root. The [test builder](../tests/rig.py) copies the sources to `.build/rig` and links [stand-ins for the unsupported peripherals](../tests/rig.cpp) into that copy. The packaged firmware and production CMake targets stay separate. Never flash this test build.
+
+- The display test inspects all 63 control writes, QSPI flags, address windows, DMA memory and buffer lifetimes. It reconstructs the first displayed frame from 30 big-endian strips and checks its CRC32 against `75ede1aa`.
+- The test injects 32 touches into the simulated I²C registers, including contacts outside slot zero. FreeRTOS runs the real touch reader, event queue, game loop and audio mixer. The test checks corners, gesture responses, both scenes and short and long BOOT releases.
+- The ESP-IDF HTTP server and lwIP run inside QEMU. A local client loads the actual phone page and verifies that a request from the wrong origin is refused. Two 400 responses in this log are expected. The test plays audio, switches to USB, checks stereo downmix and mute through USB callbacks, then restarts Wi-Fi mode.
+- During a steering game the client sends 30 blocks of 4,096 samples and one of 239 samples on one connection. It checks that all **123,119** samples reach the simulated I²S output. It also checks that the emulated flash stays unchanged. The test uses no radio or actual USB host. Timing in QEMU is unsuitable for estimating real FPS or network performance.
+
+The original test occasionally stalled while fetching the player page. The server now lets TCP combine its many small HTTP header writes on the initial page, then requests prompt delivery of each audio acknowledgement. The same source-switching test completed 15 consecutive runs after that change.
 
 ## Hardware acceptance
 

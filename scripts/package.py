@@ -43,6 +43,7 @@ def main():
     boot, table, app = (parts[k] for k in sorted(parts))
     validate_segment(boot, "bootloader")
     validate_segment(app, "app")
+    check(b"RIG PASS" not in app, "Refusing to package a peripheral test build")
     check(len(app) <= APP_LIMIT, "App overlaps end of its partition")
     check(struct.unpack("<HBBII", table[:12]) == (0x50AA, 0, 0, APP_OFFSET, APP_LIMIT)
           and table[32:34] == b"\xeb\xeb" and table[64:] == b"\xff"*(len(table)-64),

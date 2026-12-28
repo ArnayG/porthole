@@ -113,8 +113,7 @@ void mix(void*){
         for(unsigned i=0;i<block;i++){
             int sample=0;
             if(i<n)sample=src[i];
-            else if(n==block-1 && i==n)sample=src[i-1];
-            if(n==block+1 || n==block-1){
+            if(source==Route::USB && (n==block+1 || n==block-1)){
                 // Interpolate the small rate correction evenly over the block.
                 unsigned pos=i*(n-1);
                 unsigned a=pos/(block-1),part=pos%(block-1);

@@ -34,8 +34,16 @@ esp_err_t reject(httpd_req_t* r,const char* why){
     httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,why);
     return ESP_FAIL; // close even if unread data remains on the socket
 }
+void paceReply(httpd_req_t *r, int immediate){
+    // HTTPD writes the initial page headers in many fragments. Let TCP combine
+    // them. Only the small per-block acknowledgements need low latency.
+    const int fd=httpd_req_to_sockfd(r);
+    if(setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&immediate,sizeof immediate)<0)
+        ESP_LOGW(tag,"TCP_NODELAY unavailable");
+}
 esp_err_t page(httpd_req_t* request){
     if(!ourHost(request))return reject(request,"Open http://192.168.4.1");
+    paceReply(request,0);
     httpd_resp_set_hdr(request,"Cache-Control","no-store");
     httpd_resp_set_hdr(request,"Content-Security-Policy",
         "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
@@ -64,6 +72,7 @@ esp_err_t command(httpd_req_t* r){
     }
     char b[12];
     snprintf(b,sizeof b,"%u",queued);
+    paceReply(r,1);
     httpd_resp_set_type(r,"text/plain");
     return httpd_resp_sendstr(r,b);
 }
@@ -85,14 +94,6 @@ esp_err_t serve(){
     httpd_config_t cfg=HTTPD_DEFAULT_CONFIG();
     cfg.stack_size=6144;
     cfg.max_req_hdr_len=2048;
-    // Small acknowledgements pace the sender. Keep header/body writes from
-    // waiting on the peer's delayed ACK for longer than one 85 ms block.
-    cfg.open_fn=[](httpd_handle_t,int fd)->esp_err_t {
-        int on=1;
-        if(setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&on,sizeof on)<0)
-            ESP_LOGW(tag,"TCP_NODELAY unavailable");
-        return ESP_OK;
-    };
     cfg.max_open_sockets=4;cfg.lru_purge_enable=true;
     cfg.recv_wait_timeout=2;cfg.send_wait_timeout=2;
     cfg.core_id=0;cfg.task_priority=4;

@@ -136,7 +136,10 @@ void World::tap(int x,int y) {
         if(box(x,y,247,213,141,52))home();
         return;
     }
-    if(x>=387 && y<82) {home();return;}
+    // Leave a finger-width target around the close mark and keep touches
+    // on the paper margins from changing settings or enabling a radio.
+    if(box(x,y,384,13,64,61)) {home();return;}
+    if(!box(x,y,57,74,379,211))return;
     switch(view){
     case View::Log:
         if(box(x,y,61,82,374,158)) {
@@ -146,7 +149,7 @@ void World::tap(int x,int y) {
         } else if(y>=242)home();
         break;
     case View::Note:
-        if(y>219) {if(x<243)change(View::Log);else home();}
+        if(y>219) {if(x<224)change(View::Log);else home();}
         break;
     case View::Games:
         if(box(x,y,60,79,378,189)){
@@ -172,8 +175,8 @@ void World::tap(int x,int y) {
         soundTest=false;
         hint=0;
         if(y>=74&&y<124) {
-            if(x<178) volume=max(0,volume-1);
-            if(x>=363)volume=min(10,volume+1);
+            if(x>=125&&x<179) volume=max(0,volume-1);
+            if(x>=361&&x<425)volume=min(10,volume+1);
         }
         if(y>=128&&y<184) {
             if(x<238)quiet=!quiet;
@@ -189,7 +192,7 @@ void World::tap(int x,int y) {
         break;
     case View::Cable: case View::Wireless:
         if(view==View::Wireless && !hw.simulator && hw.codes[0].size && hw.codes[1].size
-           && y>=77 && y<228 && x>=60 && x<427){
+           && (box(x,y,60,173,205,55)||box(x,y,265,74,162,154))){
             scanPage=1-(scanPage<0?int(hw.connected):scanPage);
         }else if(y>=228){
             if(x<240){requested=Route::Local;change(View::Sound);}
