@@ -1,0 +1,7 @@
+*.bin binary
+*.stl binary
+*.step -diff
+*.png binary
+*.woff2 binary
+Preview.html linguist-generated=true
+core/pictures.hpp linguist-generated=true
