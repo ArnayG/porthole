@@ -17,6 +17,7 @@ const b64=file=>fs.readFileSync(file).toString('base64');
 const html=fs.readFileSync('web/preview.html','utf8')
   .replace('/* CSS */',()=>fs.readFileSync('web/preview.css','utf8'))
   .replace('/* JS */',()=>fs.readFileSync('web/preview.js','utf8'))
+  .replace('__PINE__',b64('web/pine.webp'))
   .replace('__WASM__',module.toString('base64'))
   .replace('__ART__',deflateSync(art,{level:9}).toString('base64'))
   .replace('__HAND__',b64('node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2'))

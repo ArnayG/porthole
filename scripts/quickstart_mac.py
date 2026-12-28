@@ -107,5 +107,5 @@ for x,file,title,copy in [
     screen(file,x,566,168)
     label(x,697,title,'narrow',11,teal)
     block(x,713,copy,166,2,10,12.5)
-footer('CASE   /   START WITH THE 14 G FIT-CHECK PLATE','PORTHOLE   /   PRIVATE PROJECT REPO','https://github.com/ArnayG/porthole')
+footer('CASE   /   TRY FIT-X1C-0.6.3MF FIRST','PINE TV   /   PRINT FILES & GUIDE','https://github.com/ArnayG/porthole/tree/main/enclosure/pine')
 c.save()

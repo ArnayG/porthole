@@ -63,9 +63,8 @@ function reflect(){
   previous=stamp;
   const hint=view===0?strings[0][channel]:strings[view];
   $('hint').textContent=hint||'Tap the screen to explore.';
-  $('channel').style.setProperty('--turn',channel?'40deg':'-40deg');
-  $('volume').style.setProperty('--turn',(volume-5)*23+'deg');
-  $('volume').setAttribute('aria-valuenow',volume);
+  $('channel').title=channel?'Switch to Rocky (T)':'Switch to Snoopy (T)';
+  $('volume').value=String(volume);
   canvas.style.filter=light===8?'none':'brightness('+(0.28+light*.09)+')';
   canvas.style.transform=flip?'rotate(180deg)':'none';
   $('player').hidden=!route;
@@ -104,28 +103,10 @@ canvas.onpointerup=e=>{
 canvas.onpointermove=e=>{if(e.pointerId===held)send(e,true);};
 canvas.onlostpointercapture=canvas.onpointercancel=cancel;
 $('channel').onclick=()=>{audioStart();engine?.switch_channel();};
-let drag=0,startVol=0,knob=null;
-$('volume').onpointerdown=e=>{
+$('volume').oninput=e=>{
   if(!engine)return;
-  e.currentTarget.setPointerCapture(e.pointerId);knob=e.pointerId;
-  drag=e.clientX-e.clientY;startVol=state(2);audioStart();
-};
-$('volume').onpointermove=e=>{
-  if(e.pointerId!==knob)return;
-  const vol=Math.max(0,Math.min(10,startVol+Math.round((e.clientX-e.clientY-drag)/9)));
-  if(vol!==state(2))engine.set_volume(vol);
-};
-$('volume').onpointerup=e=>{
-  if(knob!==e.pointerId)return;
-  if(Math.abs(e.clientX-e.clientY-drag)<4){
-    const r=e.currentTarget.getBoundingClientRect();engine.set_volume(startVol+(e.clientX<r.left+r.width/2?-1:1));
-  }
-  knob=null;
-};
-$('volume').onlostpointercapture=()=>{knob=null;};
-$('volume').onkeydown=e=>{
-  if(!engine||!e.key.startsWith('Arrow'))return;
-  audioStart();e.preventDefault();engine.set_volume(state(2)+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));
+  audioStart();
+  engine.set_volume(e.currentTarget.valueAsNumber);
 };
 $('reset').onclick=()=>{cancel();releaseAudio();engine?.setup(reduced);};
 $('guide').onclick=()=>{cancel();engine?.pause_game();$('helpPage').showModal();};

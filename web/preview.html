@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#172c36">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#efe8d8">
 <title>Porthole • Rocky &amp; Snoopy</title>
 <style>/* CSS */</style>
 </head>
@@ -29,12 +29,12 @@
   <nav aria-label="Simulator tools">
     <button id="guide"><svg><use href="#help"/></svg><span>Guide</span></button>
     <button id="silence" aria-label="Mute preview" title="Mute preview (M)"><svg><use href="#audio"/></svg></button>
+    <input id="volume" type="range" min="0" max="10" step="1" value="5" aria-label="Volume" title="Volume">
     <button id="focus" aria-label="Screen only" title="Screen only (F)"><svg><use href="#expand"/></svg></button>
   </nav>
 </header>
 <main>
   <div class="stage">
-    <div class="feet"></div>
     <section class="case" aria-label="Porthole television simulator">
       <div class="surround">
         <div class="rim">
@@ -42,12 +42,7 @@
           <div id="loading" role="status">Warming up the screen…</div>
         </div>
       </div>
-      <div class="deck">
-        <div class="slots" aria-hidden="true"></div>
-        <div class="badge" aria-hidden="true"><i></i><i></i><i></i><strong>35</strong></div>
-        <button id="channel" class="dial" title="Switch Rocky and Snoopy (T)" aria-label="Change theme"><i></i><span>Channel</span></button>
-        <div id="volume" class="dial" role="slider" aria-label="Volume" tabindex="0" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5" title="Drag or press arrow keys to adjust volume"><i></i><span>Volume</span></div>
-      </div>
+      <button id="channel" title="Switch Rocky and Snoopy (T)" aria-label="Change theme"></button>
     </section>
   </div>
   <footer>
@@ -68,7 +63,7 @@
   <p><b>Switch channels.</b> Tap the round plane or planet on the lower right. The gear on the left opens brightness, motion and board checks.</p>
   <p><b>Try a game.</b> Steer to collect, repeat a signal, or guide a shot through four hoops. Use the pause button to take a break.</p>
   <p><b>Try the speaker.</b> Sound opens the level and test controls. Choosing Wi-Fi or USB here reveals a local audio player. The preview only uses this computer’s speakers.</p>
-  <p>Reset simulates pulling the power. All scores and discoveries are temporary. The knobs below the picture are preview shortcuts.</p>
+  <p>Reset simulates pulling the power. All scores and discoveries are temporary. Click the green dial to change themes in the preview. The printed dial is decorative.</p>
   <dl>
     <dt>T</dt><dd>Change theme</dd><dt>G</dt><dd>Games</dd>
     <dt>L</dt><dd>Log</dd><dt>S</dt><dd>Sound</dd>

@@ -12,7 +12,7 @@ The Mac installer needs only the project files and its local Python environment.
 | `firmware/` | ESP-IDF target, configuration and component lock. GPIO, ST77922 QSPI, touch polling, speaker service, USB, local file player and QR generation live in `main/`. |
 | `install/` | Merged image starting at zero and a SHA-256 sidecar. Use the Mac installer for a backup and device checks. |
 | `tests/` | Sanitizers, scripted game runs, audio queue tests, browser parity checks, cold-boot checks and a fake flash device. |
-| `enclosure/` | Parametric CAD, print files, fit samples and mechanical validation. See the [case guide](../enclosure/README.md). |
+| `enclosure/pine/` | Three-piece Pine TV, X1C 0.6 mm projects and verification. See the [case guide](../enclosure/pine/README.md). |
 
 ## Preview and artwork
 
@@ -27,6 +27,8 @@ PYTHON="$PWD/.venv/bin/python" npm run preview
 ```
 
 Or set `ZIG` to a Zig 0.14.1 executable. For HTTP preview on the same machine use `npm run serve` and visit `http://127.0.0.1:8413`. The server exposes the single HTML file. No server is needed to double-click it.
+
+The laptop shell uses an orthographic render of the Pine cabinet. The active canvas and dial share its 116 × 84 mm view. Regenerate `web/pine.webp` from the Cabinet view only if that CAD changes.
 
 A 10 ms simulation step keeps the two platforms in sync. The browser takes an RGB565 framebuffer and draws it to a 480 × 320 canvas. A new browser session, the Reset control and an actual cold boot all start with fresh state. Browser sound uses the computer's speakers and a local object URL. It does not emulate the radio or enumerate a USB Audio Class device.
 

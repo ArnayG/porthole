@@ -28,4 +28,8 @@ Open [Play](games.png) and choose a game. Each world keeps its own scores for co
 | --- | --- | --- |
 | ![Steer the glass sphere past a rock to pick up a star](catch.png) | ![A planet lights up in Echo chamber](echo.png) | ![A dotted flight path leads toward a hoop](ring.png) |
 
-The cabinet’s curved visor, two knurled knobs, grille, short tapered feet and removable aerial are modeled as separate printable parts. Inspect [the exploded view](../enclosure/preview/Exploded.jpg), [inside](../enclosure/preview/Inside.png) or [the 3D assembly](../enclosure/preview/Porthole-35.usdz). The screen shown in the CAD visualization is rendered by this project.
+## Pine TV
+
+The compact case takes its slight backward tilt from the [Algol 11 in the Design Museum Brussels collection](https://collection.designmuseum.brussels/en/algol-11-0). The recessed dial, four slots and rounded corners are part of the front. The color reference is [Bambu Lab Pine Green](https://store.bblcdn.com/s2/default/d2138ff5c32b4b2896f60508df9a27bf/PETG_Basic_Hex_Code_Table.pdf). The [laptop preview](../Preview.html) draws the live image over a straight-on rendering of the case. The [space](../enclosure/pine/preview/Pine.png) and [flight](../enclosure/pine/preview/Flying.png) renders use the actual LCD artwork.
+
+Inspect [the open case](../enclosure/pine/preview/Inside.png), [rear grille](../enclosure/pine/preview/Rear.png), [plug clearance](../enclosure/pine/preview/Port.png) or [scale model](../enclosure/pine/preview/Porthole-Pine.usdz). The earlier [large cabinet](../enclosure/README.md) is preserved separately.

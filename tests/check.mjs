@@ -33,6 +33,8 @@ run(compile('qr',['.build/qr.o']),[]);
 const preview=readFileSync('Preview.html','utf8');
 const src=readFileSync('web/preview.js','utf8');
 const b64=expression=>Buffer.from(preview.match(expression)[1],'base64');
+const cabinet=b64(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
+assert(cabinet.equals(readFileSync('web/pine.webp')),'Regenerate Preview.html with the current Pine cabinet');
 const moduleBytes=b64(/instantiate\(binary\('([A-Za-z0-9+/=]+)'\)/);
 const atlas=inflateSync(b64(/new Blob\(\[binary\('([A-Za-z0-9+/=]+)'\)/));
 const js=preview.split('<script>')[1].split('</script>')[0];

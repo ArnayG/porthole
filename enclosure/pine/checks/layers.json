@@ -1,0 +1,42 @@
+{
+  "Test_USB": {
+    "layers": 70,
+    "first_layer_islands": 1,
+    "bed_contact_mm2": 757.1,
+    "unattached": [],
+    "max_unsupported_radius_mm_approx": 0.25,
+    "large_spans_layer_midpoint_mm": []
+  },
+  "Test_speaker": {
+    "layers": 63,
+    "first_layer_islands": 1,
+    "bed_contact_mm2": 1955.5,
+    "unattached": [],
+    "max_unsupported_radius_mm_approx": 0.0,
+    "large_spans_layer_midpoint_mm": []
+  },
+  "01_Front": {
+    "layers": 139,
+    "first_layer_islands": 2,
+    "bed_contact_mm2": 3259.8,
+    "unattached": [],
+    "max_unsupported_radius_mm_approx": 1.05,
+    "large_spans_layer_midpoint_mm": []
+  },
+  "02_Back": {
+    "layers": 86,
+    "first_layer_islands": 1,
+    "bed_contact_mm2": 7348.3,
+    "unattached": [],
+    "max_unsupported_radius_mm_approx": 0.25,
+    "large_spans_layer_midpoint_mm": []
+  },
+  "03_Speaker_bar": {
+    "layers": 11,
+    "first_layer_islands": 1,
+    "bed_contact_mm2": 382.6,
+    "unattached": [],
+    "max_unsupported_radius_mm_approx": 0.0,
+    "large_spans_layer_midpoint_mm": []
+  }
+}

@@ -6,7 +6,7 @@ Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**.
 | --- | --- |
 | ![Rocky floating in a glass sphere, with Saturn, Earth and the Moon](docs/orbit.png) | ![Snoopy and Woodstock flying a biplane over the mountains](docs/flight.png) |
 
-**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Enclosure and fit samples](enclosure/) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
+**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Pine TV and fit samples](enclosure/pine/) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
 
 ## Try it on the laptop
 
@@ -16,7 +16,7 @@ Double-click **Preview.html** in Finder. If you are reading this on GitHub, down
 - Find four landmarks per scene. The log offers clues, saves the pages you found and lets you read them again.
 - Open **Play** for three games in each scene. Collect stars or mail, repeat a pattern, or slide to aim through hoops. Pause at the top right.
 - Open **Sound** to test a cue or play a local audio file. The gear opens brightness, reduced motion, screen rotation and a board check.
-- In the preview, use `T` for themes, `G` for games, `S` for sound, `L` for the log, `M` to mute, `F` for the bare screen and `?` for help. Escape pauses a game or exits a page. The two clickable knobs are laptop shortcuts. The printed dials are decorative.
+- In the preview, use `T` for themes, `G` for games, `S` for sound, `L` for the log, `M` to mute, `F` for the bare screen and `?` for help. Escape pauses a game or exits a page. The green dial changes themes on the laptop. The volume slider is next to mute. The printed dial is decorative.
 
 ## Install on the Mac
 
@@ -45,11 +45,16 @@ Wi-Fi mode serves its own offline page for one client. The phone decodes files u
 
 Choose **Keep on** to return to the scene. Reopen that source and tap **Stop** to switch. Turn effects off to play without game cues. The microphone is unused. After enabling USB audio, press RESET to return the USB connector to the programmer.
 
-## Print the case
+## Print the Pine TV
 
-<a href="enclosure/README.md"><img src="enclosure/preview/Porthole.png" alt="Gray vintage TV case with speaker grille, two knobs and removable antenna" width="455"></a>
+<a href="enclosure/pine/README.md"><img src="enclosure/pine/preview/Pine.png" alt="Compact pine-green TV with a recessed dial, four slots and Rocky on screen" width="490"></a>
 
-Start with the **[14 g fit-check plate](enclosure/test-fit/Fit-check.3mf)** and [actual-size templates and assembly guide](enclosure/Build-guide.pdf). The supplied speaker is provisionally modeled at 40.5 × 28.5 × 10 mm. Check its rim, cable and USB plug against the samples. The [parametric model](enclosure/cad/model.py), [STEP](enclosure/cad/Porthole-35.step), [3MF plate](enclosure/print/Porthole-35_256mm.3mf), [individual STLs](enclosure/print/) and [3D preview](enclosure/preview/Porthole-35.usdz) are included.
+The **three-piece case** measures 114 × 81 × 43.5 mm (width × height × depth) with the speaker behind the display and USB-C on the left. The [guide](enclosure/pine/Pine-guide.pdf) includes full-scale templates, screw sizes and assembly steps.
+
+1. Start with the [X1 Carbon 0.6 mm fit samples](enclosure/pine/fit/Fit-X1C-0.6.3mf). Test the actual cable, screw pilots and speaker before printing the case. Speaker size is provisionally 40.5 × 28.5 × 10 mm.
+2. Open the [full Pine project](enclosure/pine/print/Pine-X1C-0.6.3mf) in Bambu Studio. The Generic PETG slice estimates 75.8 g and 2 h 25 min without supports. Check the plate and filament selection before slicing.
+
+[Inside](enclosure/pine/preview/Inside.png) · [Quick Look](enclosure/pine/preview/Porthole-Pine.usdz) · [STEP](enclosure/pine/cad/Porthole-Pine.step) · [Parameters and validation](enclosure/pine/README.md) · [Original larger design](enclosure/README.md)
 
 ## Verification status
 

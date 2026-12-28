@@ -1,0 +1,79 @@
+{
+  "presets": {
+    "machine": "Bambu Lab X1 Carbon 0.6 nozzle",
+    "process": "0.24mm Standard @BBL X1C 0.6 nozzle",
+    "filament": "Generic PETG"
+  },
+  "bed": "Textured PEI Plate",
+  "colour_reference": "#034638",
+  "process_overrides": {
+    "initial_layer_print_height": "0.24",
+    "wall_loops": "3",
+    "top_shell_layers": "5",
+    "bottom_shell_layers": "5",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "enable_support": "0",
+    "brim_type": "no_brim",
+    "seam_position": "back",
+    "wall_generator": "arachne",
+    "outer_wall_speed": [
+      "60"
+    ],
+    "bridge_speed": [
+      "25"
+    ]
+  },
+  "jobs": {
+    "Pine": {
+      "status": "Success.",
+      "slicer": "BambuStudio 02.06.00.51",
+      "warning": "",
+      "parts": [
+        "01_Front",
+        "02_Back",
+        "03_Speaker_bar"
+      ],
+      "triangles": 44856,
+      "layers": 139,
+      "filament_g": 75.76,
+      "total_time": "2h 25m 29s",
+      "max_height_mm": 33.36,
+      "estimated_clear_widths_mm": {
+        "PCB_pilots": 2.137,
+        "USB_width_over_boot_height": 18.113,
+        "front_lock_pilots": 2.142,
+        "front_mic_path": 3.584,
+        "case_clearance": 3.122,
+        "button_guides": 4.324,
+        "bar_pilots": 2.141,
+        "rear_slots": 2.594,
+        "bar_clearance": 3.143
+      }
+    },
+    "Fit-check": {
+      "status": "Success.",
+      "slicer": "BambuStudio 02.06.00.51",
+      "warning": "",
+      "parts": [
+        "Test_USB",
+        "Test_speaker",
+        "03_Speaker_bar"
+      ],
+      "triangles": 14004,
+      "layers": 70,
+      "filament_g": 14.56,
+      "total_time": "37m 7s",
+      "max_height_mm": 16.8,
+      "estimated_clear_widths_mm": {
+        "PCB_pilots": 2.139,
+        "USB_width_over_boot_height": 18.114,
+        "bar_pilots": 2.128,
+        "rear_slots": 2.594,
+        "bar_clearance": 3.128
+      }
+    }
+  },
+  "method": "Offline slice of each saved project without overrides. No print was sent.",
+  "limits": "Widths use commanded extrusion paths. Actual flow and shrinkage are untested."
+}
