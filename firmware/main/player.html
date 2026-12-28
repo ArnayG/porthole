@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7efd9">
+<title>Porthole · Wi-Fi player</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#18273b;background:#f7efd9;font:16px/1.4 ui-rounded,"Avenir Next",system-ui,sans-serif}
+body{margin:0;padding:clamp(20px,6vh,56px) 22px 34px}
+main{max-width:380px;margin:auto}
+header{display:flex;align-items:center;gap:10px;font-weight:800}
+header svg{width:39px}
+header span{margin-left:auto;color:#205e59;font:600 12px ui-monospace,monospace;letter-spacing:1px}
+h1{font-size:clamp(34px,9vw,42px);line-height:1.08;margin:32px 0 10px;letter-spacing:-1.4px}
+p{margin:0;color:#4d5562}
+figure{margin:22px 0 20px;position:relative}
+figure svg{display:block;width:100%;height:auto}
+#reels{transform-origin:50% 50%;animation:rotation 3s linear infinite paused}
+body.on #reels{animation-play-state:running}
+@keyframes rotation{to{transform:rotate(360deg)}}
+h2{font-size:19px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#message{margin:4px 0 15px;min-height:42px;font-size:15px}
+input[type=range]{width:100%;margin:0;accent-color:#146565;height:28px;padding:0}
+.times,.actions{display:flex;align-items:center;justify-content:space-between}
+.times{font:600 13px ui-monospace,monospace;margin:0 2px 20px}
+button,.file{font:inherit;font-weight:750;text-align:center;flex:auto;border:2px solid #18273b;color:inherit;border-radius:12px;box-shadow:0 3px #18273b;background:#ffca55;padding:13px 8px;cursor:pointer;touch-action:manipulation}
+.file{display:block;background:#87dfc8;position:relative}
+.file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.file:focus-within{outline:3px solid #16899b;outline-offset:3px}
+.actions{gap:10px}
+button#restart{flex:0 0 52px;background:#fff9eb;font-size:22px;line-height:22px}
+button:disabled{box-shadow:none;opacity:.48;cursor:default}
+button:enabled:active,.file:active{transform:translateY(2px);box-shadow:none}
+footer{margin-top:28px;font-size:14px;color:#515765}
+@media(prefers-reduced-motion:reduce){#reels{animation:none}}
+@media(max-height:700px){figure{width:68%;margin:14px auto}h1{margin-top:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 46 44" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M16 2l8 9 9-9M10 38v4m26-4v4"/><rect x="2" y="11" width="42" height="27" fill="#fff9eb" rx="6"/><rect x="7" y="16" width="24" height="17" rx="4" fill="#87dfc8"/><path d="M36 19h2m-2 6h2m-2 5h2"/></svg>
+Porthole <span>WI-FI AUDIO</span></header>
+<h1>Now spinning</h1>
+<p>Pick an audio file to play on your little TV.</p>
+<figure>
+<svg aria-hidden="true" viewBox="0 0 365 153" fill="none" stroke="#18273b" stroke-linecap="round" stroke-width="3">
+<rect x="3" y="5" width="359" height="146" rx="20" fill="#18273b"/>
+<rect x="3" y="2" width="359" height="144" rx="20" fill="#ff8b6c"/>
+<circle cx="106" cy="74" r="63" fill="#233451"/>
+<g stroke="#576489" stroke-width="1.6"><circle cx="106" cy="74" r="55"/><circle cx="106" cy="74" r="48"/><circle cx="106" cy="74" r="40"/><circle cx="106" cy="74" r="35"/></g>
+<path d="M56 64q3-19 24-34m-17 37q4-16 17-24" stroke="#f7efd9"/>
+<g transform="translate(106 74)"><g id="reels" style="transform-origin:0 0"><circle r="26" fill="#ffca55"/><path d="M-15 5q12 19 29 5M8-19l1 3"/><circle r="4" fill="#f7efd9"/></g></g>
+<circle cx="211" cy="38" r="16" fill="#f7efd9"/>
+<path d="M211 38l-16 56-40 18" stroke-width="11"/><path d="M211 38l-16 56-40 18" stroke="#f7efd9" stroke-width="5"/>
+<path d="M159 111l-16 7" stroke-width="14"/>
+<rect x="251" y="19" width="92" height="68" rx="9" fill="#f7efd9"/>
+<path d="M266 35h61m-61 10h61m-61 10h61m-61 10h61m-61 10h61"/>
+<circle cx="327" cy="115" r="14" fill="#87dfc8"/><path d="M329 110l3-4"/><circle cx="285" cy="115" r="14" fill="#ffca55"/><path d="M282 110l-3-4"/>
+</svg>
+</figure>
+<h2 id="title">No file selected</h2>
+<p id="message" role="status">Choose a short song or recording from Files.</p>
+<input id="seek" type="range" min="0" max="1" value="0" step="1" disabled aria-label="Playback position">
+<div class="times"><span id="now">0:00</span><span id="end">0:00</span></div>
+<div class="actions">
+<label class="file">Choose file<input type="file" id="choose" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac"></label>
+<button id="restart" disabled aria-label="Back to start">&#8634;</button>
+<button id="play" disabled>Play</button>
+</div>
+<footer>Leave this page open and the screen awake. The speaker keeps a few moments of sound in memory. Files stay on your phone. Use USB speaker mode for streaming apps.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const play=$('play'),seek=$('seek'),restart=$('restart'),notice=$('message'),choose=$('choose');
+const rate=48000;
+let decoded=null, running=false, generation=0, marker=0, dragging=false;
+function time(samples) {
+  const s=Math.floor(samples/rate);
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function position(sample){
+  marker=Math.max(0,sample);
+  if(!dragging){seek.value=marker;$('now').textContent=time(marker);}
+}
+function status(active,text) {
+  running=active;
+  document.body.classList.toggle('on',active);
+  play.textContent=active?'Pause':'Play';
+  notice.textContent=text;
+}
+function encode(buffer,first,n){
+  const left=buffer.getChannelData(0);
+  const right=buffer.numberOfChannels>1?buffer.getChannelData(1):left;
+  const out=new DataView(new ArrayBuffer(n*2));
+  for(let i=0;i<n;i++){
+    const v=(left[first+i]+right[first+i])*16384;
+    out.setInt16(i*2,Math.min(32767,Math.max(-32768,Math.round(v))),true);
+  }
+  return out.buffer;
+}
+async function request(path,bytes) {
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),4500);
+  try{
+    const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Porthole':'1'},
+      body:bytes,signal:controller.signal,credentials:'omit'});
+    const n=Number(await res.text());
+    if(!res.ok||!Number.isInteger(n)||n<0||n>32768)throw new Error('Connection lost');
+    return n;
+  }finally{clearTimeout(timeout);}
+}
+function stop(text){
+  const ticket=++generation;
+  status(false,text);
+  request('/stop',new ArrayBuffer(0)).catch(()=>{
+    if(ticket===generation)notice.textContent='Check the TV Wi-Fi connection and try again.';
+  });
+}
+async function start(){
+  if(!decoded)return;
+  if(marker>=decoded.length)position(0);
+  const ticket=++generation;
+  let cursor=marker;
+  status(true,'Connecting to your speaker…');
+  try{
+    await request('/stop',new ArrayBuffer(0));
+    if(generation!==ticket)return;
+    status(true,'Playing on Porthole');
+    let queued=0;
+    while(cursor<decoded.length && generation===ticket){
+      const size=Math.min(decoded.length-cursor,4096);
+      queued=await request('/chunk',encode(decoded,cursor,size));
+      if(generation!==ticket)return;
+      cursor+=size;
+      position(cursor-queued);
+    }
+    const last=performance.now();
+    while(generation===ticket && marker<cursor){
+      await new Promise(done=>setTimeout(done,60));
+      if(generation!==ticket)return;
+      position(Math.min(cursor,cursor-queued+Math.floor((performance.now()-last)*48)));
+    }
+    if(generation===ticket)status(false,'Finished. Press Play to listen again.');
+  }catch(e){
+    if(generation===ticket)status(false,'Reconnect to the TV Wi-Fi, then press Play.');
+  }
+}
+choose.onchange=async()=>{
+  const file=choose.files[0];
+  if(!file)return;
+  choose.value='';
+  if(running)stop('Reading file…');
+  const ticket=++generation;
+  decoded=null;position(0);seek.disabled=restart.disabled=play.disabled=true;
+  $('title').textContent=file.name;$('end').textContent='0:00';
+  status(false,'Reading on this device…');
+  if(file.size>32*1024*1024){notice.textContent='Choose a file under 32 MB, or use USB audio.';return;}
+  try{
+    const context=new OfflineAudioContext(1,1,rate);
+    const audio=await context.decodeAudioData(await file.arrayBuffer());
+    if(ticket!==generation)return;
+    if(!audio.length || audio.sampleRate!==rate)throw new Error('Unsupported audio');
+    decoded=audio;seek.max=audio.length;
+    $('end').textContent=time(audio.length);
+    seek.disabled=restart.disabled=play.disabled=false;
+    status(false,'Ready to play on Porthole.');
+  }catch(e){
+    if(ticket===generation)notice.textContent='Try a short, unprotected MP3, M4A or WAV.';
+  }
+};
+play.onclick=()=>running?stop('Paused.'):start();
+restart.onclick=()=>{position(0);if(running)start();};
+seek.oninput=()=>{dragging=true;$('now').textContent=time(seek.valueAsNumber);};
+seek.onchange=()=>{dragging=false;position(seek.valueAsNumber);if(running)start();};
+window.addEventListener('pagehide',()=>{if(running)stop('Paused.');});
+</script>
+</body>
+</html>
