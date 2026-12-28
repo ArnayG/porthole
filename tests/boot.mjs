@@ -1,11 +1,13 @@
 // Boot the actual merged install image in Espressif QEMU. The emulated target
 // lacks SPI2/I2C/I2S, so compare the pre-I/O image and stop before the LCD bus.
 import {spawn} from 'node:child_process';
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {inflateSync,crc32} from 'node:zlib';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const localQemu='.local/qemu/bin/qemu-system-xtensa';
+const qemu=process.env.QEMU||(existsSync(localQemu)?localQemu:'qemu-system-xtensa');
 const sim=readFileSync('Preview.html','utf8');
 const blocks=[...sim.matchAll(/binary\('([A-Za-z0-9+/=]{500,})'\)/g)].map(m=>Buffer.from(m[1],'base64'));
 const api=(await WebAssembly.instantiate(blocks[0])).instance.exports;
@@ -22,7 +24,7 @@ const args=['-M','esp32s3','-m','8M','-drive','file='+filename+',if=mtd,format=r
   '-global','driver=ssi_psram,property=is_octal,value=true','-nic','none',
   '-nographic','-serial','mon:stdio','-no-reboot'];
 async function boot(i){
-  const proc=spawn(process.env.QEMU||'qemu-system-xtensa',args,{stdio:['ignore','pipe','pipe']});
+  const proc=spawn(qemu,args,{stdio:['ignore','pipe','pipe']});
   let log='',finished=false;
   function receive(bytes){
     log+=bytes.toString();

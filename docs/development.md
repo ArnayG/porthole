@@ -87,7 +87,7 @@ The atlas is copied into external RAM when space permits. Otherwise it stays mem
 
 ## Chip emulation
 
-Use [Espressif’s QEMU fork](https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/esp32s3/README.md) in an activated ESP-IDF environment. The tested Xtensa emulator was `esp_develop_9.2.2_20250817`. If it is outside PATH set `QEMU` to the binary path.
+On the prepared Mac, `npm run test:boot` works offline using `.local/qemu/bin/qemu-system-xtensa`. The local emulator is excluded from Git. On a fresh checkout, install [Espressif’s QEMU fork](https://github.com/espressif/esp-toolchain-docs/blob/main/qemu/esp32s3/README.md) in an activated ESP-IDF environment. The tested Xtensa emulator was `esp_develop_9.2.2_20250817`. Set `QEMU` to override the executable path.
 
 ```sh
 python "$IDF_PATH/tools/idf_tools.py" install qemu-xtensa
