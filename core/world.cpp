@@ -186,8 +186,13 @@ void World::tap(int x,int y) {
         return;
     }
     // Leave a finger-width target around the close mark and keep touches
-    // on the paper margins from changing settings or enabling a radio.
-    if(box(x,y,384,13,64,61)) {home();return;}
+    // on the paper margins from changing settings.
+    if(box(x,y,384,13,64,61)) {
+        if(view==View::Cable && !hw.playing && !hw.connected) {
+            requested=Route::Local;hw.audioError=false;
+        }
+        home();return;
+    }
     if(!box(x,y,57,74,379,211))return;
     switch(view){
     case View::Log:
@@ -233,15 +238,18 @@ void World::tap(int x,int y) {
         }
         if(y>=187&&y<242) {
             if(!hw.codec){hint=2000;break;}
-            Route desired=x<245?Route::Bluetooth:Route::USB;
-            if(hw.live!=Route::Local && hw.live!=desired){hint=2800;break;}
-            hw.audioError=false;
-            requested=desired;change(x<245?View::Wireless:View::Cable);
+            if(x<240) {
+                if(requested==Route::USB){hint=2500;break;}
+                ambience=!ambience;
+            }else if(x>=242){
+                hw.audioError=false;
+                requested=Route::USB;change(View::Cable);
+            }
         }
         break;
-    case View::Cable: case View::Wireless:
+    case View::Cable:
         if(y>=228){
-            if(x<240){requested=Route::Local;change(View::Sound);}
+            if(x<240||hw.audioError){requested=Route::Local;hw.audioError=false;change(View::Sound);}
             else home();
         }
         break;

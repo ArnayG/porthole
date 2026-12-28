@@ -1,6 +1,6 @@
 {
   "name": "porthole-es3c35p",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "An illustrated starship window for the LCDwiki ES3C35P.",
   "type": "module",
@@ -8,11 +8,9 @@
     "art": "node art/compile.mjs",
     "screens": "scripts/screens.sh",
     "motion": "scripts/motion.sh",
-    "build:mac": "scripts/build-link.sh",
     "preview": "node scripts/preview.mjs",
     "test": "node tests/check.mjs",
     "test:boot": "node tests/boot.mjs",
-    "test:phone": "node tests/phone.mjs",
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {

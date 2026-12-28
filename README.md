@@ -1,6 +1,8 @@
 # Porthole 35
 
-Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**. Knock on Rocky’s pod or fly with Snoopy and Woodstock. Tap the round plane or planet at the bottom right to switch worlds. Both live in the same firmware. No SD card, Wi-Fi or campus login is needed.
+Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**. Knock on Rocky’s pod or fly with Snoopy and Woodstock. Tap the round plane or planet at the bottom right to switch worlds. Both live in the same firmware.
+
+**The TV runs on its own.** Use the Mac once to install it. Then connect USB-C to a 5 V wall adapter or power bank. Rocky appears automatically. The touchscreen, animation, games, log and speaker work without a computer, phone, network, app or SD card.
 
 **[Watch Rocky and the planets](docs/orbit-idle.mp4)** · **[Watch Snoopy loop over the mountains](docs/flight-idle.mp4)**
 
@@ -8,7 +10,7 @@ Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**.
 | --- | --- |
 | ![Rocky floating in a glass sphere, with Saturn, Earth and the Moon](docs/orbit-lcd.png) | ![Snoopy and Woodstock flying a biplane over the mountains](docs/sky-lcd.png) |
 
-**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Screwless Pine TV and fit samples](enclosure/snap/) · [Bluetooth companion](link/README.md) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
+**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Screwless Pine TV and fit samples](enclosure/snap/) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
 
 ## Try it on the laptop
 
@@ -18,37 +20,40 @@ Double-click **Preview.html** in Finder. If you are reading this on GitHub, down
 - Click a character for a reaction or drag and release to let the scene take over. If your Mac requests reduced motion, click **Start motion** below the TV. You can also toggle motion with the on-screen gear.
 - Find four landmarks per scene. The log offers clues, saves the pages you found and lets you read them again.
 - Open **Play** for three games in each scene. Collect stars or mail, repeat a pattern, or slide to aim through hoops. Pause at the top right.
-- Open **Sound** to test a cue or play a local audio file. The gear opens brightness, reduced motion, screen rotation and a board check.
+- Open **Sound** to test a cue, turn on ambience or try a local file through the simulated USB speaker. The gear opens brightness, reduced motion, screen rotation and a board check.
 - In the preview, use `T` for themes, `G` for games, `S` for sound, `L` for the log, `M` to mute, `F` for the bare screen and `?` for help. Escape pauses a game or exits a page. The green dial changes themes on the laptop. The volume slider is next to mute. The printed dial is decorative.
 
-## Install on the Mac
+## Install once from the Mac
 
 This build targets [ASIN B0H28X8SQ4](https://www.amazon.com/dp/B0H28X8SQ4), matching the [LCDwiki ES3C35P](https://www.lcdwiki.com/3.5inch_ESP32-S3_Display) with ST77922, 16 MB flash and 8 MB octal PSRAM. The listing includes reviews of other screen sizes. Confirm the black **3.5-inch, 320 × 480, capacitive** board. Chip detection alone cannot identify an LCD.
 
 1. Before applying power, attach the supplied speaker to the labeled **SPEAKER** connector. Leave the card slot empty. Test the bare board before fitting it into the case.
 2. Use a USB data cable to the Mac. Close serial monitors and disconnect any other ESP boards. Hold **BOOT**, tap **RESET**, then release **BOOT**. Give the Mac a moment to detect it.
 3. Double-click **Install.command**. Check the details and type `INSTALL`. On this Mac the flashing tools are already prepared in the project. A fresh clone needs Python 3.10+ and an internet connection the first time. No Arduino IDE or SDK build is required.
-4. Let it finish the backup, write and verification. **Keep the cable connected until it says Done.** Then unplug for five seconds and reconnect with no buttons pressed.
+4. Let it finish the backup, write and verification. **Keep the cable connected until it says Done.** Unplug for five seconds, then use a **5 V USB wall charger or power bank**. Leave the Mac disconnected and start with no buttons pressed.
 5. Face the display with USB-C on the left. A short press of BOOT flips screen and touch together. Tap **gear → Board check**. Check all four corners, RGB bars, RAM, flash, touch and the speaker. Holding BOOT for a little over a second and releasing toggles this panel.
 
 The first install saves the board’s previous 16 MiB image in the hidden `.factory` directory. Keep that folder with the installer. In Finder use `⌘⇧.` to see it. Backups never enter Git. To restore, repeat step 2, open **Restore.command** and type `RESTORE`. It checks the identity and backup hash, then writes the entire saved image. If power failed during installation, repeat steps 2–4.
 
-**Both themes and all games use 5,641,664 of 12,582,912 available app bytes** on a 16 MiB board. The full installer is 5,707,200 bytes including bootloader, partition table and alignment. The preview movies, CAD, Apple app and audio files stay off the chip. Both the display and the audio queue fit in the module’s 8 MiB PSRAM.
+**Both themes, all six games and the sounds use 5,376,064 of 12,582,912 available app bytes** on a 16 MiB board. The installer image is 5,441,600 bytes including the bootloader, partition table and alignment.
 
-**During ordinary use the board only reads flash.** Scores, settings, pairing codes and audio buffers are temporary. Unplugging returns to Rocky with fresh state. Keep power connected while installing or restoring. An interrupted write or electrical fault can still require recovery.
+**During ordinary use the board only reads flash.** Scores, log entries, settings and sound buffers live in RAM. Unplugging starts a fresh session next time. Keep power connected while installing or restoring. A power cut during either operation may require another pass with the installer.
 
-## Listen to the speaker
+## Listen on wall power
 
-Bluetooth is the only wireless connection. [Espressif confirms the S3 lacks both Classic A2DP and LE Audio](https://docs.espressif.com/projects/esp-adf/en/latest/solution-center/bluetooth-audio.html). Use **Porthole Link** for selected local files. The TV cannot appear as a standard Bluetooth speaker in the phone’s audio menu.
+Tap **Sound → Ambience**, then close with ×. You’ll hear the cabin ventilation in orbit. Switch to Snoopy for a propeller that responds to his flight. One switch follows both scenes. **Effects** controls taps and game sounds separately. **Level** sets the volume for everything. Ambience starts off at each boot.
 
-| What to play | On the TV | On the phone or Mac |
-| --- | --- | --- |
-| A local audio file | Sound → Bluetooth | Open Porthole Link, choose **Find TV**, select the matching name and enter the displayed code when prompted. Try **Test speaker**, then **Choose file** and **Play**. |
-| Normal app audio, including Spotify or Apple Music | Sound → USB speaker | Connect a Mac or compatible USB host phone by data cable. Select **Porthole Speaker** as the output. Phone power limits vary. |
+| Rocky’s controls | Snoopy’s engine on |
+| --- | --- |
+| ![Sound controls on wall power](docs/sound.png) | ![Sound with Ambience on](docs/ambience.png) |
 
-The prepared Mac has **Porthole Link.app** next to Preview.html. For iPhone, install the [Xcode project](link/PortholeLink.xcodeproj) with your Apple Team. See the [setup guide](link/README.md) for screenshots, signing and supported files. Keep the player open while listening. A fresh clone can build the Mac app with `scripts/build-link.sh`.
+### Optional wired phone audio
 
-Tap **Keep on** to return to the scene. Open that source again and tap **Stop** to switch. **Effects off** silences game cues. The microphone is unused. After using USB speaker mode, press RESET to return the connector to the programmer.
+The TV does not run a streaming service. There is no wireless receiver. For Spotify or Apple Music, a compatible phone can be the USB audio source and power supply. This is a separate, optional mode. Direct iPhone operation still needs a physical test.
+
+1. Connect a compatible USB-C phone to the TV with a data cable. The single socket switches from wall power to phone power, so expect a fresh boot.
+2. Tap **Sound → USB speaker**. Start playback on the phone. If an output picker is available, choose **Porthole Speaker**. Tap **Keep on** to enjoy the scene during playback.
+3. To end, open **Sound → USB speaker → Stop**. To return to wall power, unplug the phone and reconnect the charger. If the phone reports a power limit or never recognizes the speaker, use the TV on its own. See [power and compatibility](docs/hardware.md#power-and-sound).
 
 ## Print the screwless Pine TV
 
@@ -63,6 +68,6 @@ The **114 × 80.9 × 41.6 mm** case (width × height × depth) uses two sliding 
 
 ## Verification status
 
-Built and emulated before hardware delivery. Tests cover the complete 480 × 320 mapping in both orientations, all six game variants, native and WebAssembly output, audio buffering, recovery and a packaged S3 boot through the first rendered frame. A separate S3 test build uses simulated peripherals to run the display driver, touch and audio tasks together, including file playback during a game. The actual panel, touchscreen, audio, radio, power draw and physical fit still need a bench test. See [test details and limitations](docs/development.md).
+Built and emulated before hardware delivery. Tests cover the complete 480 × 320 mapping in both orientations, all six game variants, native and WebAssembly output, audio buffering, recovery and a packaged S3 boot through the first rendered frame. A separate S3 test build uses simulated peripherals to run the display driver, touch and audio tasks together, including a game without a USB host and simulated power cuts during gameplay and audio. The actual panel, touchscreen, speaker, USB compatibility, power draw and physical fit still need a bench test. See [test details and limitations](docs/development.md).
 
 This is a personal fan project. Character artwork adapts the owner’s uploaded references. No film still, comic scan, soundtrack, factory image or personal audio file is distributed in this repo.

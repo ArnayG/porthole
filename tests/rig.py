@@ -3,6 +3,7 @@ from pathlib import Path
 from shutil import copy2, copytree, which
 from subprocess import Popen, run, STDOUT
 from time import monotonic, sleep
+import argparse
 import json
 import os
 import re
@@ -27,7 +28,7 @@ def prepare():
     assert text.count("soundLoop(w);") == 1
     entry.write_text(text.replace("soundLoop(w);", "soundLoop(w); extern void observe(port::World&); observe(w);"))
     rig = TEST / "main/rig.cpp"
-    source = ROOT / "tests" / ("radio.cpp" if "--radio" in sys.argv else "rig.cpp")
+    source = ROOT / "tests/rig.cpp"
     common = TEST / "main/s3_io.hpp"
     copy2(ROOT / "tests/s3_io.hpp", common)
     copy2(source, rig)
@@ -50,7 +51,7 @@ def prepare():
         sys.exit(proc.returncode)
 
 
-def simulate():
+def simulate(cuts=False):
     flash = bytearray([255]) * (16 * 1024 * 1024)
     chunks = json.loads((BUILD / "flasher_args.json").read_text())["flash_files"]
     for offset, file in chunks.items():
@@ -62,13 +63,29 @@ def simulate():
             "-drive", "file=flash.bin,if=mtd,format=raw", "-nic", "none", "-nographic",
             "-global", "driver=timer.esp32s3.timg,property=wdt_disable,value=true",
             "-global", "driver=ssi_psram,property=is_octal,value=true", "-serial", "mon:stdio", "-no-reboot"]
-    output = DEST / "uart.log"
+    # Reopen the same emulated chip after every unexpected power loss.
+    # A missing marker, a clean exit before the cut or a single modified
+    # byte fails the test. Finish with a full cold boot and interaction run.
+    if cuts:
+        for marker in ("cabin", "game", "stream"):
+            exercise(args, memory, flash, marker)
+    exercise(args, memory, flash)
+
+
+def exercise(args, memory, flash, cut=None):
+    output = DEST / (f"uart-cut-{cut}.log" if cut else "uart.log")
+    killed = False
     with output.open("w") as log:
         proc = Popen(args, cwd=DEST, stdout=log, stderr=STDOUT)
         try:
             until = monotonic() + 40
             while proc.poll() is None and monotonic() < until:
                 text = output.read_text(errors="replace")
+                if cut and f"RIG CUT {cut}\n" in text:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                    killed = True
+                    break
                 if re.search(r"RIG PASS|RIG FAIL|Guru Meditation|assert failed|abort\(\)", text):
                     break
                 sleep(0.08)
@@ -77,14 +94,22 @@ def simulate():
                 proc.terminate()
             proc.wait(timeout=5)
     text = output.read_text(errors="replace")
-    print(text[max(0, text.rfind("First frame CRC32")):][-1600:])
+    assert flash == memory.read_bytes(), "Unexpected write to emulated flash"
+    assert "RIG DEFAULTS" in text and "RIG FAIL" not in text and "Guru Meditation" not in text, output
+    if cut:
+        assert killed and proc.returncode == -9 and "RIG PASS" not in text, output
+        print(f"Power cut during {cut}. All 16 MiB unchanged.", flush=True)
+        return
+    print(text[max(0, text.rfind("First frame CRC32")):][-1900:])
     if "RIG PASS" not in text or "RIG FAIL" in text:
         sys.exit("Peripheral test failed. Check " + str(output))
-    assert flash == memory.read_bytes(), "Unexpected write to emulated flash"
 
 
 if __name__ == "__main__":
     if not which("idf.py") or not which(os.environ.get("QEMU", "qemu-system-xtensa")):
         sys.exit("Activate ESP-IDF v5.5.4 with Espressif qemu-xtensa first")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--power-cuts", action="store_true", help="interrupt the running TV and boot again on the same flash image")
+    args = parser.parse_args()
     prepare()
-    simulate()
+    simulate(args.power_cuts)

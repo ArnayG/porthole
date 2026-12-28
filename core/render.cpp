@@ -102,16 +102,12 @@ void window(const World &w,Canvas c) {
         const char *s=w.sky()?"Try the balloon or the sun.":"Try a planet or the moon.";
         c.pill(109,207,262,30,ink);c.center(Text,240,228,s,white);
     }
-    if(w.hw.live!=Route::Local) {
+    if(w.hw.live==Route::USB) {
         c.pill(174,23,132,25,ink);
-        if(w.hw.live==Route::Bluetooth&&w.hw.passkey[0]){
-            c.glyph(Small,189,40,"Pair",white);c.glyph(Text,226,41,w.hw.passkey,gold);
-        }else{
-            c.glyph(Small,185,40,w.hw.live==Route::USB?"USB audio":"Bluetooth",white);
-            for(int i=0;i<5;i++){
-                int h=2+((clamp(w.hw.level,0,100)*(i*43%13+4))/100);
-                c.rect(266+i*6,35-h/2,4,h,w.hw.playing?mint:blue);
-            }
+        c.glyph(Small,185,40,"USB audio",white);
+        for(int i=0;i<5;i++){
+            int h=2+((clamp(w.hw.level,0,100)*(i*43%13+4))/100);
+            c.rect(266+i*6,35-h/2,4,h,w.hw.playing?mint:blue);
         }
     }
     if(w.down && w.sy>=251) {
@@ -249,55 +245,42 @@ void soundPage(const World &w,Canvas c) {
     c.button(366,78,50,"+",paper);
     c.button(68,134,159,w.quiet?"Effects off":"Effects on",w.quiet?paper:mint,Text);
     c.button(242,134,181,w.hint&&w.soundTest?"Testing...":"Test speaker",paper,Text);
-    c.button(68,190,166,"Bluetooth",w.hw.live==Route::Bluetooth?mint:gold,Text);
-    c.button(245,190,178,"USB speaker",w.hw.live==Route::USB?mint:gold,Text);
-    const char *msg=w.hw.simulator?"Preview uses your laptop speakers.":"Bluetooth for files. USB for phone audio.";
-    if(!w.hw.codec) msg="Audio codec not found. Check the board.";
-    else if(w.hw.live!=Route::Local)msg=w.hw.live==Route::Bluetooth?"Tap Bluetooth to manage the link.":"USB active. Tap USB to stop it.";
-    if(w.hw.audioError)msg="Source unavailable. Tap to retry.";
-    if(w.hint && !w.soundTest && w.hw.codec)msg="Stop the active source before switching.";
+    bool usb=w.requested==Route::USB;
+    bool ambient=w.ambience&&!usb;
+    c.button(68,190,159,ambient?"Ambience on":"Ambience off",ambient?mint:paper,Text);
+    c.button(242,190,181,"USB speaker",usb?mint:paper,Text);
+    const char *msg=w.sky()?"Ambience follows the plane's engine.":"Ambience adds a soft cabin hum.";
+    if(!w.hw.codec)msg="Speaker unavailable. Check the board.";
+    else if(w.hw.audioError)msg="Open USB speaker to retry or stop.";
+    else if(usb)msg=w.hint&&!w.soundTest?"Stop USB to use ambience.":"Open USB speaker to stop it.";
+    else if(!w.volume)msg="Raise the level to hear the speaker.";
     c.center(Small,246,261,msg,teal);
 }
 void routePage(const World &w,Canvas c) {
-    bool radio=w.view==View::Wireless;
-    page(c,radio?"Bluetooth":"USB speaker");
-    if(w.hw.simulator) {
+    page(c,"USB speaker");
+    if(w.hw.audioError || w.hw.live!=w.requested) {
+        c.center(Pen,245,120,w.hw.audioError?"USB unavailable":"Starting...");
+        c.center(Text,245,165,w.hw.audioError?"Stop, then try again.":"Keep the board powered.");
+    }else if(w.hw.playing || w.hw.connected){
+        c.center(Title,246,103,"Porthole Speaker",teal);
+        c.center(Text,246,132,w.hw.playing?"Receiving audio":"Connected. Start playback.");
+        c.pill(128,147,236,27,ink,7);
+        for(int i=0;i<22;i++)
+            c.rect(137+10*i,153,7,15,i*100<22*w.hw.level?(i<18?mint:gold):blue);
+        c.center(Small,246,201,"Tap Keep on to return to the scene.",muted);
+    }else if(w.hw.simulator) {
         c.center(Pen,245,107,"Laptop preview",teal);
-        c.center(Text,245,142,radio?"On the board, use Porthole Link":"On the board, connect a USB host");
-        c.center(Text,245,166,radio?"to play a file over Bluetooth.":"and choose Porthole Speaker.");
-        c.center(Small,245,203,"Use the preview's file picker to try playback.");
-    }else if(w.hw.audioError || w.hw.live!=w.requested) {
-        c.center(Pen,245,120,w.hw.audioError?"Connection unavailable":"Starting...");
-        c.center(Text,245,165,w.hw.audioError?"Stop, then retry or press RESET.":"Keep the board powered.");
-    }else if(radio) {
-        c.center(Title,246,103,w.hw.device,teal);
-        if(w.hw.connected){
-            c.center(Text,246,132,w.hw.playing?"Playing over Bluetooth":"Connected to Porthole Link");
-            c.pill(128,147,236,27,ink,7);
-            for(int i=0;i<22;i++)
-                c.rect(137+10*i,153,7,15,i*100<22*w.hw.level?(i<18?mint:gold):blue);
-            c.center(Small,246,201,w.hw.playing?"Tap Keep on to return to your window.":
-                     w.hw.buffered?"Filling the audio buffer...":"Choose a file and press play in the app.",muted);
-        }else if(w.hw.passkey[0]){
-            c.center(Text,246,135,"Enter this code on your phone or Mac.");
-            c.pill(170,146,152,42,ink);
-            for(int i=0;i<6;i++){
-                char digit[]={w.hw.passkey[i],0};
-                c.center(Title,191+22*i,177,digit,i<3?white:gold);
-            }
-            c.center(Small,246,211,"The code changes with each connection.",muted);
-        }else{
-            c.center(Text,246,139,"Open Porthole Link on iPhone or Mac.");
-            c.center(Text,246,165,"Choose the name above to pair.");
-            c.center(Small,246,204,"For audio from other apps, use USB speaker.",muted);
-        }
+        c.center(Text,245,145,"Choose an audio file below the TV");
+        c.center(Text,245,170,"to try the optional wired input.");
+        c.center(Small,245,206,"Playback stays on this computer.",muted);
     }else{
-        c.center(Text,247,102,"Use a data cable to a phone or Mac.");
-        c.center(Text,247,131,"Choose the audio output");
-        c.center(Title,247,168,"Porthole Speaker",teal);
-        c.center(Small,247,205,w.hw.playing?"Receiving audio":w.hw.connected?"Connected. Start playback.":"Waiting for a USB audio host.",muted);
+        c.center(Pen,245,108,"Optional wired input",teal);
+        c.center(Text,245,143,"Connect your phone by USB-C.");
+        c.center(Text,245,172,"Choose Porthole Speaker.");
+        c.center(Small,245,207,"On wall power? Tap Stop to go back.",muted);
     }
-    c.button(71,232,150,"Stop",pink);c.button(247,232,172,"Keep on",mint);
+    c.button(71,232,150,"Stop",pink);
+    if(!w.hw.audioError)c.button(247,232,172,"Keep on",mint);
 }
 void diagnostic(const World &w,Canvas c) {
     c.rect(0,0,480,320,ink);
@@ -390,7 +373,7 @@ void paint(const World &w, Canvas c) {
         case View::Games:gamesPage(w,c);break;
         case View::Brief:case View::Pause:case View::Result:gameSheet(w,c);break;
         case View::Sound:soundPage(w,c);break;
-        case View::Wireless:case View::Cable:routePage(w,c);break;
+        case View::Cable:routePage(w,c);break;
         case View::Settings:settings(w,c);break;
         default:break;
     }

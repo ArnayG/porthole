@@ -3,14 +3,6 @@
 // Intercept unsupported devices at their ESP-IDF boundary. Never flash the rig.
 #pragma once
 #include "audio.hpp"
-#include "esp_bt.h"
-#include "nimble/nimble_port.h"
-#include "nimble/nimble_port_freertos.h"
-#include "host/ble_hs.h"
-#include "host/ble_sm.h"
-#include "host/util/util.h"
-#include "services/gap/ble_svc_gap.h"
-#include "services/gatt/ble_svc_gatt.h"
 #include "driver/i2s_std.h"
 #include "driver/ledc.h"
 #include "driver/spi_master.h"
@@ -37,7 +29,7 @@ uint16_t *lcd=nullptr;
 int phase=0;
 uint8_t es[256]{};
 bool heldLow=false,released=false,ampOff=false,ampOn=false,clocks=false,mounted=false;
-std::atomic<unsigned> contact{0}, samples{0}, audible{0}, fromLink{0}, fromUSB{0};
+std::atomic<unsigned> contact{0}, samples{0}, audible{0}, fromUSB{0};
 bool bootPressed=false;
 unsigned snapshot=0;
 uac_device_config_t host{};
@@ -184,13 +176,13 @@ esp_err_t __wrap_i2s_channel_enable(i2s_chan_handle_t){clocks=true;return ESP_OK
 esp_err_t __wrap_i2s_channel_write(i2s_chan_handle_t,const void *buf,size_t size,size_t *written,uint32_t){
     CHECK(size==960 && clocks);
     const auto *p=static_cast<const int16_t*>(buf);
-    unsigned music=0,bleCount=0,usb=0;
+    unsigned music=0,usb=0;
     for(int i=0;i<240;i++){
         int s=p[i*2];
         CHECK(s==p[i*2+1]);
-        music+=s!=0;bleCount+=s==8000;usb+=s==-6000;
+        music+=s!=0;usb+=s==-6000;
     }
-    audible+=music;fromLink+=bleCount;fromUSB+=usb;samples+=240;
+    audible+=music;fromUSB+=usb;samples+=240;
     *written=size;wait(5);return ESP_OK;
 }
 

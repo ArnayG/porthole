@@ -20,7 +20,7 @@ pine = json.loads((PINE / "checks/geometry.json").read_text())
 
 def check_guides():
     count = 0
-    for path in [ROOT / "README.md", ROOT / "link/README.md", CASE / "README.md", PINE / "README.md",
+    for path in [ROOT / "README.md", CASE / "README.md", PINE / "README.md",
                  SNAP / "README.md", SNAP / "cad/README.md", *sorted((ROOT / "docs").glob("*.md"))]:
         for raw in re.findall(r'(?:\]\(|href="|src=")([^)"#\s]+)', path.read_text()):
             if "://" in raw:

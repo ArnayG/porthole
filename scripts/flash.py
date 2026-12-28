@@ -220,7 +220,12 @@ def main(argv=None):
             esptool.reset_chip(esp)
         except (OSError,RuntimeError,esptool.FatalError):
             print("Automatic reset was unavailable.")
-    if done:print("\nDone. Unplug the USB cable, wait five seconds, then reconnect for a cold start.")
+    if done:
+        print("\nDone. Unplug the USB cable and wait five seconds.")
+        if mode=="install":
+            print("Use a 5 V USB wall charger or power bank. The TV runs on its own.")
+        else:
+            print("Reconnect with no buttons held for a cold start.")
     else:print("Press RESET if the previous screen does not return.")
 
 

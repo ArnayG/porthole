@@ -18,15 +18,15 @@ The [Flying Ace character notes](https://www.peanuts.com/about/world-war-i-flyin
 
 For the log, see the [Smithsonian on balloon lift](https://howthingsfly.si.edu/ask-an-explainer/how-does-hot-air-balloon-fly), [NASA on the Sun’s distance](https://science.nasa.gov/solar-system/cosmic-distances/), [National Weather Service cloud photographs](https://www.weather.gov/key/low_clouds) and the [Met Office on clouds over mountains](https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/unusual-cloud-formations).
 
-## Motion and the player
+## Motion and sound
 
 In the [space sequence](orbit-idle.mp4), Rocky has his own articulated poses and lean inside the drifting pod. The three moving landmarks each have their own period. The [flight sequence](flight-idle.mp4) moves the biplane through a climb, dive and complete loop. The propeller, scarf and Woodstock share its changing orientation. A separate foreground mask keeps the bezel and controls in place. Both movies come from 510 frames of the same RGB565 renderer used on the display.
 
-The [Porthole Link controls](link-phone.png) take the cabinet’s deep green and the cream dial, red needle and slotted grille of small transistor radios and cassette decks. The [icon](../link/icon.svg) is an original vector meter. All Apple interface assets stay on the phone or Mac.
+The [Sound page](sound.png) uses the same paper and ink as the field log. Mint highlights enabled controls. The [ambient sound](../core/ambience.hpp) changes with each scene, and the [input meter](input.png) appears only in wired mode.
 
 ## Ink, paper and controls
 
-[Brush-pen stars](https://www.archerandolive.com/blogs/news/shine-like-the-stars-tombow-brush-pen-tutorial) and [John Muir Laws’s field sketchbook](https://johnmuirlaws.com/product/the-laws-sketchbook-for-nature-journaling/) informed the textured sky and warm paper. The illustration code draws paths and layered shapes at three times the display resolution. Seeded paper grain, offset edges, nib marks and RGB565 rounding are baked into [the atlas](../firmware/main/atlas.bin). Letter shapes come from Kalam and Atkinson Hyperlegible. The [cabin](../art/cabin.mjs) uses the same targets in both scenes, with metallic trim in orbit and stitching in flight. The phone player borrows the side-by-side platter and grille arrangement of a [portable record player](https://www.ebay.co.uk/itm/165865649288).
+[Brush-pen stars](https://www.archerandolive.com/blogs/news/shine-like-the-stars-tombow-brush-pen-tutorial) and [John Muir Laws’s field sketchbook](https://johnmuirlaws.com/product/the-laws-sketchbook-for-nature-journaling/) informed the textured sky and warm paper. The illustration code draws paths and layered shapes at three times the display resolution. Seeded paper grain, offset edges, nib marks and RGB565 rounding are baked into [the atlas](../firmware/main/atlas.bin). Letter shapes come from Kalam and Atkinson Hyperlegible. The [cabin](../art/cabin.mjs) uses the same targets in both scenes, with metallic trim in orbit and stitching in flight.
 
 Open [Play](games.png) and choose a game. Each world keeps its own scores for collecting, memory and aiming.
 

@@ -1,4 +1,5 @@
 #include "paint.hpp"
+#include "ambience.hpp"
 #include "effects.hpp"
 #include <cassert>
 #include <cstdio>
@@ -97,20 +98,25 @@ void controls(){
     tap(w,353,93);assert(w.volume==10);
     tap(w,128,150);w.takeSound();assert(w.quiet);
     tap(w,260,155);assert(w.takeSound()==Cue::Test && w.soundTest);
-    tap(w,125,210);assert(w.requested==Route::Bluetooth && w.view==View::Wireless);
+    assert(!w.ambience && !atmosphere(w));
+    tap(w,125,210);assert(w.ambience && atmosphere(w) && w.view==View::Sound);
+    w.toggleScene();assert(w.ambience && atmosphere(w));
+    tap(w,341,283);tap(w,125,210);assert(!w.ambience && !atmosphere(w));
+    tap(w,125,210);tap(w,354,213);
+    assert(w.requested==Route::USB && w.view==View::Cable && !atmosphere(w));
     w.hw.live=w.requested;
-    tap(w,137,105);assert(w.view==View::Wireless);
-    std::strcpy(w.hw.passkey,"012345");paint(w,canvas);
-    w.hw.passkey[0]=0;w.hw.connected=true;paint(w,canvas);
-    tap(w,392,78);assert(w.view==View::Wireless);
-    tap(w,50,273);assert(w.view==View::Wireless && w.requested==Route::Bluetooth);
-    tap(w,345,250);assert(w.view==View::Window && w.requested==Route::Bluetooth);
-    tap(w,340,289);tap(w,321,210);
-    assert(w.hint>0 && !w.soundTest && w.view==View::Sound && w.requested==Route::Bluetooth);
-    tap(w,125,210);tap(w,119,248);assert(w.requested==Route::Local);
-    w.hw.live=w.requested;
-    tap(w,354,213);assert(w.requested==Route::USB && w.view==View::Cable);
-    tap(w,115,253);assert(w.requested==Route::Local);
+    tap(w,137,105);assert(w.view==View::Cable);
+    paint(w,canvas);w.hw.connected=true;paint(w,canvas);
+    tap(w,392,78);assert(w.view==View::Cable);
+    tap(w,50,273);assert(w.view==View::Cable && w.requested==Route::USB);
+    tap(w,345,250);assert(w.view==View::Window && w.requested==Route::USB);
+    tap(w,340,289);tap(w,128,210);
+    assert(w.hint>0 && !w.soundTest && w.view==View::Sound && w.requested==Route::USB);
+    tap(w,321,210);tap(w,119,248);assert(w.requested==Route::Local && atmosphere(w));
+    w.hw.connected=false;w.hw.live=w.requested;
+    tap(w,354,213);tap(w,415,46);assert(w.requested==Route::Local && atmosphere(w));
+    tap(w,341,283);tap(w,354,213);w.hw.audioError=true;paint(w,canvas);
+    tap(w,120,240);assert(!w.hw.audioError && w.requested==Route::Local);
     w=World{};
     assert(!w.sky() && !w.book().found && w.volume==5 && !w.still && !w.flip);
 }
@@ -241,6 +247,38 @@ void motion(){
     }
 }
 
+void unattended(){
+    // A full day per scene, with actual 10 ms simulation ticks. Sample the
+    // framebuffer once per virtual hour. The CPU is not being benchmarked.
+    constexpr unsigned hour=3600000;
+    for(int scene=0;scene<2;scene++){
+        World w;w.hw.codec=w.hw.touch=true;
+        if(scene)w.toggleScene();
+        w.takeSound();w.ambience=true;
+        for(unsigned h=1;h<=24;h++){
+            for(unsigned i=0;i<hour/40;i++)w.advance(40);
+            assert(w.now==h*hour && w.trip==w.now && w.clock==w.now);
+            assert(w.view==View::Window && w.sky()==bool(scene));
+            assert(w.requested==Route::Local && w.takeSound()==Cue::None);
+            assert(w.center.x>0 && w.center.x<480 && w.center.y>0 && w.center.y<250);
+            assert(atmosphere(w)!=0 && !w.book().found);
+            paint(w,canvas);
+        }
+        tap(w,w.center.x,w.center.y);
+        assert(w.gesture && w.takeSound()==(scene?Cue::Whirr:Cue::Knock));
+        // Independently cross the uint32_t wrap (about 49.7 days) with
+        // one-shot effects active, exercise the renderer and tap a landmark.
+        w.now=w.clock=w.trip=w.elapsed=UINT32_MAX-799u;
+        for(int i=0;i<60;i++){w.advance(40);paint(w,canvas);}
+        assert(w.now==1600 && w.clock==1600 && w.trip==1600 && !w.gesture && !w.flash);
+        auto p=w.landmark(0);tap(w,p.x,p.y);
+        assert(w.view==View::Note && w.book().found==1);
+        openGame(w,0);steer(w,true);
+        assert(w.won && w.requested==Route::Local);
+    }
+    puts("Standalone operation · 24 simulated hours per scene, timer wrap, gestures, discoveries and games");
+}
+
 void soak(){
     std::mt19937 random(974682);
     World w;w.hw.codec=true;
@@ -264,6 +302,6 @@ void soak(){
 }
 }
 int main(){
-    atlasChecks();controls();motion();games();soak();
+    atlasChecks();controls();motion();games();unattended();soak();
     puts("Engine · 72 images, 380 glyphs, audio cues, all controls, 8 discoveries, 6 wins and losses, 100 chase runs, 64,000 pointer events");
 }

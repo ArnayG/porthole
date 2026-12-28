@@ -43,10 +43,8 @@ int main(){
     w.start(Game::Echo);for(int i=0;i<7;i++)w.advance(100);picture("echo");
     w.start(Game::Ring);picture("ring");w.end(true);picture("complete");
     w.change(View::Diagnostic);picture("board");
-    w.requested=w.hw.live=Route::Bluetooth;w.change(View::Wireless);
-    std::strcpy(w.hw.device,"Porthole 35C9");picture("bluetooth");
-    std::strcpy(w.hw.passkey,"735021");picture("pair");
-    w.hw.passkey[0]=0;w.hw.connected=w.hw.playing=true;w.hw.level=87;picture("link");
-    w.hw.connected=w.hw.playing=false;
+    w.toggleScene();w.ambience=true;w.change(View::Sound);picture("ambience");
+    w.toggleScene();
     w.requested=w.hw.live=Route::USB;w.change(View::Cable);picture("usb");
+    w.hw.connected=w.hw.playing=true;w.hw.level=78;picture("input");
 }

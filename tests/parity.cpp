@@ -11,6 +11,7 @@ extern "C" {
     uint16_t *frame(unsigned,int,int,int);
     int read_state(int);
     int cue_samples();
+    int atmosphere_samples();
     int16_t *effects();
 }
 int main(){
@@ -25,7 +26,10 @@ int main(){
         int n=cue_samples();
         assert(fwrite(&n,4,1,stdout)==1);
         if(n)assert(fwrite(effects(),2,n,stdout)==size_t(n));
-        for(int i=0;i<=11;i++){
+        n=atmosphere_samples();
+        assert(fwrite(&n,4,1,stdout)==1);
+        if(n)assert(fwrite(effects(),2,n,stdout)==size_t(n));
+        for(int i=0;i<=12;i++){
             int value=read_state(i);assert(fwrite(&value,4,1,stdout)==1);
         }
     }

@@ -17,9 +17,9 @@ int sine(int angle);
 
 enum class View : uint8_t {
     Window, Log, Note, Games, Brief, Chase, Echo, Ring, Pause, Result,
-    Sound, Wireless, Cable, Settings, Diagnostic
+    Sound, Cable, Settings, Diagnostic
 };
-enum class Route : uint8_t { Local, Bluetooth, USB };
+enum class Route : uint8_t { Local, USB };
 enum class Cue : uint8_t { None, Click, Knock, Whirr, Pick, Bump, Win, Launch,
                            Pulse0, Pulse1, Pulse2, Pulse3, Test };
 enum class Game : uint8_t { Chase, Echo, Ring };
@@ -31,9 +31,6 @@ struct Hardware {
     Route live=Route::Local;
     bool connected=false, playing=false;
     int level=0;
-    char device[18]="Porthole";
-    char passkey[7]="";
-    int buffered=0;
 };
 
 struct Point { int x,y; };
@@ -53,7 +50,7 @@ struct World {
     Cue cue=Cue::None;
     FlightBook books[2];
     int volume=5, light=8;
-    bool quiet=false, flip=false, still=false;
+    bool quiet=false, flip=false, still=false, ambience=false;
     unsigned now=0, elapsed=0, clock=0, remainder=0, rng=0xd415b3u;
     bool down=false, grab=false, dragged=false, canceled=false;
     int px=0,py=0,sx=0,sy=0,corner=0;

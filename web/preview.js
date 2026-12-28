@@ -15,7 +15,7 @@ const strings=[
   "Choose a game. Each theme keeps its own scores.","Start when you’re ready.",
   "Drag anywhere up and down to steer.","Wait for your turn, then tap the sequence.",
   "Hold and slide to aim. Lift to launch.","The game is paused.","Play again or try another game.",
-  "Tap Test speaker for a sound check.","Try a local audio file below.","Try a local audio file below.",
+  "Try Ambience for the cabin or the engine.","Try a local audio file below.",
   "Controls reset on a fresh boot.","The board readings here are simulated."
 ];
 function audioStart(){
@@ -34,16 +34,29 @@ function mute(){
   $('silence').querySelector('use').setAttribute('href',muted?'#mute':'#audio');
   $('silence').setAttribute('aria-label',muted?'Enable preview audio':'Mute preview');
 }
+let nextRoomTime=0;
+function playBlock(n,when,level){
+  const signed=new Int16Array(engine.memory.buffer,engine.effects(),n);
+  const b=ac.createBuffer(1,n,48000),a=b.getChannelData(0);
+  for(let i=0;i<n;i++)a[i]=signed[i]*level/32768;
+  const src=ac.createBufferSource();src.buffer=b;src.connect(gain);src.start(when);
+}
 function sound(){
   const n=engine.cue_samples();
   if(!ac)return;
-  const v=state(2)/10;
-  gain.gain.value=muted?0:v*.8;
-  if(!n||muted)return;
-  const signed=new Int16Array(engine.memory.buffer,engine.effects(),n);
-  const b=ac.createBuffer(1,n,48000),a=b.getChannelData(0);
-  for(let i=0;i<n;i++)a[i]=signed[i]/32768;
-  const src=ac.createBufferSource();src.buffer=b;src.connect(gain);src.start();
+  gain.gain.value=muted?0:state(2)/10;
+  if(ac.state!=='running')return;
+  const t=ac.currentTime;
+  if(n&&!muted)playBlock(n,t,.5);
+  if(nextRoomTime<t)nextRoomTime=t+.008;
+  // Keep ~120 ms queued through rendering jitter without letting a
+  // sleeping tab accumulate a backlog.
+  while(nextRoomTime<t+.12){
+    const len=engine.atmosphere_samples();
+    if(!len)break;
+    playBlock(len,nextRoomTime,1);
+    nextRoomTime+=len/48000;
+  }
 }
 const meter=new Uint8Array(64);
 function level(){
