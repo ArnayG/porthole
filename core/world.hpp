@@ -23,6 +23,10 @@ enum class Cue : uint8_t { None, Click, Knock, Whirr, Pick, Bump, Win, Launch,
 enum class Game : uint8_t { Chase, Echo, Ring };
 enum class Scene : uint8_t { Orbit, Flight };
 
+struct Code {
+    uint32_t rows[29]{};
+    int size=0;
+};
 struct Hardware {
     bool simulator=false, touch=false, codec=false, audioError=false;
     unsigned ramMB=0, flashMB=0, fps=0, uptime=0;
@@ -31,6 +35,7 @@ struct Hardware {
     int level=0;
     char ssid[19]="Porthole";
     char key[13]="";
+    Code codes[2];
 };
 
 struct Point { int x,y; };
@@ -49,7 +54,7 @@ struct World {
     Route requested=Route::Local;
     Cue cue=Cue::None;
     FlightBook books[2];
-    int volume=5, light=8;
+    int volume=5, light=8, scanPage=-1;
     bool quiet=false, flip=false, still=false;
     unsigned now=0, elapsed=0, clock=0, remainder=0, rng=0xd415b3u;
     bool down=false, grab=false, dragged=false, canceled=false;
@@ -65,7 +70,9 @@ struct World {
     int seq[6]{},count=2,answer=0,showAt=0,lit=-1,litMs=0,delay=0;
     bool showing=true;
     bool flying=false,aiming=false;
-    int ballX=0,ballY=0,shotVX=0,shotVY=0;
+    int ballX=0,ballY=0,shotVX=0,shotVY=0,flightVY=0;
+    unsigned pausedElapsed=0;
+    bool soundTest=false;
     bool sky() const {return scene==Scene::Flight;}
     FlightBook &book() {return books[int(scene)];}
     const FlightBook &book() const {return books[int(scene)];}
@@ -73,6 +80,7 @@ struct World {
     int random(int n);
     void advance(unsigned ms);
     void touch(bool pressed,int x,int y);
+    void cancelTouch();
     void change(View v);
     void home();
     void toggleScene();

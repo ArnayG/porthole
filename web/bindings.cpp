@@ -18,6 +18,7 @@ API void setup(int reduced) {
 API uint8_t *assets(){return atlas;}
 API unsigned asset_bytes(){return pictures::size;}
 API void pointer(int held,int x,int y){state.touch(held,x,y);}
+API void cancel_touch(){state.cancelTouch();}
 API void switch_channel(){state.toggleScene();}
 API void screen_flip(){state.flip=!state.flip;}
 API void set_volume(int vol){state.volume=clamp(vol,0,10);state.sound(Cue::Click);}

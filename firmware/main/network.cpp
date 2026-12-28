@@ -1,12 +1,13 @@
 #include "audio.hpp"
+#include "wifi_codes.hpp"
 #include "bootloader_random.h"
 #include "esp_check.h"
 #include "esp_event.h"
 #include "esp_http_server.h"
-#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_random.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
@@ -82,7 +83,16 @@ esp_err_t prepare(){
 }
 esp_err_t serve(){
     httpd_config_t cfg=HTTPD_DEFAULT_CONFIG();
-    cfg.stack_size=5120;
+    cfg.stack_size=6144;
+    cfg.max_req_hdr_len=2048;
+    // Small acknowledgements pace the sender. Keep header/body writes from
+    // waiting on the peer's delayed ACK for longer than one 85 ms block.
+    cfg.open_fn=[](httpd_handle_t,int fd)->esp_err_t {
+        int on=1;
+        if(setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&on,sizeof on)<0)
+            ESP_LOGW(tag,"TCP_NODELAY unavailable");
+        return ESP_OK;
+    };
     cfg.max_open_sockets=4;cfg.lru_purge_enable=true;
     cfg.recv_wait_timeout=2;cfg.send_wait_timeout=2;
     cfg.core_id=0;cfg.task_priority=4;
@@ -96,16 +106,16 @@ esp_err_t serve(){
 }
 }
 esp_err_t startWifi(port::Hardware &hw){
-    uint8_t mac[6];
-    ESP_RETURN_ON_ERROR(esp_read_mac(mac,ESP_MAC_WIFI_SOFTAP),tag,"MAC");
-    snprintf(hw.ssid,sizeof hw.ssid,"Porthole-%02X%02X",mac[4],mac[5]);
     // Collect entropy with the radio stopped. No internal ADC is in use.
     constexpr char letters[]="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     static_assert(sizeof letters==33);
     bootloader_random_enable();
+    // Rotate the network name too, so phones never try an obsolete saved key.
+    snprintf(hw.ssid,sizeof hw.ssid,"Porthole-%04X",unsigned(esp_random()&0xffff));
     for(int i=0;i<10;i++)hw.key[i]=letters[esp_random()&31];
     bootloader_random_disable();
     hw.key[10]=0;
+    if(!setupCodes(hw))ESP_LOGW(tag,"Using manual join instructions");
     if(!prepared)ESP_RETURN_ON_ERROR(prepare(),tag,"start AP");
     wifi_config_t config{};
     auto &a=config.ap;

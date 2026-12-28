@@ -91,7 +91,7 @@ function send(e,down){
   engine.pointer(down?1:0,x,y);
 }
 function cancel() {
-  if(held!==null){engine.pointer(0,-10,-10);held=null;}
+  if(held!==null){engine.cancel_touch();held=null;}
 }
 canvas.onpointerdown=e=>{
   if(!engine||held!==null||e.button!==0)return;

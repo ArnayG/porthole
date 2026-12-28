@@ -7,7 +7,10 @@
   "scripts": {
     "art": "node art/compile.mjs",
     "preview": "node scripts/preview.mjs",
-    "test": "node tests/check.mjs"
+    "test": "node tests/check.mjs",
+    "test:boot": "node tests/boot.mjs",
+    "test:phone": "node tests/phone.mjs",
+    "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible": "6.0.0",

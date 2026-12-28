@@ -6,6 +6,8 @@
 #include "esp_log.h"
 #include "esp_psram.h"
 #include "esp_timer.h"
+#include "esp_rom_crc.h"
+#include <cinttypes>
 #include <cstring>
 
 namespace {
@@ -21,8 +23,10 @@ void buttonAction(port::World &w,uint32_t now){
     if(down&&!held)start=now;
     if(held&&!down){
         if(now-start>=1100){
-            w.corner=0;w.change(port::View::Diagnostic);
-        }else if(now-start>=35)w.flip=!w.flip;
+            w.cancelTouch();
+            if(w.view==port::View::Diagnostic)w.home();
+            else{w.corner=0;w.change(port::View::Diagnostic);}
+        }else if(now-start>=35){w.cancelTouch();w.flip=!w.flip;}
     }
     held=down;
 }
@@ -33,7 +37,8 @@ extern "C" void app_main(){
     silenceAmp();
     gpio_set_direction(button,GPIO_MODE_INPUT);
     gpio_set_pull_mode(button,GPIO_PULLUP_ONLY);
-    if(displayInit()!=ESP_OK){ESP_LOGE(tag,"QSPI setup failed");return;}
+    gpio_set_level(bl,0);
+    gpio_set_direction(bl,GPIO_MODE_OUTPUT);
 
     // No NVS, filesystem, flash writes or mutable partitions. Art is embedded
     // directly in the checksummed app image. Only one RGB565 framebuffer.
@@ -46,7 +51,8 @@ extern "C" void app_main(){
                                                     MALLOC_CAP_8BIT|MALLOC_CAP_SPIRAM));
     if(!frame || size_t(artEnd-artStart)!=pictures::size){
         ESP_LOGE(tag,"Check PSRAM and embedded atlas");
-        errorDisplay();return;
+        if(displayInit()==ESP_OK)errorDisplay();
+        return;
     }
     const uint8_t *art=artStart;
     // The OPI RAM is faster than QIO flash. Fall back to mapped flash if needed.
@@ -55,6 +61,17 @@ extern "C" void app_main(){
         if(copy){memcpy(copy,art,pictures::size);art=copy;}
     }
     port::Canvas canvas(art,frame);
+    // Compute the first frame before touching any external peripherals. Its
+    // checksum can be compared with the preview over UART or in QEMU.
+    port::paint(w,canvas);
+    const uint32_t crc=esp_rom_crc32_le(0,reinterpret_cast<uint8_t*>(frame),
+                                          port::framePixels*sizeof(port::Color));
+    ESP_LOGI(tag,"First frame CRC32 %08" PRIx32 ", PSRAM %u MiB",crc,w.hw.ramMB);
+    if(displayInit()!=ESP_OK){ESP_LOGE(tag,"QSPI setup failed");return;}
+    int brightness=-1;
+    if(show(frame,w.flip)==ESP_OK){
+        backlight(w.light);brightness=w.light;
+    }
     if(busInit()==ESP_OK){
         w.hw.codec=initSpeaker();
         w.hw.touch=startTouch();
@@ -62,7 +79,6 @@ extern "C" void app_main(){
     ESP_LOGI(tag,"%u MB flash, %u MB PSRAM, touch %d, codec %d",
              w.hw.flashMB,w.hw.ramMB,w.hw.touch,w.hw.codec);
 
-    int brightness=-1;
     uint32_t last=millis(),report=last;
     unsigned frames=0;
     for(;;){

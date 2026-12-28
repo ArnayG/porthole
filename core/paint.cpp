@@ -14,9 +14,12 @@ void Canvas::backdrop(int id) {
     __builtin_memcpy(fb,atlas+images[id].pixels,framePixels*sizeof(Color));
 }
 void Canvas::fade() {
-    auto *q=reinterpret_cast<uint32_t*>(fb);
-    for(int i=0;i<framePixels/2;++i)
-        q[i]=((q[i]&0xf7def7de)>>1)+0x08450845;
+    for(int i=0;i<framePixels;i+=2){
+        uint32_t pair;
+        __builtin_memcpy(&pair,fb+i,sizeof pair);
+        pair=((pair&0xf7def7de)>>1)+0x08450845;
+        __builtin_memcpy(fb+i,&pair,sizeof pair);
+    }
 }
 void Canvas::rect(int x,int y,int w,int h,Color c) {
     int right=min(x+w,width),end=min(y+h,height);
@@ -72,7 +75,7 @@ void Canvas::blit(int id,int x,int y,int scale) {
         for(int row=y0;row<y1;row++) {
             const uint8_t *a=mask+row*s.w+x0;
             const Color *in=src+row*s.w+x0;
-            Color *out=fb+(y+row)*width+x+x0;
+            Color *out=fb+(y+row)*width+(x+x0);
             for(int j=0;j<x1-x0;j++) {
                 if(!s.alpha||a[j]>=248)out[j]=in[j];
                 else if(a[j]>=5)out[j]=mix(in[j],out[j],a[j]);
@@ -83,7 +86,7 @@ void Canvas::blit(int id,int x,int y,int scale) {
     const unsigned du=(unsigned(s.w)<<16)/w,dv=(unsigned(s.h)<<16)/h;
     for(int row=y0;row<y1;row++) {
         const int off=int(((row*dv+dv/2)>>16)*s.w);
-        Color *out=fb+(y+row)*width+x+x0;
+        Color *out=fb+(y+row)*width+(x+x0);
         unsigned u=du*x0+du/2;
         for(int j=0;j<x1-x0;j++,u+=du) {
             int q=off+(u>>16);

@@ -1,6 +1,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include "paint.hpp"
+#include "wifi_codes.hpp"
+#include <cstring>
 using namespace port;
 alignas(16) static uint8_t atlas[pictures::size];
 alignas(16) static Color fb[framePixels];
@@ -38,6 +40,10 @@ int main(){
     w.start(Game::Echo);for(int i=0;i<7;i++)w.advance(100);picture("echo");
     w.start(Game::Ring);picture("ring");w.end(true);picture("complete");
     w.change(View::Diagnostic);picture("board");w.hw.simulator=false;w.hw.live=Route::Wifi;
+    std::strcpy(w.hw.ssid,"Porthole-1234");
+    std::strcpy(w.hw.key,"TEST2345UK");
+    if(!board::setupCodes(w.hw))return 2;
     w.requested=Route::Wifi;w.change(View::Wireless);picture("wifi");
+    w.hw.connected=true;picture("link");w.hw.connected=false;
     w.requested=w.hw.live=Route::USB;w.change(View::Cable);picture("usb");
 }

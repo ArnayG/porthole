@@ -7,7 +7,7 @@ int wave(uint32_t time,int period) {
     x-=512;return -(x*(512-x)/256);
 }
 void World::change(View v) {
-    view=v;elapsed=0; hint=0;grab=false;gesture=0;blink=0;
+    view=v;elapsed=0;hint=0;grab=false;gesture=0;blink=0;soundTest=false;
     if(down)canceled=true;
 }
 void World::home() {
@@ -64,6 +64,9 @@ void World::tick() {
     center={dx/100,dy/100};
 }
 
+void World::cancelTouch(){
+    down=grab=dragged=canceled=aiming=false;
+}
 void World::touch(bool pressed,int x,int y){
     px=clamp(x,0,479);py=clamp(y,0,319);
     if(pressed && !down) {
@@ -89,7 +92,7 @@ void World::touch(bool pressed,int x,int y){
     if(view==View::Chase)aimY=clamp(py,65,287)*100;
     if(view==View::Ring && aiming) {
         aim(px,py);
-        if(!pressed){aiming=false;flying=true;sound(Cue::Launch);}
+        if(!pressed){aiming=false;flightVY=shotVY;flying=true;sound(Cue::Launch);}
     }
     if(view==View::Settings && box(sx,sy,182,75,244,47))
         light=clamp(1+(px-194)*9/208,1,10);
@@ -166,20 +169,29 @@ void World::tap(int x,int y) {
         if(y>=185&&y<240){if(x<236)toggleScene();else{corner=0;change(View::Diagnostic);}}
         break;
     case View::Sound:
+        soundTest=false;
+        hint=0;
         if(y>=74&&y<124) {
             if(x<178) volume=max(0,volume-1);
             if(x>=363)volume=min(10,volume+1);
         }
-        if(y>=128&&y<184) {if(x<238)quiet=!quiet; else {sound(Cue::Test);hint=900;}}
+        if(y>=128&&y<184) {
+            if(x<238)quiet=!quiet;
+            else if(hw.codec){sound(Cue::Test);soundTest=true;hint=900;}
+        }
         if(y>=187&&y<242) {
             if(!hw.codec){hint=2000;break;}
             Route desired=x<245?Route::Wifi:Route::USB;
             if(hw.live!=Route::Local && hw.live!=desired){hint=2800;break;}
+            hw.audioError=false;scanPage=-1;
             requested=desired;change(x<245?View::Wireless:View::Cable);
         }
         break;
     case View::Cable: case View::Wireless:
-        if(y>214){
+        if(view==View::Wireless && !hw.simulator && hw.codes[0].size && hw.codes[1].size
+           && y>=77 && y<228 && x>=60 && x<427){
+            scanPage=1-(scanPage<0?int(hw.connected):scanPage);
+        }else if(y>=228){
             if(x<240){requested=Route::Local;change(View::Sound);}
             else home();
         }

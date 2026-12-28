@@ -33,7 +33,8 @@ button,.file{font:inherit;font-weight:750;text-align:center;flex:auto;border:2px
 button#restart{flex:0 0 52px;background:#fff9eb;font-size:22px;line-height:22px}
 button:disabled{box-shadow:none;opacity:.48;cursor:default}
 button:enabled:active,.file:active{transform:translateY(2px);box-shadow:none}
-footer{margin-top:28px;font-size:14px;color:#515765}
+footer{margin-top:14px;font-size:14px;color:#515765}
+#test{display:block;background:none;padding:12px 0;margin-top:10px;color:#14625f;text-decoration:underline;text-underline-offset:4px;font-size:15px;border:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){#reels{animation:none}}
 @media(max-height:700px){figure{width:68%;margin:14px auto}h1{margin-top:16px}}
 </style>
@@ -70,7 +71,8 @@ Porthole <span>WI-FI AUDIO</span></header>
 <button id="restart" disabled aria-label="Back to start">&#8634;</button>
 <button id="play" disabled>Play</button>
 </div>
-<footer>Leave this page open and the screen awake. The speaker keeps a few moments of sound in memory. Files stay on your phone. Use USB speaker mode for streaming apps.</footer>
+<button id="test">Play a test sound</button>
+<footer>Keep this page open and the screen awake. Your phone sends the sound to the TV, which buffers it in RAM. Use USB speaker mode for streaming apps.</footer>
 </main>
 <script>
 'use strict';
@@ -149,13 +151,10 @@ async function start(){
     if(generation===ticket)status(false,'Reconnect to the TV Wi-Fi, then press Play.');
   }
 }
-choose.onchange=async()=>{
-  const file=choose.files[0];
-  if(!file)return;
-  choose.value='';
+async function read(file,automatic=false){
   if(running)stop('Reading file…');
   const ticket=++generation;
-  decoded=null;position(0);seek.disabled=restart.disabled=play.disabled=true;
+  decoded=null;dragging=false;position(0);seek.disabled=restart.disabled=play.disabled=true;
   $('title').textContent=file.name;$('end').textContent='0:00';
   status(false,'Reading on this device…');
   if(file.size>32*1024*1024){notice.textContent='Choose a file under 32 MB, or use USB audio.';return;}
@@ -168,10 +167,34 @@ choose.onchange=async()=>{
     $('end').textContent=time(audio.length);
     seek.disabled=restart.disabled=play.disabled=false;
     status(false,'Ready to play on Porthole.');
+    if(automatic)await start();
   }catch(e){
     if(ticket===generation)notice.textContent='Try a short, unprotected MP3, M4A or WAV.';
   }
+}
+choose.onchange=()=>{
+  const file=choose.files[0];
+  if(!file)return;
+  choose.value='';
+  read(file);
 };
+// Three seconds of a faded test sweep. Feed the same WAV decoder, resampler
+// and network path as a file picked on the phone, without storing a recording.
+function checkFile(){
+  const hz=44100,n=3*hz,raw=new ArrayBuffer(44+n*4),view=new DataView(raw);
+  const word=(i,text)=>{for(let a=0;a<text.length;a++)view.setUint8(i+a,text.charCodeAt(a));};
+  const uint=(i,v)=>view.setUint32(i,v,true),short=(i,v)=>view.setInt16(i,v,true);
+  word(0,'RIFF');uint(4,raw.byteLength-8);word(8,'WAVEfmt ');uint(16,16);
+  short(20,1);short(22,2);uint(24,hz);uint(28,hz*4);short(32,4);short(34,16);
+  word(36,'data');uint(40,n*4);
+  for(let i=0;i<n;i++){
+    const t=i/hz,env=Math.min(1,t*10,(3-t)*5);
+    const s=env*Math.sin(2*Math.PI*(310*t+135*t*t));
+    short(44+4*i,6900*s);short(46+4*i,5100*s);
+  }
+  return new File([raw],'Speaker check.wav',{type:'audio/wav'});
+}
+$('test').onclick=()=>read(checkFile(),true);
 play.onclick=()=>running?stop('Paused.'):start();
 restart.onclick=()=>{position(0);if(running)start();};
 seek.oninput=()=>{dragging=true;$('now').textContent=time(seek.valueAsNumber);};

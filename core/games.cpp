@@ -31,10 +31,10 @@ void World::end(bool success) {
 }
 void World::pause() {
     if(!inGame()) return;
-    lastGame=view; aiming=false; change(View::Pause);
+    pausedElapsed=elapsed;lastGame=view; aiming=false; change(View::Pause);
 }
 void World::resume() {
-    if(view==View::Pause) change(lastGame);
+    if(view==View::Pause){change(lastGame);elapsed=pausedElapsed;}
 }
 
 // Each higher ring is reachable with a throw from the same launch point.
@@ -110,7 +110,7 @@ void World::stepGame() {
         delay=max(0,delay-10);
         if(!flying) return;
         int before=ballX;
-        ballX+=shotVX; ballY+=shotVY; shotVY+=3;
+        ballX+=shotVX; ballY+=flightVY; flightVY+=3;
         Point g=target();
         if(before<g.x*100 && ballX>=g.x*100 && sq(ballY/100-g.y)<sq(23)) {
             burst(g.x,g.y);sound(Cue::Pick);delay=480;

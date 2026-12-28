@@ -129,7 +129,7 @@ void mix(void*){
             int16_t mono=int16_t(port::clamp(sample*gain/2560,-32768,32767));
             stereo[2*i]=stereo[2*i+1]=mono;
         }
-        meter=port::max(int(meter*94/100),port::min(255,int(high/110)));
+        meter=port::max(int(meter*94/100),port::min(100,int(high/145)));
         peak=int(meter);
         size_t sent=0;
         if(i2s_channel_write(output,stereo,sizeof stereo,&sent,60)!=ESP_OK||sent!=sizeof stereo)wait(2);
@@ -194,7 +194,11 @@ void soundLoop(port::World &w){
     if(w.requested==Route::Local)hw.audioError=false;
     if(w.requested!=hw.live && !hw.audioError){
         route=Route::Local;
-        if(hw.live==Route::Wifi)stopWifi();
+        if(hw.live==Route::Wifi){
+            stopWifi();
+            for(char &c:hw.key)c=0;
+            for(auto &code:hw.codes)code={};
+        }
         if(hw.live==Route::USB)tud_disconnect();
         hw.live=Route::Local;
         esp_err_t result=ESP_OK;

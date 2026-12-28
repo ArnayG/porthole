@@ -9,11 +9,11 @@ void companion(const World &w,Canvas c,int x,int y,int scale,bool happy=false){
     if(!w.sky()) {
         c.blit(Sphere,x,y,scale);
         int pose=Rocky0+(t/165)%16;
-        if(happy) pose=Wave0+((1910-w.gesture)/135)%10;
+        if(happy) pose=Wave0+clamp((1910-w.gesture)/191,0,9);
         c.blit(pose,x+scaled(wave(t,4100)/83,scale),y-4+scaled(wave(t+1600,3100)/59,scale),scale);
         c.blit(Glass,x,y,scale);
     } else {
-        c.blit(happy || (t%4300)<165?Blink:Ace,x,y,scale);
+        c.blit(happy || (!w.still && (t%4300)<165)?Blink:Ace,x,y,scale);
         c.blit(Scarf0+(t/91)%10,x+scaled(-79,scale),y+scaled(-33,scale),scale);
         c.blit(Prop0+(t/39)%10,x+scaled(82,scale),y+scaled(25,scale),scale);
         const int lift=happy?min(18,max(0,min(w.gesture,1910-w.gesture))/17):0;
@@ -75,7 +75,7 @@ void window(const World &w,Canvas c) {
         c.pill(174,23,132,25,ink);
         c.glyph(Small,185,40,w.hw.live==Route::USB?"USB audio":"Wi-Fi audio",white);
         for(int i=0;i<5;i++){
-            int h=2+((w.hw.level*(i*43%13+4))/100);
+            int h=2+((clamp(w.hw.level,0,100)*(i*43%13+4))/100);
             c.rect(266+i*6,35-h/2,4,h,w.hw.playing?mint:blue);
         }
     }
@@ -213,13 +213,14 @@ void soundPage(const World &w,Canvas c) {
     c.button(135,78,40,"-",paper);bar(c,185,92,167,w.volume,10,mint);
     c.button(366,78,50,"+",paper);
     c.button(68,134,159,w.quiet?"Effects off":"Effects on",w.quiet?paper:mint,Text);
-    c.button(242,134,181,w.hint&&w.hint<=900&&w.hw.codec?"Testing...":"Test speaker",paper,Text);
+    c.button(242,134,181,w.hint&&w.soundTest?"Testing...":"Test speaker",paper,Text);
     c.button(68,190,166,"Wi-Fi player",w.hw.live==Route::Wifi?mint:gold,Text);
     c.button(245,190,178,"USB speaker",w.hw.live==Route::USB?mint:gold,Text);
     const char *msg=w.hw.simulator?"Preview uses your laptop speakers.":"Use Wi-Fi for files or USB for device audio.";
     if(!w.hw.codec) msg="Audio codec not found. Check the board.";
     else if(w.hw.live!=Route::Local)msg=w.hw.live==Route::Wifi?"Wi-Fi active. Tap Wi-Fi to stop it.":"USB active. Tap USB to stop it.";
-    if(w.hint>900)msg="Stop the active source before switching.";
+    if(w.hw.audioError)msg="Source unavailable. Tap to retry.";
+    if(w.hint && !w.soundTest && w.hw.codec)msg="Stop the active source before switching.";
     c.center(Small,246,261,msg,teal);
 }
 void routePage(const World &w,Canvas c) {
@@ -233,6 +234,26 @@ void routePage(const World &w,Canvas c) {
     }else if(w.hw.audioError || w.hw.live!=w.requested) {
         c.center(Pen,245,120,w.hw.audioError?"Connection unavailable":"Starting...");
         c.center(Text,245,165,w.hw.audioError?"Stop, then retry or press RESET.":"Keep the board powered.");
+    }else if(wifi && w.hw.codes[0].size && w.hw.codes[1].size){
+        const int page=w.scanPage<0?int(w.hw.connected):w.scanPage;
+        const Code &qr=w.hw.codes[page];
+        const int unit=152/(qr.size+8);
+        int left=346-(qr.size*unit)/2,top=150-(qr.size*unit)/2;
+        c.rect(270,74,152,152,0xffff);
+        for(int y=0;y<qr.size;y++)for(int x=0;x<qr.size;x++)
+            if(qr.rows[y]&(1u<<x))c.rect(left+x*unit,top+y*unit,unit,unit,0);
+        if(!page){
+            c.glyph(Pen,69,101,"1. Scan to join",teal);
+            c.glyph(Text,69,128,w.hw.ssid);
+            c.glyph(Small,69,149,"Password",muted);
+            c.glyph(Text,69,169,w.hw.key);
+        }else{
+            c.glyph(Pen,69,101,"2. Scan to play",teal);
+            c.glyph(Text,69,129,"http://192.168.4.1");
+            c.glyph(Small,69,155,w.hw.playing?"Playing from phone":w.hw.connected?
+                "Connected to your TV":"Join the TV's Wi-Fi first.",muted);
+        }
+        c.button(68,180,187,page?"Show Wi-Fi":"Show address",gold,Text);
     }else if(wifi) {
         c.glyph(Text,70,101,"Join");c.glyph(Pen,179,102,w.hw.ssid,teal);
         c.glyph(Text,70,134,"Password");c.glyph(Pen,179,135,w.hw.key,teal);
