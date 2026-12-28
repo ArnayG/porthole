@@ -1,0 +1,229 @@
+{
+  "method": "All placed faces mapped to rotated, translated STL vertices. Cyclic permutations allowed. Winding preserved.",
+  "vertex_tolerance_mm": 0.00015,
+  "plates": {
+    "print/Pine-Snap.3mf": {
+      "objects": {
+        "01_Front": {
+          "stl": "print/01_Front.stl",
+          "triangles": 17152,
+          "max_xyz_error_mm": 2.248e-05,
+          "oriented_faces_identical": true
+        },
+        "02_Back": {
+          "stl": "print/02_Back.stl",
+          "triangles": 28028,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "03_Key": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "03_Key_B": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "03_Key_spare": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "04_Speaker_spring": {
+          "stl": "print/04_Speaker_spring.stl",
+          "triangles": 3644,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "05_Service_pick": {
+          "stl": "print/05_Service_pick.stl",
+          "triangles": 3332,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        }
+      },
+      "triangles": 65656
+    },
+    "print/Pine-Snap-X1C-0.6.3mf": {
+      "objects": {
+        "01_Front": {
+          "stl": "print/01_Front.stl",
+          "triangles": 17152,
+          "max_xyz_error_mm": 2.926e-05,
+          "oriented_faces_identical": true
+        },
+        "02_Back": {
+          "stl": "print/02_Back.stl",
+          "triangles": 28028,
+          "max_xyz_error_mm": 1.085e-05,
+          "oriented_faces_identical": true
+        },
+        "03_Key": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 8.21e-06,
+          "oriented_faces_identical": true
+        },
+        "03_Key_B": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 1.078e-05,
+          "oriented_faces_identical": true
+        },
+        "03_Key_spare": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 1.078e-05,
+          "oriented_faces_identical": true
+        },
+        "04_Speaker_spring": {
+          "stl": "print/04_Speaker_spring.stl",
+          "triangles": 3644,
+          "max_xyz_error_mm": 1.062e-05,
+          "oriented_faces_identical": true
+        },
+        "05_Service_pick": {
+          "stl": "print/05_Service_pick.stl",
+          "triangles": 3332,
+          "max_xyz_error_mm": 7.9e-06,
+          "oriented_faces_identical": true
+        }
+      },
+      "triangles": 65656
+    },
+    "fit/Fit-check.3mf": {
+      "objects": {
+        "Test_USB_face": {
+          "stl": "fit/Test_USB_face.stl",
+          "triangles": 3448,
+          "max_xyz_error_mm": 2.4e-07,
+          "oriented_faces_identical": true
+        },
+        "Test_USB_back": {
+          "stl": "fit/Test_USB_back.stl",
+          "triangles": 3912,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "Test_lid": {
+          "stl": "fit/Test_lid.stl",
+          "triangles": 896,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "Test_cradle": {
+          "stl": "fit/Test_cradle.stl",
+          "triangles": 13360,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "03_Key": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "03_Key_B": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "04_Speaker_spring": {
+          "stl": "print/04_Speaker_spring.stl",
+          "triangles": 3644,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        },
+        "05_Service_pick": {
+          "stl": "print/05_Service_pick.stl",
+          "triangles": 3332,
+          "max_xyz_error_mm": 0.0,
+          "oriented_faces_identical": true
+        }
+      },
+      "triangles": 37592
+    },
+    "fit/Fit-X1C-0.6.3mf": {
+      "objects": {
+        "Test_USB_face": {
+          "stl": "fit/Test_USB_face.stl",
+          "triangles": 3448,
+          "max_xyz_error_mm": 1.089e-05,
+          "oriented_faces_identical": true
+        },
+        "Test_USB_back": {
+          "stl": "fit/Test_USB_back.stl",
+          "triangles": 3912,
+          "max_xyz_error_mm": 1.078e-05,
+          "oriented_faces_identical": true
+        },
+        "Test_lid": {
+          "stl": "fit/Test_lid.stl",
+          "triangles": 896,
+          "max_xyz_error_mm": 9.45e-06,
+          "oriented_faces_identical": true
+        },
+        "Test_cradle": {
+          "stl": "fit/Test_cradle.stl",
+          "triangles": 13360,
+          "max_xyz_error_mm": 1.646e-05,
+          "oriented_faces_identical": true
+        },
+        "03_Key": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 8.49e-06,
+          "oriented_faces_identical": true
+        },
+        "03_Key_B": {
+          "stl": "print/03_Key.stl",
+          "triangles": 4500,
+          "max_xyz_error_mm": 1.078e-05,
+          "oriented_faces_identical": true
+        },
+        "04_Speaker_spring": {
+          "stl": "print/04_Speaker_spring.stl",
+          "triangles": 3644,
+          "max_xyz_error_mm": 7.91e-06,
+          "oriented_faces_identical": true
+        },
+        "05_Service_pick": {
+          "stl": "print/05_Service_pick.stl",
+          "triangles": 3332,
+          "max_xyz_error_mm": 8.53e-06,
+          "oriented_faces_identical": true
+        }
+      },
+      "triangles": 37592
+    }
+  },
+  "sha256": {
+    "cad/Pine-Snap.step": "59e502f70a6bdbd83c11c20046d67c6c01f6698817777bf0f33776d18c855dfb",
+    "cad/Print-parts.step": "87fd9df191b49fd290d838cf680c0a293ad106e9331bf9d2a7ddc44b98abadb9",
+    "cad/Reference-only.step": "5a3d050701c619645c71780b835e6a567f83ab1006210b2dc15d86cdd9d4517c",
+    "print/01_Front.stl": "256d7b9439946820ff9dfdbf360ce925f0267968b9eda581bdd3b0f68bf33f9e",
+    "print/02_Back.stl": "dd95ed72e149cf826841a7bf2b5c1b9541b48b91264d9205802a76b0f3d7273f",
+    "print/03_Key.stl": "9d5d8dce6c417b73526a8a7b2ceecd55db3f09833a1e8ca57ead2da02848af5b",
+    "print/04_Speaker_spring.stl": "0d7e479d244e2cd0ff8eeae96719076fa454df6a5a4290a03561adb51894b56b",
+    "print/05_Service_pick.stl": "285fddbe46322014433ee62be3ec898028919ec786391a56400edc1de2582b70",
+    "fit/Test_USB_back.stl": "6407d60c54c1cd541a1b3ba4fadd967704fae6f094757c0bcd979895e0fa5d47",
+    "fit/Test_USB_face.stl": "ed399e35c8103a55e6bc22ccab689b4207e8a22b9e367a719cec55545bbe6bb9",
+    "fit/Test_cradle.stl": "8a2ec3d71521d4b5fbd6790b442208bb42a64b95784b1260ea07a3db9c93e2ed",
+    "fit/Test_lid.stl": "a4e5c54466d61d56936ef919d80e160483d90b0a3a11bb2c88c9978be474a0d1",
+    "print/Pine-Snap-X1C-0.6.3mf": "3af28692d56b28ae73f585197804cc51fbde275484693f3e38591488307537ed",
+    "print/Pine-Snap.3mf": "2219bb9750663db47645ea637928f1b479ef81fb5ddcaa382faa6dc3d45cb17f",
+    "fit/Fit-X1C-0.6.3mf": "21a747aac92767441483343c0775fce698b24c87c98d37f66b1d8ed037898adb",
+    "fit/Fit-check.3mf": "69f8f79dd58b20037cd7e526d8fde69baae1a21328cb10e4e1e3e410d79d09fe",
+    "checks/flex.json": "26a4b9e81d46567df3bce7779c62fa26bd45927a21c93cda5809ed7ca2895910",
+    "checks/geometry.json": "edf79bc0b439e86233470287e8ac2291cb9bc6a0b3fc9eb9bec8d0578514c851",
+    "checks/layers.json": "2b33a402b2dda55d417911c88f4e92f373ce8611f8da864c45a35e069071dbb4",
+    "checks/motion.json": "0e599ac3263ab94c6384b21a0566bb5a6d7b2080b1ad94b05c8aa38ebb3c9e13",
+    "checks/slicing.json": "cc4eaf9fec0fa7248711f3444c650d009367f7f95ea9524c0cbd5ecb1957c180"
+  }
+}

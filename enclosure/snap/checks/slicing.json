@@ -1,0 +1,150 @@
+{
+  "presets": {
+    "machine": "Bambu Lab X1 Carbon 0.6 nozzle",
+    "process": "0.24mm Standard @BBL X1C 0.6 nozzle",
+    "filament": "Generic PETG"
+  },
+  "bed": "Textured PEI Plate",
+  "colour_reference": "#034638",
+  "process_overrides": {
+    "initial_layer_print_height": "0.24",
+    "wall_loops": "3",
+    "top_shell_layers": "5",
+    "bottom_shell_layers": "5",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "enable_support": "0",
+    "brim_type": "no_brim",
+    "seam_position": "back",
+    "wall_generator": "arachne",
+    "outer_wall_speed": [
+      "60"
+    ],
+    "bridge_speed": [
+      "25"
+    ]
+  },
+  "jobs": {
+    "Pine": {
+      "status": "Success.",
+      "slicer": "BambuStudio 02.06.00.51",
+      "warning": "",
+      "parts": [
+        "01_Front",
+        "02_Back",
+        "03_Key",
+        "03_Key_B",
+        "03_Key_spare",
+        "04_Speaker_spring",
+        "05_Service_pick"
+      ],
+      "triangles": 65656,
+      "layers": 134,
+      "filament_g": 86.61,
+      "total_time": "2h 52m 19s",
+      "max_height_mm": 32.16,
+      "estimated_dimensions_mm": {
+        "board_cups": 3.428,
+        "USB_width_over_boot_height": 18.114,
+        "front_mic_path": 3.584,
+        "button_guides": 4.324,
+        "rear_slots": 2.592,
+        "03_Key_leaf_slots": 2.256,
+        "03_Key_fork": 1.914,
+        "03_Key_B_leaf_slots": 2.256,
+        "03_Key_B_fork": 1.914,
+        "03_Key_spare_leaf_slots": 2.256,
+        "03_Key_spare_fork": 1.914,
+        "registration_pins_OD": 2.475,
+        "eject_slot": 2.8,
+        "key_entry": 4.32
+      },
+      "roof_paths": {
+        "01_Front.dial": {
+          "layer_z_mm": 1.2,
+          "max_free_run_mm": 7.19,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "01_Front.eyes": {
+          "layer_z_mm": 29.52,
+          "max_free_run_mm": 2.61,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "02_Back.keepers": {
+          "layer_z_mm": 12.24,
+          "max_free_run_mm": 2.64,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "02_Back.release": {
+          "layer_z_mm": 12.96,
+          "max_free_run_mm": 0.43,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "02_Back.entry": {
+          "layer_z_mm": 13.92,
+          "max_free_run_mm": 0.85,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        }
+      },
+      "project_sha256": "3af28692d56b28ae73f585197804cc51fbde275484693f3e38591488307537ed"
+    },
+    "Fit-check": {
+      "status": "Success.",
+      "slicer": "BambuStudio 02.06.00.51",
+      "warning": "",
+      "parts": [
+        "Test_USB_face",
+        "Test_USB_back",
+        "Test_lid",
+        "Test_cradle",
+        "03_Key",
+        "03_Key_B",
+        "04_Speaker_spring",
+        "05_Service_pick"
+      ],
+      "triangles": 37592,
+      "layers": 78,
+      "filament_g": 22.79,
+      "total_time": "1h 0m 3s",
+      "max_height_mm": 18.72,
+      "estimated_dimensions_mm": {
+        "board_cups": 3.433,
+        "USB_width_over_boot_height": 18.114,
+        "rear_slots": 2.594,
+        "03_Key_leaf_slots": 2.256,
+        "03_Key_fork": 1.914,
+        "03_Key_B_leaf_slots": 2.256,
+        "03_Key_B_fork": 1.914,
+        "registration_pins_OD": 2.476,
+        "eject_slot": 2.8,
+        "key_entry": 4.32
+      },
+      "roof_paths": {
+        "Test_lid.eye": {
+          "layer_z_mm": 14.88,
+          "max_free_run_mm": 2.62,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "Test_cradle.keepers": {
+          "layer_z_mm": 11.76,
+          "max_free_run_mm": 2.63,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "Test_cradle.release": {
+          "layer_z_mm": 12.48,
+          "max_free_run_mm": 0.38,
+          "max_run_with_fewer_than_two_anchors_mm": 0.0
+        },
+        "Test_cradle.entry": {
+          "layer_z_mm": 13.44,
+          "max_free_run_mm": 0.87,
+          "max_run_with_fewer_than_two_anchors_mm": 0.53
+        }
+      },
+      "project_sha256": "21a747aac92767441483343c0775fce698b24c87c98d37f66b1d8ed037898adb"
+    }
+  },
+  "method": "Offline slice of each saved project without overrides. No print was sent.",
+  "roof_test": "Consecutive commanded runs with less than 0.04 mm of overlap against the previous layer. Samples at 0.06 mm or closer. Surface geometry and toolpath span are distinct.",
+  "limits": "Widths use commanded extrusion paths. Actual flow, bridge sag and shrinkage are untested."
+}

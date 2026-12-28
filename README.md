@@ -8,14 +8,14 @@ Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**.
 | --- | --- |
 | ![Rocky floating in a glass sphere, with Saturn, Earth and the Moon](docs/orbit-lcd.png) | ![Snoopy and Woodstock flying a biplane over the mountains](docs/sky-lcd.png) |
 
-**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Pine TV and fit samples](enclosure/pine/) · [Bluetooth companion](link/README.md) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
+**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Screwless Pine TV and fit samples](enclosure/snap/) · [Bluetooth companion](link/README.md) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
 
 ## Try it on the laptop
 
 Double-click **Preview.html** in Finder. If you are reading this on GitHub, download the HTML file first. Modern Chrome and Safari can run the embedded WebAssembly, sounds and artwork offline. A mouse or trackpad works like one finger. The preview uses the same C++ scene, game logic, artwork and RGB565 rendering as the board. Its hardware readings are simulated. Sound plays on your computer.
 
 - Leave the window open. Rocky leans and waves as Saturn, the Moon and Earth move behind him. Snoopy climbs, dives and loops while Woodstock hops and the scarf flutters. The first loop starts about nine seconds into a flight.
-- Click a character for a reaction or drag and release to let the scene take over. If your Mac requests reduced motion, choose **gear → Motion off** to turn animation on.
+- Click a character for a reaction or drag and release to let the scene take over. If your Mac requests reduced motion, click **Start motion** below the TV. You can also toggle motion with the on-screen gear.
 - Find four landmarks per scene. The log offers clues, saves the pages you found and lets you read them again.
 - Open **Play** for three games in each scene. Collect stars or mail, repeat a pattern, or slide to aim through hoops. Pause at the top right.
 - Open **Sound** to test a cue or play a local audio file. The gear opens brightness, reduced motion, screen rotation and a board check.
@@ -33,7 +33,7 @@ This build targets [ASIN B0H28X8SQ4](https://www.amazon.com/dp/B0H28X8SQ4), matc
 
 The first install saves the board’s previous 16 MiB image in the hidden `.factory` directory. Keep that folder with the installer. In Finder use `⌘⇧.` to see it. Backups never enter Git. To restore, repeat step 2, open **Restore.command** and type `RESTORE`. It checks the identity and backup hash, then writes the entire saved image. If power failed during installation, repeat steps 2–4.
 
-**Both themes and all games use 5,641,488 of 12,582,912 available app bytes** on a 16 MiB board. The full installer is 5,707,024 bytes including bootloader, partition table and alignment. The preview movies, CAD, Apple app and audio files stay off the chip. Both the display and the audio queue fit in the module’s 8 MiB PSRAM.
+**Both themes and all games use 5,641,664 of 12,582,912 available app bytes** on a 16 MiB board. The full installer is 5,707,200 bytes including bootloader, partition table and alignment. The preview movies, CAD, Apple app and audio files stay off the chip. Both the display and the audio queue fit in the module’s 8 MiB PSRAM.
 
 **During ordinary use the board only reads flash.** Scores, settings, pairing codes and audio buffers are temporary. Unplugging returns to Rocky with fresh state. Keep power connected while installing or restoring. An interrupted write or electrical fault can still require recovery.
 
@@ -50,16 +50,16 @@ The prepared Mac has **Porthole Link.app** next to Preview.html. For iPhone, ins
 
 Tap **Keep on** to return to the scene. Open that source again and tap **Stop** to switch. **Effects off** silences game cues. The microphone is unused. After using USB speaker mode, press RESET to return the connector to the programmer.
 
-## Print the Pine TV
+## Print the screwless Pine TV
 
-<a href="enclosure/pine/README.md"><img src="enclosure/pine/preview/Pine.png" alt="Compact pine-green TV with a recessed dial, four slots and Rocky on screen" width="490"></a>
+<a href="enclosure/snap/README.md"><img src="enclosure/snap/preview/Pine.png" alt="Pine green TV with Rocky on screen and USB-C on the left" width="490"></a>
 
-The **three-piece case** measures 114 × 81 × 43.5 mm (width × height × depth) with the speaker behind the display and USB-C on the left. The [guide](enclosure/pine/Pine-guide.pdf) includes full-scale templates, screw sizes and assembly steps.
+The **114 × 80.9 × 41.6 mm** case (width × height × depth) uses two sliding keys to lock the shells together. A printed spring holds the speaker. There are no screws. The front dial is decorative. Use the touchscreen for controls.
 
-1. Start with the [X1 Carbon 0.6 mm fit samples](enclosure/pine/fit/Fit-X1C-0.6.3mf). Test the actual cable, screw pilots and speaker before printing the case. Speaker size is provisionally 40.5 × 28.5 × 10 mm.
-2. Open the [full Pine project](enclosure/pine/print/Pine-X1C-0.6.3mf) in Bambu Studio. The Generic PETG slice estimates 75.8 g and 2 h 25 min without supports. Check the plate and filament selection before slicing.
+1. Print page one of the [assembly guide](enclosure/snap/Pine-Snap-guide.pdf) at 100% on US Letter. Confirm the 50 mm scale bar and compare the parts to the outlines. Next, try the [fit project](enclosure/snap/fit/Fit-X1C-0.6.3mf) on your Bambu X1 Carbon, 0.6 mm nozzle, pine green PETG. It takes about 1 hour and 23 g. Test the actual USB-C cable, board, speaker and key release. The speaker housing is provisionally **40.5 × 28.5 × 10 mm**. Check it before printing the shells.
+2. Open [Pine-Snap-X1C-0.6.3mf](enclosure/snap/print/Pine-Snap-X1C-0.6.3mf) as a project in Bambu Studio. The plate includes a spare key and a release tool. The Generic PETG slice estimates 87 g and 2 h 52 min with 0.24 mm layers, three walls and no supports. Confirm your plate and filament before slicing. Keep the saved part orientations.
 
-[Inside](enclosure/pine/preview/Inside.png) · [Quick Look](enclosure/pine/preview/Porthole-Pine.usdz) · [STEP](enclosure/pine/cad/Porthole-Pine.step) · [Parameters and validation](enclosure/pine/README.md) · [Original larger design](enclosure/README.md)
+[Flight view](enclosure/snap/preview/Flying.png) · [Inside](enclosure/snap/preview/Inside.png) · [Quick Look](enclosure/snap/preview/Pine-Snap.usdz) · [STEP](enclosure/snap/cad/Pine-Snap.step) · [Fit checks and parameters](enclosure/snap/README.md) · [Earlier cases](enclosure/README.md)
 
 ## Verification status
 

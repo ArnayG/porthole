@@ -16,6 +16,7 @@ backups/
 .env*
 *.log
 .venv/
+.cad/
 __pycache__/
 *.pyc
 *.map

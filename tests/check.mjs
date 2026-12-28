@@ -33,6 +33,7 @@ const src=readFileSync('web/preview.js','utf8');
 const b64=expression=>Buffer.from(preview.match(expression)[1],'base64');
 const cabinet=b64(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
 assert(cabinet.equals(readFileSync('web/pine.webp')),'Regenerate Preview.html with the current Pine cabinet');
+assert(cabinet.equals(readFileSync('enclosure/snap/preview/Cabinet.webp')),'Update the preview with the screwless cabinet render');
 const moduleBytes=b64(/instantiate\(binary\('([A-Za-z0-9+/=]+)'\)/);
 const atlas=inflateSync(b64(/new Blob\(\[binary\('([A-Za-z0-9+/=]+)'\)/));
 const js=preview.split('<script>')[1].split('</script>')[0];
@@ -84,7 +85,7 @@ for(let i=0;i<events.length;i++){
   let n=wasm.cue_samples();
   assert.equal(n,native.readInt32LE(p));p+=4;
   compare(wasm.effects(),n*2,'audio');
-  for(let key=0;key<=10;key++){
+  for(let key=0;key<=11;key++){
     assert.equal(wasm.read_state(key),native.readInt32LE(p));p+=4;
   }
   views.add(wasm.read_state(0));
@@ -92,6 +93,21 @@ for(let i=0;i<events.length;i++){
 assert.equal(p,native.length);
 assert(views.size>=12,'Expected at least 12 screens, found '+[...views]);
 console.log(`Preview · ${events.length} native/WebAssembly frames match byte-for-byte, including sound and control state`);
+// On laptops with reduced motion, the user can start either scene from
+// the idle window without navigating settings or restarting the scene.
+const snapshot=()=>Buffer.from(new Uint8Array(wasm.memory.buffer,wasm.frame(80,25,0,0),480*320*2));
+for(let channel=0;channel<=1;channel++){
+  wasm.setup(1);
+  if(channel)wasm.switch_channel();
+  const frozen=snapshot();
+  assert.equal(wasm.read_state(11),1);
+  assert(frozen.equals(snapshot()));
+  wasm.start_motion();
+  assert.equal(wasm.read_state(11),0);
+  assert.equal(wasm.read_state(1),channel);
+  assert(!frozen.equals(snapshot()));
+}
+console.log('Preview · both reduced-motion starts stay still until the user enables movement');
 const image=readFileSync('install/Porthole.bin');
 assert(!image.includes(Buffer.from('RIG PASS')),'Test image must stay out of the installer');
 assert(image.includes(atlas),'Repackage firmware with fresh atlas');
@@ -104,6 +120,30 @@ assert(image.length<=0x10000+0xc00000 && image.length>atlas.length);
 assert(atlas.length+480*320*2+24*1024<7*1024*1024);
 console.log('Flash · '+(image.length-65536).toLocaleString('en-US')+' app bytes, '+
  (0xc10000-image.length).toLocaleString('en-US')+' bytes free in 12 MiB partition');
+// Inspect the actual USB configuration in this install image. A 500 mA
+// bus-powered speaker, UAC2 stereo PCM, data OUT and feedback IN only.
+const configHeader=Buffer.from('0902980002010080fa080b000201002000','hex');
+const at=image.indexOf(configHeader);
+assert(at>65536 && image.includes(Buffer.from('Porthole Speaker\0')));
+const config=image.subarray(at,at+image.readUInt16LE(at+2));
+const descriptors=[];
+for(let i=0;i<config.length;i+=config[i]){
+  assert(config[i]>=2 && i+config[i]<=config.length);
+  descriptors.push(config.subarray(i,i+config[i]));
+}
+assert.deepEqual(descriptors.filter(d=>d[1]===5).map(d=>d.toString('hex')),
+                 ['07050105c40001','07058111040001']);
+assert(descriptors.some(d=>d.toString('hex')==='062402010210'));
+assert(descriptors.some(d=>d.length===16 && d[1]===0x24 && d[2]===1 && d[10]===2));
+console.log('USB · 500 mA configuration, stereo 16-bit audio OUT and feedback only');
+const report=readFileSync('docs/development.md','utf8');
+const readme=readFileSync('README.md','utf8');
+for (const bytes of [image.length, image.length-65536, 0xc00000]) {
+  const formatted=bytes.toLocaleString('en-US');
+  assert(report.includes(formatted)&&readme.includes(formatted),'Update the published flash sizes');
+}
+for (const bytes of [0xc10000-image.length, atlas.length])
+  assert(report.includes(bytes.toLocaleString('en-US')),'Update the memory table');
 const sha=createHash('sha256').update(image).digest('hex');
 assert.equal(readFileSync('install/Porthole.sha256','utf8').trim(),sha+'  Porthole.bin');
 console.log('Install · app includes both themes and Bluetooth, SHA-256 verified');

@@ -1,12 +1,14 @@
 # Porthole enclosures
 
-**Start with [Porthole Pine](pine/README.md) for the X1 Carbon with a 0.6 mm nozzle.** It has three printed parts and measures 114 × 81 × 43.5 mm. [Fit samples](pine/fit/Fit-X1C-0.6.3mf) · [Full Bambu project](pine/print/Pine-X1C-0.6.3mf) · [Print and assembly guide](pine/Pine-guide.pdf).
+**Start with [Pine Snap](snap/README.md) for the X1 Carbon with a 0.6 mm nozzle.** The current screwless case measures 114 × 80.9 × 41.6 mm. [Fit samples](snap/fit/Fit-X1C-0.6.3mf) · [Full Bambu project](snap/print/Pine-Snap-X1C-0.6.3mf) · [Print and assembly guide](snap/Pine-Snap-guide.pdf).
 
-[![Pine green case with the flight screen](pine/preview/Flying.png)](pine/README.md)
+[![Pine green case with the flight screen](snap/preview/Flying.png)](snap/README.md)
+
+The first [compact Pine version](pine/README.md) and the larger gray cabinet below use screws. Keep the parts for each design separate.
 
 ## Original larger cabinet
 
-The files below belong to the earlier 0.4 mm design. Keep the parts and screw lists for the two versions separate.
+The files below belong to the earlier 0.4 mm design.
 
 A gray PETG tabletop TV for the Hosyond ES3C35P (B0H28X8SQ4). The cabinet leans back 6.5° and stands **124 W × 83 D × 170 H mm** including screw heads, about 127 mm high without the lift-out aerial. Both dials are decorative. The controls are on the touchscreen.
 

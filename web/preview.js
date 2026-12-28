@@ -58,10 +58,12 @@ function releaseAudio(){
 let previous='',lastPlayer=0;
 function reflect(){
   const view=state(0), channel=state(1), volume=state(2), light=state(3), flip=state(4), route=state(5);
-  const stamp=[view,channel,volume,light,flip,route,muted].join('/');
+  const stopped=view===0 && Boolean(state(11));
+  const stamp=[view,channel,volume,light,flip,route,muted,stopped].join('/');
   if(previous===stamp)return;
   previous=stamp;
-  const hint=view===0?strings[0][channel]:strings[view];
+  $('animate').hidden=!stopped;
+  const hint=stopped?'Motion is off.':view===0?strings[0][channel]:strings[view];
   $('hint').textContent=hint||'Tap the screen to explore.';
   $('channel').title=channel?'Switch to Rocky (T)':'Switch to Snoopy (T)';
   $('volume').value=String(volume);
@@ -103,6 +105,7 @@ canvas.onpointerup=e=>{
 canvas.onpointermove=e=>{if(e.pointerId===held)send(e,true);};
 canvas.onlostpointercapture=canvas.onpointercancel=cancel;
 $('channel').onclick=()=>{audioStart();engine?.switch_channel();};
+$('animate').onclick=()=>{engine?.start_motion();canvas.focus({preventScroll:true});};
 $('volume').oninput=e=>{
   if(!engine)return;
   audioStart();

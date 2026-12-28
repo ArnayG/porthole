@@ -1,4 +1,6 @@
-# Porthole Pine
+# Porthole Pine, first compact version
+
+**This earlier build uses screws.** For the current X1C design, use [Pine Snap](../snap/README.md) and its [screwless fit plate](../snap/fit/Fit-X1C-0.6.3mf).
 
 A three-piece TV for the Hosyond 3.5-inch ES3C35P. The cabinet stands **114 mm wide × 81 mm high × 43.5 mm deep** including the rear screw heads. It leans back 4.5°. The feet and single decorative dial are part of the shells. Controls live on the touchscreen. The speaker faces out the back.
 

@@ -25,7 +25,7 @@ int main(){
         int n=cue_samples();
         assert(fwrite(&n,4,1,stdout)==1);
         if(n)assert(fwrite(effects(),2,n,stdout)==size_t(n));
-        for(int i=0;i<=10;i++){
+        for(int i=0;i<=11;i++){
             int value=read_state(i);assert(fwrite(&value,4,1,stdout)==1);
         }
     }

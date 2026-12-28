@@ -1,0 +1,73 @@
+{
+  "method": "Sections of the oriented print STLs. Free parts. 0.05 mm stations from seated to 110 mm out, traversed in reverse during insertion. The shoulder uses the measured gate at its inner face and the outermost cabinet tangent as a conservative exit.",
+  "limit": "Kinematic contact displacements. Neither insertion forces nor predictions of cycle life.",
+  "fork_grille_side_and_comparison": {
+    "from_seated_mm": [
+      0.9,
+      8.15
+    ],
+    "max_deflection_mm": 0.5813,
+    "display_side_travel_mm": 0.4614,
+    "nominal_opening_after_bevels_mm": [
+      23.16,
+      29.52
+    ],
+    "max_both_sides_at_0.24_lateral_offset_mm": [
+      [
+        0.7013,
+        0.7013
+      ],
+      [
+        0.7014,
+        0.7014
+      ]
+    ],
+    "lead_to_gate_mm": 0.07,
+    "free_travel_before_contact_mm": 0.9,
+    "limit_from_ramp_mm_per_mm": 1.08,
+    "clear_at_10mm": true
+  },
+  "cam_bearings": [
+    {
+      "center_X_mm": -35.5,
+      "events": [
+        {
+          "from_seated_mm": [
+            0.0,
+            8.6
+          ],
+          "max_deflection_mm": 0.17
+        }
+      ]
+    },
+    {
+      "center_X_mm": 21.2,
+      "events": [
+        {
+          "from_seated_mm": [
+            0.0,
+            8.6
+          ],
+          "max_deflection_mm": 0.17
+        },
+        {
+          "from_seated_mm": [
+            48.1,
+            65.3
+          ],
+          "max_deflection_mm": 0.17
+        }
+      ]
+    }
+  ],
+  "speaker_spring": {
+    "centre_of_mass_inside_flat_contact_mm": 2.723,
+    "flat_first_key_tip_gaps_mm": [
+      2.179,
+      2.179
+    ],
+    "end_take_up_mm": 0.84,
+    "max_travel_under_moving_key_mm": 1.49,
+    "second_key_entry_mm": 1.043
+  }
+}

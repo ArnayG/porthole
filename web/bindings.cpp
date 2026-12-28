@@ -20,6 +20,7 @@ API unsigned asset_bytes(){return pictures::size;}
 API void pointer(int held,int x,int y){state.touch(held,x,y);}
 API void cancel_touch(){state.cancelTouch();}
 API void switch_channel(){state.toggleScene();}
+API void start_motion(){state.still=false;}
 API void screen_flip(){state.flip=!state.flip;}
 API void set_volume(int vol){state.volume=clamp(vol,0,10);state.sound(Cue::Click);}
 API void pause_game(){state.pause();}
@@ -41,6 +42,7 @@ API int read_state(int key) {
     case 8:return state.won;
     case 9:return state.quiet;
     case 10:return int(state.game);
+    case 11:return state.still;
     default:return -1;
     }
 }
