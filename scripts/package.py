@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRMWARE = ROOT / "firmware"
@@ -27,10 +28,14 @@ def validate_segment(image, name):
 
 def main():
     config = (FIRMWARE / "sdkconfig").read_text()
-    for guard in ("CONFIG_ESP_WIFI_NVS_ENABLED", "CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE",
+    for guard in ("CONFIG_BT_NIMBLE_NVS_PERSIST", "CONFIG_BT_NIMBLE_SM_SC_DEBUG_KEYS",
+                  "CONFIG_ESP_WIFI_NVS_ENABLED", "CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE",
                   "CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH"):
         check(f"\n{guard}=y" not in config, f"Unsafe option enabled: {guard}")
     for guard in ("CONFIG_SPIRAM_MODE_OCT", "CONFIG_ESP_BROWNOUT_DET",
+                  "CONFIG_BT_NIMBLE_ENABLED", "CONFIG_BT_NIMBLE_SM_SC",
+                  "CONFIG_BT_NIMBLE_ROLE_PERIPHERAL", "CONFIG_BT_CONTROLLER_ENABLED",
+                  "CONFIG_BT_NIMBLE_GATT_SERVER",
                   "CONFIG_ESPTOOLPY_FLASHSIZE_16MB", "CONFIG_UAC_SUPPORT_MACOS"):
         check(f"\n{guard}=y" in config, f"Missing option: {guard}")
     for key, val in {"SAMPLE_RATE":48000, "SPEAKER_CHANNEL_NUM":2,
@@ -49,8 +54,22 @@ def main():
           and table[32:34] == b"\xeb\xeb" and table[64:] == b"\xff"*(len(table)-64),
           "Expected one factory app and no data partitions")
     check(hashlib.md5(table[:32]).digest() == table[48:64], "Invalid partition digest")
-    for filename in ["atlas.bin", "player.html"]:
-        check((FIRMWARE/"main"/filename).read_bytes() in app, f"Stale app, rebuild {filename}")
+    art = (FIRMWARE/"main"/"atlas.bin").read_bytes()
+    check(art in app, "Stale atlas. Rebuild the application.")
+    check(len(art) + 480*320*2 + 24*1024 < 7*1024**2, "Less than 1 MiB PSRAM headroom")
+    # ESP_WIFI_ENABLED is a hidden SoC capability in IDF 5.5. Check the
+    # functions the linker actually retained in this executable.
+    nm = subprocess.check_output(["xtensa-esp32s3-elf-nm", "--defined-only",
+                                  BUILD / "porthole.elf"], text=True)
+    symbols = {line.split()[-1] for line in nm.splitlines() if line.split()}
+    for expected in ("esp_bt_controller_init", "ble_gap_adv_start", "ble_sm_inject_io",
+                     "ble_gatts_chr_updated", "tud_connect"):
+        check(expected in symbols, f"Missing {expected}")
+    forbidden = {"esp_wifi_init", "esp_wifi_start", "esp_wifi_connect", "httpd_start",
+                 "nvs_flash_init", "nvs_set_blob", "esp_flash_write", "esp_flash_erase_region"}
+    check(symbols.isdisjoint(forbidden), f"Unexpected runtime feature {symbols & forbidden}")
+    check(len(app)+APP_OFFSET <= 16*1024**2 and b"Porthole %02X%02X" in app,
+          "Invalid Bluetooth install image")
     merged = bytearray()
     for offset, data in sorted(parts.items()):
         check(len(merged) <= offset, "Overlapping segments")

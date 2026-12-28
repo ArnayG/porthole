@@ -10,5 +10,6 @@ core/pictures.hpp linguist-generated=true
 *.3mf binary
 *.usdz binary
 *.jpg binary
-firmware/main/qr/* linguist-vendored=true -whitespace
+*.mp4 binary
+*.icns binary
 docs/notices/* -whitespace

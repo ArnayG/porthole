@@ -1,0 +1,129 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A551EEFC07BF4DED88000001 = {isa = PBXBuildFile; fileRef = A551EEFC07BF4DED88000006; };
+        A551EEFC07BF4DED88000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Codec.swift; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000002 = {isa = PBXBuildFile; fileRef = A551EEFC07BF4DED88000007; };
+        A551EEFC07BF4DED88000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000003 = {isa = PBXBuildFile; fileRef = A551EEFC07BF4DED88000008; };
+        A551EEFC07BF4DED88000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Radio.swift; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000004 = {isa = PBXBuildFile; fileRef = A551EEFC07BF4DED88000009; };
+        A551EEFC07BF4DED88000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Porthole.swift; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000005 = {isa = PBXBuildFile; fileRef = A551EEFC07BF4DED88000010; };
+        A551EEFC07BF4DED88000010 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000011 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortholeLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A551EEFC07BF4DED88000012 = {isa = PBXGroup; children = (A551EEFC07BF4DED88000013, A551EEFC07BF4DED88000010, A551EEFC07BF4DED88000014); sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000013 = {isa = PBXGroup; children = (A551EEFC07BF4DED88000006, A551EEFC07BF4DED88000007, A551EEFC07BF4DED88000008, A551EEFC07BF4DED88000009); path = Sources; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000014 = {isa = PBXGroup; children = (A551EEFC07BF4DED88000011); name = Products; sourceTree = "<group>"; };
+        A551EEFC07BF4DED88000015 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A551EEFC07BF4DED88000001, A551EEFC07BF4DED88000002, A551EEFC07BF4DED88000003, A551EEFC07BF4DED88000004); runOnlyForDeploymentPostprocessing = 0; };
+        A551EEFC07BF4DED88000016 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        A551EEFC07BF4DED88000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A551EEFC07BF4DED88000005); runOnlyForDeploymentPostprocessing = 0; };
+        A551EEFC07BF4DED88000018 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A551EEFC07BF4DED88000024;
+            buildPhases = (A551EEFC07BF4DED88000015, A551EEFC07BF4DED88000016, A551EEFC07BF4DED88000017);
+            buildRules = ();
+            dependencies = ();
+            name = PortholeLink;
+            productName = PortholeLink;
+            productReference = A551EEFC07BF4DED88000011;
+            productType = "com.apple.product-type.application";
+        };
+        A551EEFC07BF4DED88000019 = {
+            isa = PBXProject;
+            attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1640; TargetAttributes = {A551EEFC07BF4DED88000018 = { CreatedOnToolsVersion = 16.4; }; }; };
+            buildConfigurationList = A551EEFC07BF4DED88000025;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = A551EEFC07BF4DED88000012;
+            productRefGroup = A551EEFC07BF4DED88000014;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A551EEFC07BF4DED88000018);
+        };
+        A551EEFC07BF4DED88000020 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = "Porthole Link";
+                INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Find your Porthole TV and send audio you select to its speaker.";
+                INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Play a selected audio file through your Porthole TV.";
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+                MARKETING_VERSION = 1.1;
+                PRODUCT_BUNDLE_IDENTIFIER = dev.arnay.portholelink;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        A551EEFC07BF4DED88000021 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = "Porthole Link";
+                INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Find your Porthole TV and send audio you select to its speaker.";
+                INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "Play a selected audio file through your Porthole TV.";
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+                INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+                MARKETING_VERSION = 1.1;
+                PRODUCT_BUNDLE_IDENTIFIER = dev.arnay.portholelink;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SUPPORTS_MACCATALYST = NO;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+        A551EEFC07BF4DED88000022 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                SDKROOT = iphoneos;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                ONLY_ACTIVE_ARCH = YES;
+                ENABLE_TESTABILITY = YES;
+            };
+            name = Debug;
+        };
+        A551EEFC07BF4DED88000023 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                SDKROOT = iphoneos;
+                SWIFT_COMPILATION_MODE = wholemodule;
+            };
+            name = Release;
+        };
+        A551EEFC07BF4DED88000024 = {isa = XCConfigurationList; buildConfigurations = (A551EEFC07BF4DED88000020, A551EEFC07BF4DED88000021); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        A551EEFC07BF4DED88000025 = {isa = XCConfigurationList; buildConfigurations = (A551EEFC07BF4DED88000022, A551EEFC07BF4DED88000023); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+    };
+    rootObject = A551EEFC07BF4DED88000019;
+}

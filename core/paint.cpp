@@ -96,6 +96,45 @@ void Canvas::blit(int id,int x,int y,int scale) {
     }
 }
 
+// One affine mapping for the drawing and the attachment point. Increment
+// source coordinates across each row so there is no division in the loop.
+void Canvas::turn(int id,int x,int y,int scale,int angle,int ox,int oy){
+    if(scale<1)return;
+    if(!(angle&1023)){
+        blit(id,x+((ox*scale+128)>>8),y+((oy*scale+128)>>8),scale);return;
+    }
+    const int sn=sine(angle),cs=sine(angle+256);
+    x+=((ox*cs-oy*sn)*scale+(1<<21))>>22;
+    y+=((ox*sn+oy*cs)*scale+(1<<21))>>22;
+    const auto &s=images[id];
+    const int a=__builtin_abs(sn),b=__builtin_abs(cs);
+    const int rx=2+(((s.w*b+s.h*a)>>7)*scale>>16);
+    const int ry=2+(((s.h*b+s.w*a)>>7)*scale>>16);
+    const Color *pixels=reinterpret_cast<const Color*>(atlas+s.pixels);
+    const uint8_t *alpha=atlas+s.alpha;
+    const int du=cs*256/scale,dv=sn*256/scale;
+    const int left=max(0,x-rx),right=min(width,x+rx);
+    if(right<=left)return;
+    for(int r=max(0,y-ry);r<min(height,y+ry);r++){
+        int u=(s.w<<13)+(left-x)*du+(r-y)*dv+(du+dv)/2;
+        int v=(s.h<<13)+(r-y)*du-(left-x)*dv+(du-dv)/2;
+        Color *out=fb+r*width;
+        for(int i=left;i<right;i++,u+=du,v-=dv){
+            if(unsigned(u)>=unsigned(s.w)<<14||unsigned(v)>=unsigned(s.h)<<14)continue;
+            int j=(v>>14)*s.w+(u>>14);
+            if(!s.alpha||alpha[j]>=248)out[i]=pixels[j];
+            else if(alpha[j]>=5)out[i]=mix(pixels[j],out[i],alpha[j]);
+        }
+    }
+}
+void Canvas::trim(bool sky) {
+    const Color *src=reinterpret_cast<const Color*>(atlas+images[sky?Sky:Orbit].pixels);
+    auto restore=[&](const auto& runs){
+        for(auto r:runs)__builtin_memcpy(fb+r.start,src+r.start,r.count*sizeof(Color));
+    };
+    if(sky)restore(dashboard);
+    else restore(cockpit);
+}
 static const Glyph &symbol(Font f,unsigned char c) {
     return glyphs[int(f)*95+(c<32||c>126?'?':c)-32];
 }

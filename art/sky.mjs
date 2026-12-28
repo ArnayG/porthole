@@ -49,16 +49,9 @@ export function dawn() {
 }
 export function flightSky() {
   return dawn()+at(405,64,sun(),.91,12)
-    +at(54,54,cloud(),.92)
-    +at(204,29,cloud(),.59)
-    +at(452,124,cloud(true),.81)
-    +at(310,98,cloud(),.65)
-    +at(97,134,cloud(true),.59)
-    +at(55,157,cloud(),1.04)
     +at(377,178,ridge(),.81)
     +at(427,177,ridge(),1.16)
     +at(76,206,ridge(),1.05)
-    +at(82,87,balloon(),.79,6)
     +fill('M-3 205Q33 197 67 228Q129 201 210 222Q293 209 331 218L423 192L482 216V330H-3Z','#478ba2')
     +fill('M-5 215Q60 215 125 242Q192 225 254 242Q306 222 345 226L432 206L486 239V330H-5Z','#306982')
     +at(330,218,cloud(),1.07)

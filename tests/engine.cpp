@@ -27,6 +27,9 @@ void atlasChecks(){
     for(unsigned i=0;i<std::size(pictures::images);i++){
         for(int s:{1,19,60,255,256,366}){
             canvas.blit(i,0,0,s);canvas.blit(i,479,319,s);
+            for(int angle:{-777,2,135,255,512,1001}) {
+                canvas.turn(i,-10,40,s,angle);canvas.turn(i,449,270,s,angle);
+            }
             canvas.blit(i,640,-5,s);canvas.blit(i,-33,241,s);
         }
     }
@@ -94,16 +97,16 @@ void controls(){
     tap(w,353,93);assert(w.volume==10);
     tap(w,128,150);w.takeSound();assert(w.quiet);
     tap(w,260,155);assert(w.takeSound()==Cue::Test && w.soundTest);
-    tap(w,125,210);assert(w.requested==Route::Wifi && w.view==View::Wireless);
+    tap(w,125,210);assert(w.requested==Route::Bluetooth && w.view==View::Wireless);
     w.hw.live=w.requested;
-    w.hw.codes[0].size=29;w.hw.codes[1].size=25;
-    tap(w,137,105);assert(w.scanPage==-1);
-    tap(w,100,196);assert(w.scanPage==1);
-    tap(w,392,78);assert(w.scanPage==0 && w.view==View::Wireless);
-    tap(w,50,273);assert(w.view==View::Wireless && w.requested==Route::Wifi);
-    tap(w,345,250);assert(w.view==View::Window && w.requested==Route::Wifi);
+    tap(w,137,105);assert(w.view==View::Wireless);
+    std::strcpy(w.hw.passkey,"012345");paint(w,canvas);
+    w.hw.passkey[0]=0;w.hw.connected=true;paint(w,canvas);
+    tap(w,392,78);assert(w.view==View::Wireless);
+    tap(w,50,273);assert(w.view==View::Wireless && w.requested==Route::Bluetooth);
+    tap(w,345,250);assert(w.view==View::Window && w.requested==Route::Bluetooth);
     tap(w,340,289);tap(w,321,210);
-    assert(w.hint>0 && !w.soundTest && w.view==View::Sound && w.requested==Route::Wifi);
+    assert(w.hint>0 && !w.soundTest && w.view==View::Sound && w.requested==Route::Bluetooth);
     tap(w,125,210);tap(w,119,248);assert(w.requested==Route::Local);
     w.hw.live=w.requested;
     tap(w,354,213);assert(w.requested==Route::USB && w.view==View::Cable);
@@ -197,6 +200,47 @@ void games(){
     assert(w.view==View::Result&&!w.won);
 }
 
+void motion(){
+    for(int scene=0;scene<2;scene++){
+        World w;
+        if(scene)w.toggleScene();
+        int minx=240,maxx=240,miny=137,maxy=137;
+        bool inverted=false;
+        Point old=w.center;
+        int lx[4]={500,500,500,500},hx[4]={0,0,0,0};
+        for(int t=0;t<68000;t+=40){
+            w.advance(40);
+            int x=w.center.x,y=w.center.y;
+            minx=min(x,minx);maxx=max(x,maxx);
+            miny=min(y,miny);maxy=max(y,maxy);
+            inverted|=(w.bank< -480 && w.bank> -544);
+            assert(x>100&&x<380&&y>=72&&y<=194);
+            if(scene)assert(y+94*w.scale/256<=239);
+            assert(__builtin_abs(old.x-x)<12 && __builtin_abs(old.y-y)<12);
+            old=w.center;
+            World tapCheck=w;tap(tapCheck,x,y);
+            assert(tapCheck.gesture>0);
+            for(int i=0;i<4;i++){
+                auto p=w.landmark(i);
+                lx[i]=min(lx[i],p.x);hx[i]=max(hx[i],p.x);
+                auto test=w;tap(test,p.x,p.y);
+                assert(test.view==View::Note && test.note==i);
+            }
+        }
+        assert(maxx-minx>=(scene?125:52));
+        assert(maxy-miny>=(scene?91:17));
+        if(scene)assert(inverted);
+        else for(int i=0;i<3;i++)assert(hx[i]-lx[i]>=30);
+        printf("Motion · %s x=%d..%d y=%d..%d, all moving taps OK\n",
+               scene?"flight":"orbit",minx,maxx,miny,maxy);
+        w.still=true;w.home();advance(w,500);
+        paint(w,canvas);
+        static Color frozen[framePixels];
+        memcpy(frozen,image,sizeof image);advance(w,3600);
+        paint(w,canvas);assert(!memcmp(frozen,image,sizeof image));
+    }
+}
+
 void soak(){
     std::mt19937 random(974682);
     World w;w.hw.codec=true;
@@ -220,6 +264,6 @@ void soak(){
 }
 }
 int main(){
-    atlasChecks();controls();games();soak();
+    atlasChecks();controls();motion();games();soak();
     puts("Engine · 72 images, 380 glyphs, audio cues, all controls, 8 discoveries, 6 wins and losses, 100 chase runs, 64,000 pointer events");
 }

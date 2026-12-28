@@ -27,8 +27,11 @@ def prepare():
     assert text.count("soundLoop(w);") == 1
     entry.write_text(text.replace("soundLoop(w);", "soundLoop(w); extern void observe(port::World&); observe(w);"))
     rig = TEST / "main/rig.cpp"
-    copy2(ROOT / "tests/rig.cpp", rig)
-    names = sorted(set(re.findall(r"\b__wrap_(\w+)\(", rig.read_text())))
+    source = ROOT / "tests" / ("radio.cpp" if "--radio" in sys.argv else "rig.cpp")
+    common = TEST / "main/s3_io.hpp"
+    copy2(ROOT / "tests/s3_io.hpp", common)
+    copy2(source, rig)
+    names = sorted(set(re.findall(r"\b__wrap_(\w+)\(", rig.read_text() + common.read_text())))
     assert len(names) > 20
     (TEST / "main/api.inc").write_text("".join(
         f"decltype({name}) __wrap_{name};\n" for name in names))

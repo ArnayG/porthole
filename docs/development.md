@@ -9,7 +9,8 @@ The Mac installer needs only the project files and its local Python environment.
 | `art/` | Editable marker drawings and offline atlas compiler. Orbit, Rocky, sky and plane have separate modules. |
 | `core/` | Portable C++17 state machine, drawing, animation, game physics and synthesized interface effects. No network, disk or hardware calls. |
 | `web/` | WebAssembly bindings and laptop TV shell. CSS, JS, graphics, fonts and WASM are embedded in `Preview.html`. |
-| `firmware/` | ESP-IDF target, configuration and component lock. GPIO, ST77922 QSPI, touch polling, speaker service, USB, local file player and QR generation live in `main/`. |
+| `firmware/` | ESP-IDF target, configuration and component lock. GPIO, ST77922 QSPI, touch polling, speaker service, USB and Bluetooth LE GATT live in `main/`. |
+| `link/` | SwiftUI, Core Bluetooth and AVFoundation for iPhone and Mac. See the [player guide](../link/README.md). |
 | `install/` | Merged image starting at zero and a SHA-256 sidecar. Use the Mac installer for a backup and device checks. |
 | `tests/` | Sanitizers, scripted game runs, audio queue tests, browser parity checks, cold-boot checks and a fake flash device. |
 | `enclosure/pine/` | Three-piece Pine TV, X1C 0.6 mm projects and verification. See the [case guide](../enclosure/pine/README.md). |
@@ -34,7 +35,7 @@ A 10 ms simulation step keeps the two platforms in sync. The browser takes an RG
 
 ## S3 firmware
 
-Use [ESP-IDF v5.5.4](https://github.com/espressif/esp-idf/releases/tag/v5.5.4) with the ESP32-S3 toolchain and source its export script. The project selects the S3, CMake sets the app version and `dependencies.lock` pins the managed components. The build uses the committed atlas, so a firmware-only rebuild needs no Node installation. Recompile after editing the phone page.
+Use [ESP-IDF v5.5.4](https://github.com/espressif/esp-idf/releases/tag/v5.5.4) with the ESP32-S3 toolchain and source its export script. The project selects the S3, CMake sets the app version and `dependencies.lock` pins the managed components. The build uses the committed atlas, so a firmware-only rebuild needs no Node installation. The Apple app builds separately. `scripts/motion.sh` exports the silent videos and `scripts/screens.sh` exports board screenshots with a C++17 compiler and FFmpeg. The footage is never included in the ESP build.
 
 ```sh
 cd firmware
@@ -55,21 +56,22 @@ cd ..
 cmp firmware/build/porthole.bin .build/verify-idf/porthole.bin
 ```
 
-The packing script verifies the chip headers, embedded application and bootloader digests, single factory partition, size, volatile storage options, atlas and player contents. It fills gaps with erased bytes between the bootloader at zero, the partition table at `0x8000` and the app at `0x10000`. The resulting image also matches `esptool merge-bin` with DIO, 16 MB and 80 MHz parameters.
+The packing script verifies the chip headers, embedded application and bootloader digests, single factory partition, size, volatile storage options, atlas and Bluetooth name. It verifies the linked executable for the BLE controller, advertising, passkey and USB entry points. It also rejects Wi-Fi initialization, HTTP serving, NVS initialization, application-level flash writes and insufficient PSRAM headroom. ESP-IDF defines `ESP_WIFI_ENABLED` automatically from the SoC, so the final linked functions matter. It fills gaps with erased bytes between the bootloader at zero, the partition table at `0x8000` and the app at `0x10000`. The resulting image also matches `esptool merge-bin` with DIO, 16 MB and 80 MHz parameters.
 
 | Resource | Release build |
 | --- | ---: |
 | Flash on the target | 16,777,216 bytes |
 | Factory app partition | 12,582,912 bytes |
-| Application including assets | 5,964,640 bytes |
-| Free space inside app partition | 6,618,272 bytes |
-| Merged install image | 6,030,176 bytes |
+| Application including assets | 5,641,488 bytes |
+| Free space inside app partition | 6,941,424 bytes |
+| Merged install image | 5,707,024 bytes |
 | Graphics and glyph atlas in the app | 5,048,820 bytes |
 | One external RGB565 framebuffer | 307,200 bytes |
 | Two internal QSPI transfer buffers | 20,480 bytes |
-| Wi-Fi PCM samples in external RAM | 65,536 bytes |
+| Bluetooth queue, state and decoder in external RAM | 21,716 bytes |
+| Free external RAM observed in the controller test | 2,941,024 bytes |
 
-The atlas is copied into external RAM when space permits. Otherwise it stays memory mapped. On a missing framebuffer the panel draws a checkerboard. The frame loop targets 25 updates/s. The preview is not a benchmark for LCD frame rate. A full frame carries 307,200 bytes over the four-line 40 MHz bus. A small amount of tearing is possible.
+The 16 MiB chip has one 12 MiB app partition and no data partitions. The current application occupies 44.8% of that partition. A second empty ESP-IDF build produced identical bootloader, partition table and application bytes. The packed image also matched the Mac installer’s esptool merge. The atlas is copied into external RAM when space permits. Otherwise it stays memory mapped. On a missing framebuffer the panel draws a checkerboard. The frame loop targets 25 updates/s. The preview is not a benchmark for LCD frame rate. A full frame carries 307,200 bytes over the four-line 40 MHz bus. A small amount of tearing is possible.
 
 ## Repeat the tests
 
@@ -80,12 +82,13 @@ The atlas is copied into external RAM when space permits. Otherwise it stays mem
 | Panel | Every pixel and corresponding synthetic contact in both orientations, big-endian strip layout and boundary reports. |
 | Engine | All 72 sprites and 380 glyphs, generated audio cues, eight discoveries, both versions of every game, pause, retry, wins, losses, 100 steering rounds and 64,000 random input steps. |
 | Audio | Stereo-to-mono limits and 12,582,912 ordered samples through the real queue with concurrent readers and writers. |
-| QR and phone | 100 Wi-Fi code pairs, test WAV structure, sample mixing, clipping and packaging. Two native LCD test images were also decoded independently with ZXing. |
-| Preview | 144 native and WASM framebuffers, effect samples and state readings compared byte for byte. |
+| Motion | Two 68-second runs, center and landmark taps every 40 ms, a full inversion, window boundaries and motion-off stability. |
+| Bluetooth | 20 to 170-byte fragmented writes, incorrect tokens, loss, duplicate delivery, partial writes, underflow, flush, 50,000 malformed writes and 3,021 concurrent audio blocks. |
+| Preview | 379 native and WASM framebuffers, effect samples and state readings compared byte for byte. |
 | Installer | Real esptool high-level flashing and verification against RAM-backed 16 MiB storage. Rejects wrong chip, capacity, protection state or corrupted files. Exercises backup resume, interrupted install, restore and backup retention. No physical USB traffic. |
 | Delivery | Local documentation links, launcher modes, PDF page counts, edge winding of the 11 STL files, STEP solid counts, both 3MF inventories and the artwork inside the USDZ file. |
 
-`npm run test:phone` starts a loopback receiver at `http://127.0.0.1:8414`. Press **Play a test sound**. The page synthesizes a three-second 44.1 kHz stereo WAV and goes through the same file decoder and transport as a picked song. The simulated sink received exactly 144,000 mono samples at 48 kHz. The test server discards all packets. A generated sweep WAV is also available in `.build/` for manual file-picker checks. The automated file picker was blocked by the Chrome extension’s local-file setting, so a user-selected file still needs a manual check.
+`npm run test:phone` uses the Mac’s Swift compiler and AVFoundation, the real app encoder, transfer state machine and ESP decoder. An eight-second 44.1 kHz stereo test sweep produced 384,000 mono output samples at 48 kHz for each of four write sizes. The waveform correlation exceeded 0.999. A separate bidirectional test links Swift to the real C++ queue, drops one audio fragment, occasional notifications and the first end marker, and verifies that all blocks arrive once. Very low throughput causes rebuffering. See the [measured conditions](../link/README.md). `EXTENDED_AUDIO=1 npm run test:phone` also covers 48 kHz mono AIFF, M4A, MP3 and FLAC via FFmpeg. Both iOS device and Simulator targets built in Xcode without account signing. The [iPhone screenshot](link-phone.png) comes from a local simulator. Testing OS pairing requires real hardware.
 
 ## Chip emulation
 
@@ -103,24 +106,23 @@ Three cold boots load the checked-in image, with a 16 MiB flash file and 8 MiB o
 
 With the same ESP-IDF and QEMU environment, run `python tests/rig.py` from the project root. The [test builder](../tests/rig.py) copies the sources to `.build/rig` and links [stand-ins for the unsupported peripherals](../tests/rig.cpp) into that copy. The packaged firmware and production CMake targets stay separate. Never flash this test build.
 
-- The display test inspects all 63 control writes, QSPI flags, address windows, DMA memory and buffer lifetimes. It reconstructs the first displayed frame from 30 big-endian strips and checks its CRC32 against `75ede1aa`.
+- The display test inspects all 63 control writes, QSPI flags, address windows, DMA memory and buffer lifetimes. It reconstructs the first displayed frame from 30 big-endian strips and checks its CRC32 against `31b5d598`.
 - The test injects 32 touches into the simulated I²C registers, including contacts outside slot zero. FreeRTOS runs the real touch reader, event queue, game loop and audio mixer. The test checks corners, gesture responses, both scenes and short and long BOOT releases.
-- The ESP-IDF HTTP server and lwIP run inside QEMU. A local client loads the actual phone page and verifies that a request from the wrong origin is refused. Two 400 responses in this log are expected. The test plays audio, switches to USB, checks stereo downmix and mute through USB callbacks, then restarts Wi-Fi mode.
-- During a steering game the client sends 30 blocks of 4,096 samples and one of 239 samples on one connection. It checks that all **123,119** samples reach the simulated I²S output. It also checks that the emulated flash stays unchanged. The test uses no radio or actual USB host. Timing in QEMU is unsuitable for estimating real FPS or network performance.
-
-The original test occasionally stalled while fetching the player page. The server now lets TCP combine its many small HTTP header writes on the initial page, then requests prompt delivery of each audio acknowledgement. The same source-switching test completed 15 consecutive runs after that change.
+- A simulated BLE peer supplies pairing and subscription events, exercises the protected GATT callbacks and sends audio. The test switches to USB for mute, volume and downmix checks, then restarts Bluetooth. During a steering game 85 ADPCM blocks produce **81,600** samples at the mock I²S output.
+- Run `python tests/rig.py --radio` to test the actual NimBLE host using [a simulated controller](../tests/radio.cpp) at the VHCI transport boundary. The test checks the advertised service UUID and name, two advertising cycles separated by USB mode and 27 HCI commands. It left 2,941,024 B of external RAM free. Physical controller allocations, RF performance and power use will differ.
+- Both runs compare all 16 MiB of emulated flash against the starting bytes. Neither run uses a real phone, radio, USB host, amplifier or LCD. Timing in QEMU cannot establish hardware frame rate or wireless throughput.
 
 ## Hardware acceptance
 
 1. Compare the actual module with the [drawing](https://www.lcdwiki.com/res/ES3C35P/3.5inch_ESP32-S3_touch_Size.pdf) and run the factory demo first if desired. Test the board before putting it into the case.
 2. Back up and install as described [in the quick start](../Start%20Here.pdf). Disconnect for five seconds after verification and boot without holding BOOT.
 3. Check the image, four corners, orientation, touch drag, brightness and speaker. Try both apps’ landmarks and games.
-4. Send a Wi-Fi test sweep with the phone, stop Wi-Fi, then test USB playback from the Mac at a low volume. Verify that the controls respond during audio.
+4. Use Porthole Link to pair and run Test speaker. Send a local file while playing a game, then stop Bluetooth and test USB playback from the Mac at a low volume. Verify that the supplied speaker produces clear audio.
 5. With flashing complete, power-cycle during normal use. Expect Rocky, default settings and empty logs. Check the case fit samples before printing or assembling the final housing.
 
 ## Dependencies and attribution
 
 - Artwork methods and references are in [art.md](art.md). Kalam and Atkinson Hyperlegible are included with their [font licenses](../fonts/).
-- [Project Nayuki QR Code generator v1.8.0](https://github.com/nayuki/QR-Code-generator/tree/v1.8.0/c) is vendored unchanged in [firmware/main/qr](../firmware/main/qr/). Each file contains the MIT license and copyright.
+- Apache Mynewt NimBLE ships with ESP-IDF. See its [license](notices/NimBLE-LICENSE.txt) and [notice](notices/NimBLE-NOTICE.txt).
 - [Espressif ESP-IDF](https://github.com/espressif/esp-idf/tree/v5.5.4) and [USB Device UAC 1.3.2](https://components.espressif.com/components/espressif/usb_device_uac/versions/1.3.2) use [Apache 2.0](notices/Apache-2.0.txt). See the accompanying [TinyUSB](notices/TinyUSB.txt), [lwIP](notices/lwIP.txt) and [FreeRTOS](notices/FreeRTOS.md) notices.
 - The optional guide generation scripts use ReportLab 4.4.9 and macOS supplemental fonts. The LCD proofs come from [tests/sheets.cpp](../tests/sheets.cpp). The PDFs and artwork are already built.

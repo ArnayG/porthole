@@ -4,7 +4,7 @@ The three uploaded pictures of Rocky, Snoopy and Woodstock were the character re
 
 | Rocky waves | A flight over the mountains |
 | --- | --- |
-| ![Rocky raising a hand inside his glass pod](hello.png) | ![Snoopy and Woodstock with a balloon, mountain, sun and clouds](flight.png) |
+| ![Rocky raising a hand inside his glass pod](hello.png) | ![Snoopy and Woodstock with a balloon, mountain, sun and clouds](sky-lcd.png) |
 
 ## Window seat
 
@@ -17,6 +17,12 @@ The [Smithsonian quartz collection](https://naturalhistory.si.edu/education/teac
 The [Flying Ace character notes](https://www.peanuts.com/about/world-war-i-flying-ace) and [Schulz Museum exhibition](https://schulzmuseum.org/snoopy-red-baron-2/) put the aviator outfit in context. The two supplied pictures furnished the aviator cap, oversized goggles, red scarf, Woodstock and the olive biplane. The [National Museum of the US Air Force’s Stearman](https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/196291/stearman-pt-13d-kaydet/) supplied a real-world check on open-cockpit proportions and wing supports. The plane, scarf, bird and moving propeller are separate drawings. See [ace.mjs](../art/ace.mjs) and [sky.mjs](../art/sky.mjs).
 
 For the log, see the [Smithsonian on balloon lift](https://howthingsfly.si.edu/ask-an-explainer/how-does-hot-air-balloon-fly), [NASA on the Sun’s distance](https://science.nasa.gov/solar-system/cosmic-distances/), [National Weather Service cloud photographs](https://www.weather.gov/key/low_clouds) and the [Met Office on clouds over mountains](https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/clouds/unusual-cloud-formations).
+
+## Motion and the player
+
+In the [space sequence](orbit-idle.mp4), Rocky has his own articulated poses and lean inside the drifting pod. The three moving landmarks each have their own period. The [flight sequence](flight-idle.mp4) moves the biplane through a climb, dive and complete loop. The propeller, scarf and Woodstock share its changing orientation. A separate foreground mask keeps the bezel and controls in place. Both movies come from 510 frames of the same RGB565 renderer used on the display.
+
+The [Porthole Link controls](link-phone.png) take the cabinet’s deep green and the cream dial, red needle and slotted grille of small transistor radios and cassette decks. The [icon](../link/icon.svg) is an original vector meter. All Apple interface assets stay on the phone or Mac.
 
 ## Ink, paper and controls
 

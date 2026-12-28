@@ -68,8 +68,7 @@ export function earth() {
 }
 
 export function orbitSky() {
-  return cosmos()+at(86,89,saturn(),1,-4)+at(392,72,moon(),.98,14)+at(421,231,earth(),1.19,13)
-    +at(74,195,stars5Glow(),1.04,9)
+  return cosmos()
     +line('M42 211L53 198L74 195L93 178L111 184',chalk,.95,.52)
     +dot(42,211,1.8,cream)+dot(53,198,1.45,chalk)+dot(93,178,2,cream)+dot(111,184,1.6,cream);
 }

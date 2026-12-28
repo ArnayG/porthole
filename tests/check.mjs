@@ -27,9 +27,7 @@ function compile(name,other=[]){
 run(compile('panel'),[]);
 run(compile('engine',engine),[]);
 run(compile('audio'),[]);
-run(process.env.CC||(useXcode?'xcrun':'cc'),[...(useXcode&&!process.env.CC?['clang']:[]),
-  '-std=c99','-O2','-c','firmware/main/qr/qrcodegen.c','-o','.build/qr.o']);
-run(compile('qr',['.build/qr.o']),[]);
+run(compile('link'),[]);
 const preview=readFileSync('Preview.html','utf8');
 const src=readFileSync('web/preview.js','utf8');
 const b64=expression=>Buffer.from(preview.match(expression)[1],'base64');
@@ -64,6 +62,11 @@ events.push([40,1,201,140],[40,1,260,178],[45,0,260,178]);
 for(let i=0;i<9;i++)idle(100);
 tap(444,21);tap(417,42);tap(360,287);tap(333,152);tap(145,210);tap(300,256);
 idle(100);tap(33,287);tap(287,212);tap(17,32);tap(430,23);tap(17,288);tap(430,288);
+// Compare across takeoff, the full inverted pass, and drifting landmarks.
+tap(418,41);
+for(let i=0;i<146;i++)idle(100);
+tap(449,284);
+for(let i=0;i<85;i++)idle(100);
 const native=execFileSync(compile('parity',[...engine,'web/bindings.cpp']),[],{
   input:events.map(row=>row.join(' ')).join('\n')+'\n',maxBuffer:events.length*360000,timeout:20000});
 let p=0;
@@ -89,30 +92,21 @@ for(let i=0;i<events.length;i++){
 assert.equal(p,native.length);
 assert(views.size>=12,'Expected at least 12 screens, found '+[...views]);
 console.log(`Preview · ${events.length} native/WebAssembly frames match byte-for-byte, including sound and control state`);
-const html=readFileSync('firmware/main/player.html','utf8');
-const script=html.split('<script>')[1].split('</script>')[0];
-const mocks=new Map();
-const document={getElementById(id){if(!mocks.has(id))mocks.set(id,{});return mocks.get(id);}};
-const scope=vm.createContext({File, document, window:{addEventListener(){}}});
-new vm.Script(script).runInContext(scope);
-const file=scope.checkFile();
-const data=Buffer.from(await file.arrayBuffer());
-assert.equal(data.readUInt32LE(24),44100);assert.equal(data.readUInt16LE(22),2);
-assert.equal(data.length,44+44100*3*4);
-const left=new Float32Array([-1,1,0.5,-0.5,2,0]);
-const right=new Float32Array([-1,1,-0.5,0.5,2,0]);
-const out=Buffer.from(scope.encode({numberOfChannels:2,getChannelData:i=>i?right:left},0,6));
-assert.deepEqual([...new Int16Array(out.buffer,out.byteOffset,6)],[-32768,32767,0,0,32767,0]);
-const mono=Buffer.from(scope.encode({numberOfChannels:1,getChannelData:i=>left},2,2));
-assert.equal(mono.readInt16LE(0),16384);assert.equal(mono.readInt16LE(2),-16384);
-console.log('Wi-Fi · test WAV, channel mixing, clipping and little-endian PCM passed');
 const image=readFileSync('install/Porthole.bin');
 assert(!image.includes(Buffer.from('RIG PASS')),'Test image must stay out of the installer');
 assert(image.includes(atlas),'Repackage firmware with fresh atlas');
-assert(image.includes(Buffer.from(html)),'Repackage firmware with fresh player');
+assert(image.includes(Buffer.from("Porthole %02X%02X")),'Repackage firmware with Bluetooth');
+assert(!image.includes(Buffer.from('http://192.168.4.1')));
+assert.equal(image.readUInt32LE(0x8004),0x10000); // single factory app
+assert.equal(image.readUInt32LE(0x8008),0xc00000);
+assert(0x10000+0xc00000<=16*1024*1024);
+assert(image.length<=0x10000+0xc00000 && image.length>atlas.length);
+assert(atlas.length+480*320*2+24*1024<7*1024*1024);
+console.log('Flash · '+(image.length-65536).toLocaleString('en-US')+' app bytes, '+
+ (0xc10000-image.length).toLocaleString('en-US')+' bytes free in 12 MiB partition');
 const sha=createHash('sha256').update(image).digest('hex');
 assert.equal(readFileSync('install/Porthole.sha256','utf8').trim(),sha+'  Porthole.bin');
-console.log('Install · app includes atlas and phone player, SHA-256 verified');
+console.log('Install · app includes both themes and Bluetooth, SHA-256 verified');
 const flashPython=process.env.FLASH_PYTHON||'.local/flasher/bin/python';
 if(existsSync(flashPython))run(flashPython,['tests/installer.py']);
 else console.log('Installer integration omitted. Use Install.command --dry-run first, or set FLASH_PYTHON.');

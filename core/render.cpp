@@ -6,18 +6,24 @@ namespace {
 int scaled(int n,int scale){return (n*scale+128)>>8;}
 void companion(const World &w,Canvas c,int x,int y,int scale,bool happy=false){
     unsigned t=w.clock;
+    const bool idle=w.view==View::Window&&!w.still;
     if(!w.sky()) {
         c.blit(Sphere,x,y,scale);
-        int pose=Rocky0+(t/165)%16;
+        int pose=Rocky0+(t/135)%16;
+        int hello=int(w.trip%17100)-6900;
+        if(idle&&hello>=0&&hello<1750)pose=Wave0+hello/175;
         if(happy) pose=Wave0+clamp((1910-w.gesture)/191,0,9);
-        c.blit(pose,x+scaled(wave(t,4100)/83,scale),y-4+scaled(wave(t+1600,3100)/59,scale),scale);
+        int lean=idle?wave(t,6450)/10+wave(t,3100)/32:0;
+        c.turn(pose,x+scaled(wave(t,4350)/37,scale),y+scaled(-4+wave(t,3100)/32,scale),scale,lean);
         c.blit(Glass,x,y,scale);
     } else {
-        c.blit(happy || (!w.still && (t%4300)<165)?Blink:Ace,x,y,scale);
-        c.blit(Scarf0+(t/91)%10,x+scaled(-79,scale),y+scaled(-33,scale),scale);
-        c.blit(Prop0+(t/39)%10,x+scaled(82,scale),y+scaled(25,scale),scale);
-        const int lift=happy?min(18,max(0,min(w.gesture,1910-w.gesture))/17):0;
-        c.blit(Woodstock,x+scaled(-81,scale),y+scaled(-69-lift+wave(t,1440)/88,scale),scale);
+        const int bank=idle?w.bank:0;
+        c.turn(happy || (!w.still && (t%4300)<165)?Blink:Ace,x,y,scale,bank);
+        c.turn(Scarf0+(t/79)%10,x,y,scale,bank,-79,-33);
+        c.turn(Prop0+(t/32)%10,x,y,scale,bank,82,25);
+        const int lift=happy?min(18,max(0,min(w.gesture,1910-w.gesture))/17):
+                         (idle?max(0,wave(t+1700,3300)/21):0);
+        c.turn(Woodstock,x,y,scale,bank,-81+lift/4,-69-lift+wave(t,1440)/88);
     }
 }
 void burst(const World &w,Canvas c) {
@@ -30,8 +36,29 @@ void burst(const World &w,Canvas c) {
     }
 }
 void skyMotion(const World &w,Canvas c) {
-    if(w.still)return;
     if(w.sky()){
+        // Several depths of scenery pass at different speeds. The balloon
+        // and the low cloud stay within reach for the field guide.
+        auto drift=[&](int start,int y,int size,int speed){
+            int x=560-int(((560-start)+w.clock/speed)%640);
+            c.blit(Cloud,x,y,size);
+        };
+        drift(54,46,236,36);drift(204,23,151,46);
+        drift(452,116,208,27);drift(310,92,162,37);drift(97,128,148,28);
+        const auto cloud=w.landmark(3),balloon=w.landmark(0);
+        c.blit(Cloud,cloud.x,cloud.y-10,266);
+        c.turn(Balloon,balloon.x,balloon.y,203,15+wave(w.clock,8800)/16);
+        int loop=int(w.trip%20400)-8600;
+        if(!w.still && loop>0 && loop<4520){
+            for(int i=0;i<32;i++){
+                int age=loop-i*100,angle=i*32;
+                if(age<300||age>=1400)continue;
+                int x=240+(sine(angle)*62/16384)-age/55;
+                int y=127+sine(256+angle)*49/16384;
+                c.circle(x,y,(1400-age)/400,white);
+            }
+        }
+        if(w.still)return;
         for(int i=0;i<4;i++) {
             int x=540-int((w.clock/(30+i*6)+i*157)%600);
             int y=37+i*47;
@@ -41,8 +68,6 @@ void skyMotion(const World &w,Canvas c) {
     }
     for(int i=0;i<32;i++){
         int x=30+i*137%420,y=36+(i*i*47+61)%193;
-        if(sq(x-86)+sq(y-89)<sq(57)||sq(x-392)+sq(y-72)<sq(35)||
-           sq(x-421)+sq(y-231)<sq(80))continue;
         if(wave(w.clock+i*711,2350+i*54)>177){
             c.rect(x-2,y,5,1,white);c.rect(x,y-2,1,5,white);
         }
@@ -53,11 +78,17 @@ void skyMotion(const World &w,Canvas c) {
         int len=min(40,min((phase-3400)/4,(4300-phase)/4));
         c.stroke(x,y,min(x+len,452),y-len*3/8,0,white);c.circle(x,y,2,gold);
     }
+    const auto ring=w.landmark(0),moon=w.landmark(1),earth=w.landmark(2),star=w.landmark(3);
+    c.turn(Saturn,ring.x,ring.y,256,-11+wave(w.clock,16960)/13);
+    c.turn(Moon,moon.x,moon.y,251,40+wave(w.clock,21860)/9);
+    c.turn(Earth,earth.x+8,earth.y+23,305,37+wave(w.clock,29600)/6);
+    c.turn(Spark,star.x,star.y,266+wave(w.clock,2830)/9,26);
 }
 void window(const World &w,Canvas c) {
     c.backdrop(w.sky()?Sky:Orbit);
     skyMotion(w,c);
     companion(w,c,w.center.x,w.center.y,w.scale,w.gesture>0);
+    c.trim(w.sky());
     if(w.gesture>0) {
         static constexpr const char* rocky[]={"Knock knock!","Good catch!","Your turn!","Hello, Earth!","Zero G!","One more?"};
         static constexpr const char* snoopy[]={"Chocks away!","Good boy!","Fly with me!","Up we go!","Tailwind!","Air mail!"};
@@ -73,10 +104,14 @@ void window(const World &w,Canvas c) {
     }
     if(w.hw.live!=Route::Local) {
         c.pill(174,23,132,25,ink);
-        c.glyph(Small,185,40,w.hw.live==Route::USB?"USB audio":"Wi-Fi audio",white);
-        for(int i=0;i<5;i++){
-            int h=2+((clamp(w.hw.level,0,100)*(i*43%13+4))/100);
-            c.rect(266+i*6,35-h/2,4,h,w.hw.playing?mint:blue);
+        if(w.hw.live==Route::Bluetooth&&w.hw.passkey[0]){
+            c.glyph(Small,189,40,"Pair",white);c.glyph(Text,226,41,w.hw.passkey,gold);
+        }else{
+            c.glyph(Small,185,40,w.hw.live==Route::USB?"USB audio":"Bluetooth",white);
+            for(int i=0;i<5;i++){
+                int h=2+((clamp(w.hw.level,0,100)*(i*43%13+4))/100);
+                c.rect(266+i*6,35-h/2,4,h,w.hw.playing?mint:blue);
+            }
         }
     }
     if(w.down && w.sy>=251) {
@@ -214,52 +249,48 @@ void soundPage(const World &w,Canvas c) {
     c.button(366,78,50,"+",paper);
     c.button(68,134,159,w.quiet?"Effects off":"Effects on",w.quiet?paper:mint,Text);
     c.button(242,134,181,w.hint&&w.soundTest?"Testing...":"Test speaker",paper,Text);
-    c.button(68,190,166,"Wi-Fi player",w.hw.live==Route::Wifi?mint:gold,Text);
+    c.button(68,190,166,"Bluetooth",w.hw.live==Route::Bluetooth?mint:gold,Text);
     c.button(245,190,178,"USB speaker",w.hw.live==Route::USB?mint:gold,Text);
-    const char *msg=w.hw.simulator?"Preview uses your laptop speakers.":"Use Wi-Fi for files or USB for device audio.";
+    const char *msg=w.hw.simulator?"Preview uses your laptop speakers.":"Bluetooth for files. USB for phone audio.";
     if(!w.hw.codec) msg="Audio codec not found. Check the board.";
-    else if(w.hw.live!=Route::Local)msg=w.hw.live==Route::Wifi?"Wi-Fi active. Tap Wi-Fi to stop it.":"USB active. Tap USB to stop it.";
+    else if(w.hw.live!=Route::Local)msg=w.hw.live==Route::Bluetooth?"Tap Bluetooth to manage the link.":"USB active. Tap USB to stop it.";
     if(w.hw.audioError)msg="Source unavailable. Tap to retry.";
     if(w.hint && !w.soundTest && w.hw.codec)msg="Stop the active source before switching.";
     c.center(Small,246,261,msg,teal);
 }
 void routePage(const World &w,Canvas c) {
-    bool wifi=w.view==View::Wireless;
-    page(c,wifi?"Wi-Fi player":"USB speaker");
+    bool radio=w.view==View::Wireless;
+    page(c,radio?"Bluetooth":"USB speaker");
     if(w.hw.simulator) {
         c.center(Pen,245,107,"Laptop preview",teal);
-        c.center(Text,245,142,wifi?"On the board, your phone joins":"On the board, connect a USB host");
-        c.center(Text,245,166,wifi?"a private Wi-Fi network to play files.":"and choose Porthole Speaker.");
+        c.center(Text,245,142,radio?"On the board, use Porthole Link":"On the board, connect a USB host");
+        c.center(Text,245,166,radio?"to play a file over Bluetooth.":"and choose Porthole Speaker.");
         c.center(Small,245,203,"Use the preview's file picker to try playback.");
     }else if(w.hw.audioError || w.hw.live!=w.requested) {
         c.center(Pen,245,120,w.hw.audioError?"Connection unavailable":"Starting...");
         c.center(Text,245,165,w.hw.audioError?"Stop, then retry or press RESET.":"Keep the board powered.");
-    }else if(wifi && w.hw.codes[0].size && w.hw.codes[1].size){
-        const int page=w.scanPage<0?int(w.hw.connected):w.scanPage;
-        const Code &qr=w.hw.codes[page];
-        const int unit=152/(qr.size+8);
-        int left=346-(qr.size*unit)/2,top=150-(qr.size*unit)/2;
-        c.rect(270,74,152,152,0xffff);
-        for(int y=0;y<qr.size;y++)for(int x=0;x<qr.size;x++)
-            if(qr.rows[y]&(1u<<x))c.rect(left+x*unit,top+y*unit,unit,unit,0);
-        if(!page){
-            c.glyph(Pen,69,101,"1. Scan to join",teal);
-            c.glyph(Text,69,128,w.hw.ssid);
-            c.glyph(Small,69,149,"Password",muted);
-            c.glyph(Text,69,169,w.hw.key);
+    }else if(radio) {
+        c.center(Title,246,103,w.hw.device,teal);
+        if(w.hw.connected){
+            c.center(Text,246,132,w.hw.playing?"Playing over Bluetooth":"Connected to Porthole Link");
+            c.pill(128,147,236,27,ink,7);
+            for(int i=0;i<22;i++)
+                c.rect(137+10*i,153,7,15,i*100<22*w.hw.level?(i<18?mint:gold):blue);
+            c.center(Small,246,201,w.hw.playing?"Tap Keep on to return to your window.":
+                     w.hw.buffered?"Filling the audio buffer...":"Choose a file and press play in the app.",muted);
+        }else if(w.hw.passkey[0]){
+            c.center(Text,246,135,"Enter this code on your phone or Mac.");
+            c.pill(170,146,152,42,ink);
+            for(int i=0;i<6;i++){
+                char digit[]={w.hw.passkey[i],0};
+                c.center(Title,191+22*i,177,digit,i<3?white:gold);
+            }
+            c.center(Small,246,211,"The code changes with each connection.",muted);
         }else{
-            c.glyph(Pen,69,101,"2. Scan to play",teal);
-            c.glyph(Text,69,129,"http://192.168.4.1");
-            c.glyph(Small,69,155,w.hw.playing?"Playing from phone":w.hw.connected?
-                "Connected to your TV":"Join the TV's Wi-Fi first.",muted);
+            c.center(Text,246,139,"Open Porthole Link on iPhone or Mac.");
+            c.center(Text,246,165,"Choose the name above to pair.");
+            c.center(Small,246,204,"For audio from other apps, use USB speaker.",muted);
         }
-        c.button(68,180,187,page?"Show Wi-Fi":"Show address",gold,Text);
-    }else if(wifi) {
-        c.glyph(Text,70,101,"Join");c.glyph(Pen,179,102,w.hw.ssid,teal);
-        c.glyph(Text,70,134,"Password");c.glyph(Pen,179,135,w.hw.key,teal);
-        c.glyph(Text,70,167,"Open");c.glyph(Text,179,167,"http://192.168.4.1",teal);
-        c.center(Small,246,201,w.hw.playing?"Playing from phone":w.hw.connected?
-            "Connected. Open the address in your browser.":"Stay connected if asked about internet.",muted);
     }else{
         c.center(Text,247,102,"Use a data cable to a phone or Mac.");
         c.center(Text,247,131,"Choose the audio output");
@@ -352,6 +383,7 @@ void paint(const World &w, Canvas c) {
     if(w.inGame()){activeGame(w,c);return;}
     if(w.view==View::Diagnostic){diagnostic(w,c);return;}
     c.backdrop(w.sky()?Sky:Orbit);
+    skyMotion(w,c);c.trim(w.sky());
     switch(w.view){
         case View::Log:logPage(w,c);break;
         case View::Note:notePage(w,c);break;

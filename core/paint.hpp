@@ -31,6 +31,8 @@ public:
     void stroke(int x,int y,int xx,int yy,int r,Color c);
     void pill(int left,int top,int w,int h,Color c,int r=9);
     void blit(int id,int x,int y,int scale=256);
+    void turn(int id,int x,int y,int scale,int angle,int ox=0,int oy=0);
+    void trim(bool sky);
     void glyph(pictures::Font f,int x,int baseline,const char* str,Color c=ink);
     static int length(pictures::Font f,const char *str);
     void center(pictures::Font f,int x,int baseline,const char *str,Color c=ink){

@@ -14,16 +14,15 @@ namespace {
 using port::Route;
 constexpr char tag[]="sound";
 constexpr unsigned block=240;  // 5 ms at 48 kHz
-constexpr unsigned wifiSize=32768;
-using WifiQueue=Stream<wifiSize>;
+static_assert(block==AudioLink::tickSamples);
 
 i2s_chan_handle_t output=nullptr;
 i2c_master_dev_handle_t codec=nullptr;
-WifiQueue *network=nullptr;
+AudioLink *wireless=nullptr;
 Stream<4096> cable;
 std::atomic<Route> route{Route::Local};
 std::atomic<int> volume{5},hostVolume{100},peak{0};
-std::atomic<bool> muted{false},playing{false},flush{false};
+std::atomic<bool> muted{false},playing{false};
 std::atomic<port::Cue> nextCue{port::Cue::None};
 bool usbStarted=false,usbFailed=false;
 
@@ -70,8 +69,8 @@ esp_err_t setupI2S(){
     return i2s_channel_enable(output);
 }
 
-// Only this high-priority task owns I2S. The web and USB tasks publish raw
-// signed little-endian samples on separate queues. Never block either bus on LCD.
+// Only this high-priority task owns I2S. BLE and USB publish data to
+// separate queues. Never block either bus on LCD.
 void mix(void*){
     int16_t src[block+1],stereo[block*2];
     port::Effect effect;
@@ -85,17 +84,8 @@ void mix(void*){
             ready=false;waitBlocks=active=0;old=source;
         }
         if(source!=Route::USB)cable.clear();
-        if(network && (source!=Route::Wifi || flush.load())){
-            network->clear();flush=false;
-            if(source==Route::Wifi){ready=false;waitBlocks=active=0;}
-        }
-        unsigned n=0;
-        if(source==Route::Wifi){
-            // Prebuffer 170 ms for phone jitter. Short files start after 200 ms.
-            unsigned have=network->available();
-            if(have && (have>=8192 || ++waitBlocks>=40))ready=true;
-            if(ready)n=network->pop(src,block);
-        }else if(source==Route::USB) {
+        unsigned n=wireless?wireless->render(src,source==Route::Bluetooth):0;
+        if(source==Route::USB) {
             // USB SOF and MCLK have independent clocks. Adjust one sample per
             // block near the queue limits to keep the latency bounded.
             unsigned have=cable.available();
@@ -157,31 +147,12 @@ void silenceAmp(){
 }
 bool initSpeaker(){
     if(setupI2S()!=ESP_OK || setupCodec()!=ESP_OK)return false;
-    void *mem=heap_caps_malloc(sizeof(WifiQueue),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    if(mem)network=new(mem)WifiQueue;
+    void *mem=heap_caps_malloc(sizeof(AudioLink),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(mem)wireless=new(mem)AudioLink;
     if(xTaskCreatePinnedToCore(mix,"speaker",5120,nullptr,8,nullptr,0)!=pdPASS)return false;
     wait(40);
     gpio_set_level(amp,0);
     return true;
-}
-
-bool acceptingWifi(){return route==Route::Wifi;}
-bool clearWifi(){
-    if(!acceptingWifi())return false;
-    flush=true;
-    for(unsigned i=0;i<100 && flush;i++)wait(1);
-    return !flush && acceptingWifi();
-}
-bool writeWifi(const uint8_t* data,size_t len,unsigned *buffered){
-    if(!acceptingWifi() || !len || (len&1) || len>8192)return false;
-    for(unsigned i=0;i<400 && acceptingWifi();i++){
-        if(network->room()>=len/2 && network->enqueue<1>(data,len)){
-            *buffered=wifiSize-network->room();
-            return true;
-        }
-        wait(2);
-    }
-    return false;
 }
 
 void soundLoop(port::World &w){
@@ -193,15 +164,13 @@ void soundLoop(port::World &w){
     if(w.requested==Route::Local)hw.audioError=false;
     if(w.requested!=hw.live && !hw.audioError){
         route=Route::Local;
-        if(hw.live==Route::Wifi){
-            stopWifi();
-            for(char &c:hw.key)c=0;
-            for(auto &code:hw.codes)code={};
+        if(hw.live==Route::Bluetooth){
+            stopBluetooth();hw.passkey[0]=0;hw.buffered=0;
         }
         if(hw.live==Route::USB)tud_disconnect();
         hw.live=Route::Local;
         esp_err_t result=ESP_OK;
-        if(w.requested==Route::Wifi)result=network?startWifi(hw):ESP_ERR_NO_MEM;
+        if(w.requested==Route::Bluetooth)result=wireless?startBluetooth(hw,*wireless):ESP_ERR_NO_MEM;
         if(w.requested==Route::USB)result=startUSB();
         if(result==ESP_OK){
             hw.live=w.requested;route=hw.live;
@@ -210,7 +179,8 @@ void soundLoop(port::World &w){
             hw.audioError=true;
         }
     }
-    hw.connected=hw.live==Route::USB?tud_mounted():hw.live==Route::Wifi&&wifiClient();
+    if(hw.live==Route::Bluetooth)pollBluetooth(hw);
+    else hw.connected=hw.live==Route::USB&&tud_mounted();
     hw.playing=hw.live!=Route::Local && playing.load();
     hw.level=hw.playing?peak.load():0;
 }

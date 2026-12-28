@@ -1,18 +1,21 @@
 # Porthole 35
 
-Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**. Knock on Rocky’s pod or fly with Snoopy and Woodstock. Tap the round plane or planet at the bottom right to switch worlds. Both live in the same firmware.
+Two illustrated worlds for the **Hosyond 3.5-inch ESP32-S3 capacitive display**. Knock on Rocky’s pod or fly with Snoopy and Woodstock. Tap the round plane or planet at the bottom right to switch worlds. Both live in the same firmware. No SD card, Wi-Fi or campus login is needed.
+
+**[Watch Rocky and the planets](docs/orbit-idle.mp4)** · **[Watch Snoopy loop over the mountains](docs/flight-idle.mp4)**
 
 | Rocky’s window | Snoopy’s cockpit |
 | --- | --- |
-| ![Rocky floating in a glass sphere, with Saturn, Earth and the Moon](docs/orbit.png) | ![Snoopy and Woodstock flying a biplane over the mountains](docs/flight.png) |
+| ![Rocky floating in a glass sphere, with Saturn, Earth and the Moon](docs/orbit-lcd.png) | ![Snoopy and Woodstock flying a biplane over the mountains](docs/sky-lcd.png) |
 
-**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Pine TV and fit samples](enclosure/pine/) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
+**[Start Here.pdf](Start%20Here.pdf)** · [Offline preview](Preview.html) · [Pine TV and fit samples](enclosure/pine/) · [Bluetooth companion](link/README.md) · [Board documentation](docs/hardware.md) · [Build and test](docs/development.md) · [Visual references](docs/art.md)
 
 ## Try it on the laptop
 
 Double-click **Preview.html** in Finder. If you are reading this on GitHub, download the HTML file first. Modern Chrome and Safari can run the embedded WebAssembly, sounds and artwork offline. A mouse or trackpad works like one finger. The preview uses the same C++ scene, game logic, artwork and RGB565 rendering as the board. Its hardware readings are simulated. Sound plays on your computer.
 
-- Click the character to get a wave or a reaction. Drag and release to let the pod or plane drift home.
+- Leave the window open. Rocky leans and waves as Saturn, the Moon and Earth move behind him. Snoopy climbs, dives and loops while Woodstock hops and the scarf flutters. The first loop starts about nine seconds into a flight.
+- Click a character for a reaction or drag and release to let the scene take over. If your Mac requests reduced motion, choose **gear → Motion off** to turn animation on.
 - Find four landmarks per scene. The log offers clues, saves the pages you found and lets you read them again.
 - Open **Play** for three games in each scene. Collect stars or mail, repeat a pattern, or slide to aim through hoops. Pause at the top right.
 - Open **Sound** to test a cue or play a local audio file. The gear opens brightness, reduced motion, screen rotation and a board check.
@@ -30,20 +33,22 @@ This build targets [ASIN B0H28X8SQ4](https://www.amazon.com/dp/B0H28X8SQ4), matc
 
 The first install saves the board’s previous 16 MiB image in the hidden `.factory` directory. Keep that folder with the installer. In Finder use `⌘⇧.` to see it. Backups never enter Git. To restore, repeat step 2, open **Restore.command** and type `RESTORE`. It checks the identity and backup hash, then writes the entire saved image. If power failed during installation, repeat steps 2–4.
 
-**Normal use requires no SD card or writable filesystem.** Both themes, fonts and the phone page are compiled into flash. Settings, Wi-Fi credentials, game scores, discoveries and audio buffers are volatile. Removing power resets them all. USB installation and restoration are the only intended flash-writing operations. No design can guarantee immunity to a faulty supply, interrupted programming or physical damage.
+**Both themes and all games use 5,641,488 of 12,582,912 available app bytes** on a 16 MiB board. The full installer is 5,707,024 bytes including bootloader, partition table and alignment. The preview movies, CAD, Apple app and audio files stay off the chip. Both the display and the audio queue fit in the module’s 8 MiB PSRAM.
+
+**During ordinary use the board only reads flash.** Scores, settings, pairing codes and audio buffers are temporary. Unplugging returns to Rocky with fresh state. Keep power connected while installing or restoring. An interrupted write or electrical fault can still require recovery.
 
 ## Listen to the speaker
 
-The [S3 supports Bluetooth LE only](https://docs.espressif.com/projects/esp-adf/en/latest/solution-center/bluetooth-audio.html). It lacks Classic Bluetooth A2DP and LE Audio. Porthole has two audio inputs, selected on demand.
+Bluetooth is the only wireless connection. [Espressif confirms the S3 lacks both Classic A2DP and LE Audio](https://docs.espressif.com/projects/esp-adf/en/latest/solution-center/bluetooth-audio.html). Use **Porthole Link** for selected local files. The TV cannot appear as a standard Bluetooth speaker in the phone’s audio menu.
 
-| Goal | On the TV | On the phone or Mac |
+| What to play | On the TV | On the phone or Mac |
 | --- | --- | --- |
-| Play a local file wirelessly | Sound → Wi-Fi player | Scan to join the temporary network. Stay connected without internet. Scan again to open the player, or type `http://192.168.4.1`. Try **Play a test sound**, then choose a short, unprotected file. |
-| Use normal app audio | Sound → USB speaker | Connect the Mac or a compatible USB host phone by data cable. Select **Porthole Speaker** as the sound output. |
+| A local audio file | Sound → Bluetooth | Open Porthole Link, choose **Find TV**, select the matching name and enter the displayed code when prompted. Try **Test speaker**, then **Choose file** and **Play**. |
+| Normal app audio, including Spotify or Apple Music | Sound → USB speaker | Connect a Mac or compatible USB host phone by data cable. Select **Porthole Speaker** as the output. Phone power limits vary. |
 
-Wi-Fi mode serves its own offline page for one client. The phone decodes files up to 32 MiB and sends 48 kHz mono audio into a RAM queue. Keep the page foregrounded and the screen awake. Browser format support and available phone memory limit playback. Streaming apps require the USB route. Phone USB host support and available power vary. Use the Mac if the phone cannot power the board.
+The prepared Mac has **Porthole Link.app** next to Preview.html. For iPhone, install the [Xcode project](link/PortholeLink.xcodeproj) with your Apple Team. See the [setup guide](link/README.md) for screenshots, signing and supported files. Keep the player open while listening. A fresh clone can build the Mac app with `scripts/build-link.sh`.
 
-Choose **Keep on** to return to the scene. Reopen that source and tap **Stop** to switch. Turn effects off to play without game cues. The microphone is unused. After enabling USB audio, press RESET to return the USB connector to the programmer.
+Tap **Keep on** to return to the scene. Open that source again and tap **Stop** to switch. **Effects off** silences game cues. The microphone is unused. After using USB speaker mode, press RESET to return the connector to the programmer.
 
 ## Print the Pine TV
 

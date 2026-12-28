@@ -3,6 +3,9 @@ node_modules/
 .cache/
 .build/
 .build-*/
+/Porthole Link.app/
+xcuserdata/
+*.xcuserstate
 build/
 sdkconfig
 sdkconfig.old

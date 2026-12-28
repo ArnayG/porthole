@@ -12,30 +12,28 @@ inline bool box(int x,int y,int l,int t,int w,int h) {
 }
 // Low-frequency motion without libm. Returns a smooth wave from -256 to +256.
 int wave(uint32_t t,int period);
+// Angles are in turns/1024. Output is signed Q14.
+int sine(int angle);
 
 enum class View : uint8_t {
     Window, Log, Note, Games, Brief, Chase, Echo, Ring, Pause, Result,
     Sound, Wireless, Cable, Settings, Diagnostic
 };
-enum class Route : uint8_t { Local, Wifi, USB };
+enum class Route : uint8_t { Local, Bluetooth, USB };
 enum class Cue : uint8_t { None, Click, Knock, Whirr, Pick, Bump, Win, Launch,
                            Pulse0, Pulse1, Pulse2, Pulse3, Test };
 enum class Game : uint8_t { Chase, Echo, Ring };
 enum class Scene : uint8_t { Orbit, Flight };
 
-struct Code {
-    uint32_t rows[29]{};
-    int size=0;
-};
 struct Hardware {
     bool simulator=false, touch=false, codec=false, audioError=false;
     unsigned ramMB=0, flashMB=0, fps=0, uptime=0;
     Route live=Route::Local;
     bool connected=false, playing=false;
     int level=0;
-    char ssid[19]="Porthole";
-    char key[13]="";
-    Code codes[2];
+    char device[18]="Porthole";
+    char passkey[7]="";
+    int buffered=0;
 };
 
 struct Point { int x,y; };
@@ -54,12 +52,14 @@ struct World {
     Route requested=Route::Local;
     Cue cue=Cue::None;
     FlightBook books[2];
-    int volume=5, light=8, scanPage=-1;
+    int volume=5, light=8;
     bool quiet=false, flip=false, still=false;
     unsigned now=0, elapsed=0, clock=0, remainder=0, rng=0xd415b3u;
     bool down=false, grab=false, dragged=false, canceled=false;
     int px=0,py=0,sx=0,sy=0,corner=0;
     Point center={240,137};
+    unsigned trip=0;
+    int bank=0;
     int offsetX=0,offsetY=0,vx=0,vy=0,dx=24000,dy=13700,scale=256,gesture=0,hint=0,quip=0;
     int note=0,blink=0,flash=0,flashX=0,flashY=0;
     int score=0,lives=3,remaining=0;

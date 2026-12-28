@@ -94,7 +94,7 @@ extern "C" void app_main(){
         }else if(brightness!=w.light){
             backlight(w.light);brightness=w.light;
         }
-        // Show the progress card before enabling a user-selected USB or Wi-Fi route.
+        // Show the progress card before enabling a user-selected USB or Bluetooth route.
         soundLoop(w);
         frames++;
         if(now-report>=1000){
