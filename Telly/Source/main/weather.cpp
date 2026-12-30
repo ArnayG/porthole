@@ -99,6 +99,58 @@ bool forecastURL(char *url,size_t n,const Location &p){
         p.latE4/10000.0,p.lonE4/10000.0);
     return len>0 && size_t(len)<n;
 }
+// A fallback for two broadcasters which expose a separate current-song
+// feed. The URL comes only from the compiled station list. No arbitrary
+// metadata, passwords or user identifiers can enter the outgoing request.
+static const char *somaId(unsigned id){
+    if(id>=port::stationCount)return nullptr;
+    const char *url=port::stations[id].url;
+    constexpr auto prefix="https://ice5.somafm.com/";
+    size_t length=std::strlen(prefix);
+    return std::strncmp(url,prefix,length)?nullptr:url+length;
+}
+bool songURL(unsigned id,char (&url)[96]){
+    if(id>=port::stationCount)return false;
+    if(!std::strcmp(port::stations[id].url,"https://stream.radioparadise.com/mp3-128")){
+        std::strcpy(url,"https://api.radioparadise.com/api/now_playing?chan=0");
+        return true;
+    }
+    const char *slug=somaId(id);
+    if(!slug)return false;
+    int n=0;
+    while((slug[n]>='a'&&slug[n]<='z')||(slug[n]>='0'&&slug[n]<='9'))++n;
+    if(n<1||n>36||std::strcmp(slug+n,"-128-mp3"))return false;
+    std::snprintf(url,sizeof url,"https://somafm.com/songs/%.*s.json",n,slug);
+    return true;
+}
+bool songInfo(unsigned id,const char *json,size_t bytes,int64_t now,port::Track &out){
+    char url[96];
+    if(!songURL(id,url))return false;
+    Response r(json,bytes);
+    if(!r.root)return false;
+    Node entry=r.root;
+    if(const auto *slug=somaId(id)){
+        auto name=cJSON_GetStringValue(item(r.root,"id"));
+        size_t expected=std::strcspn(slug,"-");
+        if(!name||std::strlen(name)!=expected||std::strncmp(name,slug,expected))return false;
+        const auto *first=index(item(r.root,"songs"),0);
+        if(!first)return false;
+        auto date=cJSON_GetStringValue(item(first,"date"));
+        if(!date||std::strlen(date)!=10)return false;
+        int64_t when=0;
+        for(;*date;date++){
+            if(*date<'0'||*date>'9')return false;
+            when=when*10+*date-'0';
+        }
+        // Allow long ambient sets but don't revive a stale playlist.
+        if(when>now+60||now-when>5400)return false;
+        entry=first;
+    }
+    const auto *song=cJSON_GetStringValue(item(entry,"title"));
+    if(!song)return false;
+    port::titles::fields(song,cJSON_GetStringValue(item(entry,"artist")),out);
+    return true;
+}
 bool lookup(const char *json,size_t bytes,Location &out,char (&label)[64]){
     Response r(json,bytes);
     const auto result=index(item(r.root,"results"),0);

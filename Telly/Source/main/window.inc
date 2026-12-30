@@ -51,7 +51,13 @@
         }else if(w.weatherFresh()){
             auto &wx=w.hw.weather;std::snprintf(label,sizeof label,"%d %c   %s",displayTemp(wx.temp,w.celsius),w.celsius?'C':'F',condition(wx.code));
         }else std::snprintf(label,sizeof label,"%s",w.hw.weather.havePlace?"Weather":"Set up weather");
-        button(w.active()?A::Timer:A::Weather,260,112,201,43,label,w.active()?gold:milk,navy,Font::body);
+        if(w.radio.onAir()&&!w.active()){
+            const auto &song=w.radio.track;
+            box(253,110,216,52,navy,15);
+            trackLine(263,song.artist[0]?131:142,song.title,Font::label,milk,196,true);
+            if(song.artist[0])trackLine(263,152,song.artist,Font::hint,gold,196,true);
+            hit(A::NowPlaying,253,110,216,54);
+        }else button(w.active()?A::Timer:A::Weather,260,112,201,43,label,w.active()?gold:milk,navy,Font::body);
         const bool mic=w.voice && w.hw.mic!=Mic::Failed;
         box(264,174,132,37,navy,18);
         if(w.radio.wanted){
@@ -69,7 +75,8 @@
             hit(A::Voice,262,165,140,54);
         }
         // The cabin in the valley opens a room of its own.
-        hit(A::Nook,403,156,77,84);
+        const int cabinTop=w.radio.onAir()&&!w.active()?165:156;
+        hit(A::Nook,403,cabinTop,77,240-cabinTop);
         const float warm=.31f+.055f*motion::swing(w.now,3240);
         layer(Image::halo,{434,182,0,warm,warm},157);
         box(407,199,62,21,rgb(0x26354b),8);

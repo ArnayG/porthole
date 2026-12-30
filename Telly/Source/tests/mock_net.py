@@ -28,6 +28,7 @@ bool rigHttp(const char *url,Buffer &body){
     if(std::strstr(url,"https://geocoding-api.open-meteo.com/v1/search?name=Frost&"))bytes=R"JSON(__LOOKUP__)JSON";
     if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=47.60&longitude=-122.33&"))bytes=R"JSON(__FORECAST__)JSON";
     if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=37.42&longitude=-122.17&"))bytes=R"JSON(__FORECAST__)JSON";
+    if(!std::strcmp(url,"https://somafm.com/songs/dronezone.json"))bytes=R"JSON({"id":"dronezone","songs":[{"date":"1799999910","title":"Tundra Lights","artist":"North Ferry"}]})JSON";
     if(!bytes || !body.data)return false;
     // Exercise the real HTTP response collector with fragmented callbacks.
     while(*bytes){
@@ -46,6 +47,6 @@ bool rigHttp(const char *url,Buffer &body){
     a,b=src.split(flag)
     b=b.replace("!connect()", "!rigRadio()").replace("!startTime()", "!rigClock()").replace("download(url,body)", "rigHttp(url,body)")
     assert 'profile.campus()?"time.stanford.edu":"pool.ntp.org"' in a
-    assert "download(url,body)" not in b and b.count("rigHttp(url,body)")==2
+    assert "download(url,body)" not in b and b.count("rigHttp(url,body)")==3
     a=a.replace("bool connect(){","[[maybe_unused]] bool connect(){").replace("bool startTime(){","[[maybe_unused]] bool startTime(){").replace("bool download(","[[maybe_unused]] bool download(")
     path.write_text(a+patch+flag+b)

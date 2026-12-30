@@ -95,7 +95,7 @@ struct Pages {
     // immediately handles a second navigation without nesting animations.
     bool render(World &w,const uint8_t *art,Color *&front,Color *&back,bool motion=true){
         const bool inGuide=last==Page::Radio&&w.page==last;
-        const bool turn=inGuide && guide==w.radio.view && guide!=Guide::Dial && sheet!=w.radio.sheet;
+        const bool turn=inGuide && guide==w.radio.view && !w.radio.player() && sheet!=w.radio.sheet;
         const bool changed=initialized&&(last!=w.page||edit!=w.timerEditor||
             (inGuide && guide!=w.radio.view)||turn);
         bool start=false;

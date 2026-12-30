@@ -60,7 +60,9 @@ struct Reply {
     port::Weather weather{};
     bool linked=false,saved=false,storageError=false;
 };
-QueueHandle_t jobs=nullptr,mail=nullptr;
+struct Song {unsigned tag;port::Track track;};
+QueueHandle_t jobs=nullptr,mail=nullptr,musicMail=nullptr;
+std::atomic<unsigned> needSong{0};
 std::atomic<unsigned> current{0};
 std::atomic<bool> address{false},lost{false},clockSet{false};
 bool running=false;
@@ -183,6 +185,7 @@ bool startTime(){
     return clockSet && std::time(nullptr)>minEpoch;
 }
 struct Buffer {
+    unsigned tuner=0;
     char *data=nullptr;
     size_t size=0;
     bool failed=false;
@@ -191,7 +194,7 @@ struct Buffer {
 };
 esp_err_t collect(esp_http_client_event_t *e){
     auto &buf=*static_cast<Buffer*>(e->user_data);
-    if(update.serial!=current){buf.failed=true;return ESP_FAIL;}
+    if(update.serial!=current||(buf.tuner&&buf.tuner!=needSong.load())){buf.failed=true;return ESP_FAIL;}
     if(e->event_id==HTTP_EVENT_ON_DATA){
         if(e->data_len<0 || size_t(e->data_len)>sky::responseLimit-buf.size){
             buf.failed=true;return ESP_FAIL;
@@ -206,12 +209,13 @@ bool download(const char *url,Buffer &body){
     esp_http_client_config_t cfg{};
     cfg.url=url;cfg.transport_type=HTTP_TRANSPORT_OVER_SSL;
     cfg.crt_bundle_attach=esp_crt_bundle_attach;
-    cfg.timeout_ms=8000;cfg.disable_auto_redirect=true;
+    cfg.timeout_ms=body.tuner?4550:8000;cfg.disable_auto_redirect=true;
     cfg.user_data=&body;cfg.event_handler=collect;
     cfg.buffer_size=2048;
     auto client=esp_http_client_init(&cfg);
     if(!client)return false;
-    const bool ok=esp_http_client_perform(client)==ESP_OK &&
+    const bool ok=(!body.tuner||esp_http_client_set_header(client,"Accept","application/json")==ESP_OK) &&
+        esp_http_client_perform(client)==ESP_OK &&
         esp_http_client_get_status_code(client)==200 && !body.failed && body.size &&
         esp_http_client_is_complete_data_received(client) && update.serial==current;
     esp_http_client_cleanup(client);
@@ -308,6 +312,25 @@ void accept(Job &job){
         forecast();
     }
 }
+// Use the existing network task, separately from the streaming decoder.
+// A static-length mailbox keeps TLS and text processing out of audio/UI.
+void checkTitle(){
+    static unsigned last=0;
+    static int64_t due=0;
+    unsigned tag=needSong.load();
+    if(tag!=last){last=tag;due=ms()+1050;}
+    if(!tag||!musicMail||ms()<due)return;
+    const auto station=tag&port::stationMask;
+    char url[96];
+    if(!sky::songURL(station,url)){due=INT64_MAX;return;}
+    Buffer body;body.tuner=tag;
+    Song result{tag,{}};
+    if(download(url,body)&&tag==needSong.load()&&
+       sky::songInfo(station,body.data,body.size,std::time(nullptr),result.track)){
+        if(tag==needSong.load())xQueueOverwrite(musicMail,&result);
+        due=ms()+25000;
+    }else due=ms()+15000;
+}
 void worker(void*){
     for(;;){
         Job job{};
@@ -324,13 +347,14 @@ void worker(void*){
             ready();
         }else if(nextForecast && ms()>=nextForecast && update.state!=L::Place){
             forecast();
-        }
+        }else checkTitle();
     }
 }
 bool dispatch(Job &job){
     if(!running){
         if(!jobs)jobs=xQueueCreate(1,sizeof(Job));
         if(!mail)mail=xQueueCreate(1,sizeof(Reply));
+        if(!musicMail)musicMail=xQueueCreate(1,sizeof(Song));
         if(!jobs||!mail||xTaskCreatePinnedToCore(worker,"willow-net",14336,nullptr,3,nullptr,0)!=pdPASS)return false;
         running=true;
     }
@@ -360,6 +384,15 @@ void initNetwork(port::World &w){
     wipe(&j,sizeof j);
 }
 void networkLoop(port::World &w){
+    // Metadata is opt-in with listening. A late answer only applies to
+    // this exact play session and never masks an in-stream update.
+    auto &dial=w.radio;
+    const unsigned need=w.hw.online&&dial.status==port::Air::Playing&&
+        (!dial.track.artist[0]||dial.feedExpiry)?dial.tag():0;
+    if(needSong.load()!=need)needSong.store(need);
+    Song reply{};
+    if(musicMail&&xQueueReceive(musicMail,&reply,0)==pdTRUE&&reply.tag==need&&
+       dial.updateTrack(need,reply.track,w.now,true))w.dirty=true;
     if(clockSet){
         auto epoch=std::time(nullptr);
         if(epoch>=minEpoch)w.hw.epoch=epoch;

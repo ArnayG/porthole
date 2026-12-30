@@ -38,5 +38,5 @@ checks/intent
 checks/power
 cjson="${IDF_PATH:?Source the ESP-IDF environment first}/components/json/cJSON"
 "$compiler" -x c -std=c11 -Wno-deprecated-declarations -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -I"$cjson" -c "$cjson/cJSON.c" -o checks/cjson.o
-"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain -I"$cjson" main/weather.cpp tests/weather.cpp checks/cjson.o -o checks/weather
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain -I"$cjson" main/weather.cpp main/track.cpp tests/weather.cpp checks/cjson.o -o checks/weather
 checks/weather "$@"

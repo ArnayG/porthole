@@ -49,7 +49,7 @@ def checked(data):
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
     version=data[APP+48:APP+54]
-    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0",b"1.4.0\0",b"1.5.0\0",b"1.5.1\0",b"1.6.0\0")
+    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0",b"1.4.0\0",b"1.5.0\0",b"1.5.1\0",b"1.6.0\0",b"1.7.0\0")
     require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and (updated or version in (b"1.1.0\0",b"1.2.0\0"))
             and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
@@ -78,8 +78,12 @@ def checked(data):
         require(sha(data)=="8c654418e5e3b70e4dd085439d7f569ad7d6f88c7e51df4d253c22da727b3c30","Unrecognized prior Telly image")
     elif version==b"1.5.1\0":
         require(sha(data)=="eda1af55a0e4728b3738dcae940c148cde66cf38a4fe72e5dea810da65739610","Unrecognized prior Telly image")
+    elif version==b"1.6.0\0":
+        require(sha(data)=="10045ae5d90cad8bc7912acdf7551033cccb4b0c24b364dcec2d60455779c55c","Unrecognized prior Telly image")
     else:
         contents=data[APP:APP+app]
+        for feature in (b"StreamTitle",b"Icy-MetaData",b"StreamArtist",b"https://somafm.com/songs/",b"https://api.radioparadise.com/api/now_playing"):
+            require(feature in contents,"Missing Telly now-playing support")
         for feature in (b"radio_stars",b"Browse by genre",b"Swipe to tune",b"Favorites %d",b"KZSU",b"Drone Zone"):
             require(feature in contents,"Missing Telly radio feature")
         for feature in (b"voice_auto",b"Voice resume=",b"Turn mic off"):

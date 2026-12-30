@@ -1,4 +1,4 @@
-idf_component_register(SRCS "main.cpp" "audio.cpp" "preferences.cpp" "broadcast.cpp" "mp3_decoder.cpp" "net.cpp" "weather.cpp" "voice.cpp" "world.cpp" "pose.cpp" "paint.cpp" "display.cpp" "touch.cpp"
+idf_component_register(SRCS "main.cpp" "audio.cpp" "preferences.cpp" "broadcast.cpp" "track.cpp" "mp3_decoder.cpp" "net.cpp" "weather.cpp" "voice.cpp" "world.cpp" "pose.cpp" "paint.cpp" "display.cpp" "touch.cpp"
     EMBED_FILES "art.z" "words.bin" "test_input.bin" "interrupt.ima"
     INCLUDE_DIRS "."
     PRIV_REQUIRES esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_ledc esp_driver_i2s
@@ -7,5 +7,5 @@ idf_component_register(SRCS "main.cpp" "audio.cpp" "preferences.cpp" "broadcast.
 
 # Size-optimize setup, high-level animation math and control paths.
 # Keep the per-pixel renderer, DSP and decoder at full speed.
-set_source_files_properties(net.cpp preferences.cpp weather.cpp world.cpp main.cpp pose.cpp
+set_source_files_properties(net.cpp preferences.cpp weather.cpp world.cpp main.cpp pose.cpp track.cpp
     PROPERTIES COMPILE_OPTIONS "-Os")

@@ -69,6 +69,16 @@ void hardware(){
     if(w.radio.wanted){
         w.radio.status=Air::Playing;
         w.radio.level=15+int(w.now/97*13%65);
+        if(w.radio.selected>=4){
+            // Fictional example credits only. No streaming or audio analysis.
+            static constexpr Track examples[]={
+                {"Moonlit Postcards","Juniper & the Pines"},
+                {"Lanterns Along the Midnight Railway","Last Ferry & the Northern Lights"},
+                {"Tundra Lights","North Ferry"}
+            };
+            const int index=int((w.radio.selected+(w.now-sampleAt)/16500)%3);
+            if(w.radio.updateTrack(w.radio.tag(),examples[index],w.now))w.dirty=true;
+        }
     }
     if(!w.voice||w.page==P::Teach||w.timerEditor||w.dropAnswer||(radioListen&&!w.radio.wanted))listenUntil=0;
     w.dropAnswer=false;
@@ -158,7 +168,9 @@ EXPORT(voiceEnabled) int voiceEnabled(){return w.voice;}
 EXPORT(simOnline) int simOnline(){return w.hw.online;}
 EXPORT(radioPreset) int radioPreset(){return w.radio.selected+1;}
 EXPORT(savedStations) int savedStations(){return w.radio.count();}
-EXPORT(radioPage) int radioPage(){return w.radio.view==Guide::Dial?0:w.radio.view==Guide::Genres?-1:1+w.radio.sheet;}
+EXPORT(trackTitle) const char *trackTitle(){return w.radio.track.title;}
+EXPORT(trackArtist) const char *trackArtist(){return w.radio.track.artist;}
+EXPORT(radioPage) int radioPage(){return w.radio.view==Guide::Song?-2:w.radio.view==Guide::Dial?0:w.radio.view==Guide::Genres?-1:1+w.radio.sheet;}
 EXPORT(playingRadio) int playingRadio(){return w.radio.wanted?1+w.radio.selected:0;}
 EXPORT(timeLeft) int timeLeft(){return int((w.remaining()+999)/1000);}
 EXPORT(story) int story(){return int(w.pal.scene);}
@@ -202,6 +214,7 @@ EXPORT(scene) void scene(int n){
     if(n==6)w.act(A::Nook);
     if(n==5)w.act(A::Campus);
     if(n==7){city();w.act(A::Radio);}
+    if(n==9){city();w.radio.selected=54;w.act(A::Radio);w.act(A::AirPlay);}
     if(n==8){
         city();w.voice=true;w.act(A::AirPlay);station.interrupt();
     }

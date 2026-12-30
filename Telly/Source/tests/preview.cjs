@@ -220,3 +220,21 @@ for(let frame=0;frame<180;frame++){
     }
 }
 console.log("PASS paws only, no visible forearms over 180 morning report and idle frames.");
+assert(html.includes('data-id="9">Now playing'));
+const credit=p=>Buffer.from(a.memory.buffer,p,97).toString("latin1").split("\0")[0];
+a.scene(9);draw();page(25);assert.equal(a.playingRadio(),55);
+assert.equal(credit(a.trackTitle()),"Moonlit Postcards");
+assert.equal(credit(a.trackArtist()),"Juniper & the Pines");
+tap(244,111);draw(260);assert.equal(a.radioPage(),-2);
+draw(17000);assert.equal(a.radioPage(),-2);
+assert.equal(credit(a.trackTitle()),"Lanterns Along the Midnight Railway");
+assert.equal(credit(a.trackArtist()),"Last Ferry & the Northern Lights");
+tap(38,30);draw(240);assert.equal(a.radioPage(),0);
+tap(38,30);draw(240);page(0);
+tap(342,131);draw(280);page(25);assert.equal(a.radioPage(),-2);
+swipe(416,76);assert.equal(a.playingRadio(),56);assert.equal(a.radioPage(),0);
+assert.equal(credit(a.trackTitle()),"Tundra Lights");assert.equal(credit(a.trackArtist()),"North Ferry");
+tap(236,114);draw(265);tap(370,270);draw(300);
+assert.equal(a.playingRadio(),0);assert.equal(credit(a.trackTitle()),"");assert.equal(credit(a.trackArtist()),"");
+a.scene(0);draw();assert.equal(credit(a.trackTitle()),"");
+console.log("PASS sample credits, on-air changes, clock shortcut, enlarge, retune, stop and restart.");

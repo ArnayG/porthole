@@ -31,6 +31,13 @@ void observe(port::World &w){
     static int64_t at=0;
     static unsigned last=0;
     if(step==99||w.now<at)return;
+    // Serialized QEMU can deliver 10 ms blocks slower than wall time
+    // during a concurrent IDF build. Wait for the same completion as the
+    // UI, including the last RX stop. Never extend the real 5.6 s timeout.
+    if(step>=82&&step<=84&&(port::recording(w.lesson)||inputOn)){
+        CHECK(w.now-w.lessonSince<5600);
+        return;
+    }
     CHECK(w.hw.touch && w.hw.codec && w.hw.store);
     static const auto cycle=phaseNumber();
     if(!step && cycle>=5)step=100;
@@ -214,24 +221,35 @@ void observe(port::World &w){
             CHECK(w.now-at<22000);return;
         }
         CHECK(!w.hw.talking()&&w.hw.speech<0&&ampOn);
+        CHECK(w.radio.onAir()&&!std::strcmp(w.radio.track.title,"Moonlit Postcards"));
+        CHECK(!std::strcmp(w.radio.track.artist,"North Ferry")&&!w.radio.feedExpiry);
+        printf("RIG ICY artist and title displayed during synthetic MP3 playback OK\n");
+        w.act(A::NowPlaying);CHECK(w.radio.view==port::Guide::Song);
         w.act(A::AirNap);CHECK(w.radio.nap==15);w.act(A::AirPlay);
+        CHECK(w.radio.view==port::Guide::Dial);
         go(380);break;
     case 91:
-        CHECK(!w.radio.wanted&&!inputOn);
+        CHECK(!w.radio.wanted&&!inputOn&&!w.radio.track.present());
         printf("RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK\n");
         // Leave a low and a high favorite, then stream on the highest ID.
         w.act(A::Star);w.act(A::PrevStation);w.act(A::Star);
         CHECK(w.radio.selected==port::stationCount-1&&w.radio.count()==2);
         w.act(A::AirPlay);CHECK(w.radio.wanted);last=audible;go(680);break;
     case 92:
-        if(w.radio.status!=port::Air::Playing||audible==last){CHECK(w.now-at<20000);return;}
+        if(!w.radio.onAir()||audible==last){CHECK(w.now-at<20000);return;}
+        CHECK(!std::strcmp(w.radio.track.title,"Tundra Lights")&&w.radio.feedExpiry>w.now);
+        CHECK(!std::strcmp(w.radio.track.artist,"North Ferry"));
+        printf("RIG artist and title from separate simulated station feed OK\n");
         CHECK(!inputOn&&!countIn);mirrored=0;last=audible;
         w.act(A::Listen);CHECK(w.page==P::Voice&&!w.voice&&w.radio.wanted);
         w.act(A::Enable);w.act(A::Back);commandSample=0;
+        w.act(A::NowPlaying);CHECK(w.radio.view==port::Guide::Song);
         go(450);break;
     case 93:
         CHECK(inputOn&&w.voice&&w.page==P::Radio&&!w.hw.talking());
         if(w.radio.wanted){CHECK(w.now-at<11500);return;}
+        CHECK(!w.radio.track.present()&&w.radio.view==port::Guide::Dial);
+        printf("RIG enlarged view closed on voice stop OK\n");
         CHECK(w.hw.mic!=port::Mic::Listening && countIn>115 && mirrored>1 && audible>last);
         w.act(A::Disable);commandSample=-1;go(520);break;
     case 94:

@@ -87,7 +87,10 @@ void World::change(P p){
     }
     if(p==P::Home && page!=P::Home)pal.rest(now);
     if(p!=P::Home)pawTransition.sampled=-1;
-    if(page!=p)radio.view=Guide::Dial;
+    if(page!=p){
+        radio.view=Guide::Dial;
+        if(radio.onAir())radio.trackSince=now;
+    }
     page=p;dirty=true;targets=0;bannerEnd=0;cancelTouch();
 }
 void World::message(const char *str){
@@ -210,6 +213,8 @@ void World::advance(int64_t ms){
     }
     if(showingReply!=hw.talking()){showingReply=hw.talking();dirty=true;nextPaint=ms;}
     if(radio.wanted){
+        if(radio.view==Guide::Song&&!radio.onAir()){radio.view=Guide::Dial;dirty=true;}
+        if(radio.feedExpiry&&now>=radio.feedExpiry){radio.forgetTrack();dirty=true;}
         if(radio.sleepAt && now>=radio.sleepAt){radio.stop();dirty=true;}
         else if(!hw.online){radio.stop();message("Radio lost Wi-Fi");}
     }
@@ -235,8 +240,10 @@ void World::advance(int64_t ms){
     if(now>=nextPaint){
         const bool mascot=page==P::PlayGame && (game.stage==Stage::End || game.stage==Stage::Pause);
         const bool moving=page==P::Home && (pal.holding()||pal.scene!=Story::Rest||hw.playing||hw.mic==Mic::Listening);
-        const int period=animating?48:showingReply?45:page==P::Radio?
-                         (now-radio.tunedAt<200||now-radio.starAt<220?42:radio.view==Guide::Dial?92:400):page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
+        const bool scrolling=radio.onAir()&&(page==P::Home||(page==P::Radio&&radio.player()))&&
+            (std::strlen(radio.track.title)>16||std::strlen(radio.track.artist)>19);
+        const int period=animating?48:showingReply?45:scrolling?55:page==P::Radio?
+                         (now-radio.tunedAt<200||now-radio.starAt<220?42:radio.player()?92:400):page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
                          page==P::Finished||mascot?78:page==P::Games?125:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500;
         dirty=true;nextPaint=now+period;
     }
@@ -330,7 +337,7 @@ void World::command(Command c){
     case C::StopRadio:act(A::AirStop);break;
     case C::NextStation:case C::PrevStation:
         if(radio.wanted){
-            if(page==P::Radio&&radio.view==Guide::Dial)cancelTouch();
+            if(page==P::Radio&&radio.player())cancelTouch();
             radio.step(c==C::NextStation?1:-1,now);
             dirty=true;nextPaint=now;
             if(page!=P::Radio)message(radio.station().name);
@@ -468,6 +475,7 @@ void World::act(Action a){
             if(radio.view==Guide::Dial)change(fromRadio);
             else{
                 radio.view=radio.view==Guide::Genres&&!radio.genresFromDial?Guide::All:Guide::Dial;
+                if(radio.onAir())radio.trackSince=now;
                 targets=0;cancelTouch();bannerEnd=0;
             }
             break;
@@ -528,6 +536,16 @@ void World::act(Action a){
     case A::Radio:
         if(page!=P::Radio)fromRadio=page==P::Settings||page==P::Games||page==P::Night?page:P::Home;
         change(P::Radio);break;
+    case A::NowPlaying:
+        if(page==P::Home&&radio.onAir()&&!active()){
+            fromRadio=P::Home;change(P::Radio);
+        }
+        if(page==P::Radio&&radio.player()&&radio.onAir()){
+            radio.view=radio.view==Guide::Song?Guide::Dial:Guide::Song;
+            radio.trackSince=now;
+            targets=0;cancelTouch();bannerEnd=0;nextPaint=now;
+        }
+        break;
     case A::AllStations:case A::Favorites:
         if(a==A::AllStations)radio.onlyFavorites=false;
         radio.browse(a==A::Favorites?Guide::Favorites:Guide::All);
@@ -539,7 +557,7 @@ void World::act(Action a){
     case A::Star:
         radio.star(radio.selected,now);nextPaint=now;break;
     case A::PrevStation:case A::NextStation:
-        if(page==P::Radio&&radio.view!=Guide::Dial){
+        if(page==P::Radio&&!radio.player()){
             radio.turn(a==A::NextStation?1:-1);targets=0;
         }else{
             radio.step(a==A::NextStation?1:-1,now);

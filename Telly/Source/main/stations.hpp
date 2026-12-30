@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "track.hpp"
 
 namespace port {
 // Stable IDs for the saved dial and stars. Keep the first three legacy IDs.
@@ -109,7 +110,7 @@ inline constexpr int genreCount=sizeof(genres)/sizeof(genres[0]);
 inline constexpr int perPage=4;
 static_assert(stationCount==genreCount*perPage && genreCount<=15);
 enum class Air { Silent, Dialing, Buffering, Playing, Retry, Failed };
-enum class Guide { Dial, All, Favorites, Genres };
+enum class Guide { Dial, All, Favorites, Genres, Song };
 
 // Packet and status words are shared with the receiver on the other core.
 // Leave the top 3 bits free so appending a status cannot truncate the session.
@@ -128,6 +129,24 @@ struct Tuner {
     int sheet=0,dir=1;
     int64_t tunedAt=-1000,starAt=-1000;
     int starred=-1;
+    Track track{};
+    int64_t trackSince=0,feedExpiry=0; // start of visible scroll cycle and independent web expiry
+    bool onAir()const{return wanted&&status==Air::Playing&&track.present();}
+    bool player()const{return view==Guide::Dial||view==Guide::Song;}
+    void forgetTrack(){track={};trackSince=feedExpiry=0;if(view==Guide::Song)view=Guide::Dial;}
+    bool updateTrack(unsigned source,const Track &incoming,int64_t now,bool feed=false){
+        if(!source||source!=tag())return false;
+        // A complete in-stream credit wins over a slow web response. Some
+        // streams send only a station ID, so allow the broadcaster's feed
+        // to improve an unpaired label without replacing it with a blank.
+        if(feed&&(status!=Air::Playing||(!feedExpiry&&track.present()&&
+                 (track.artist[0]||!incoming.artist[0]))))return false;
+        feedExpiry=feed&&incoming.present()?now+90000:0;
+        if(track==incoming)return false;
+        if(!incoming.present()){forgetTrack();return true;}
+        track=incoming;trackSince=now;
+        return true;
+    }
     const Station &station()const{return stations[selected];}
     static constexpr uint64_t bit(int id){return unsigned(id)<stationCount?uint64_t(1)<<id:0;}
     bool saved(int id)const{return (favorites&bit(id))!=0;}
@@ -162,13 +181,13 @@ struct Tuner {
         if(n>1){sheet=(sheet+n+step)%n;dir=step;}
     }
     void stop(Air state=Air::Silent){
-        wanted=false;status=state;level=0;sleepAt=0;nap=0;
+        forgetTrack();wanted=false;status=state;level=0;sleepAt=0;nap=0;
     }
     static constexpr unsigned maxSession=UINT32_MAX>>(3+stationBits);
     unsigned tag()const{return wanted?(session<<stationBits)|unsigned(selected):0;}
     void start(){
         if(++session>maxSession)session=1;
-        wanted=true;status=Air::Dialing;level=0;
+        forgetTrack();wanted=true;status=Air::Dialing;level=0;
     }
     void tune(int id,bool favoritesMode,int64_t now,int direction){
         if(!bit(id))return;

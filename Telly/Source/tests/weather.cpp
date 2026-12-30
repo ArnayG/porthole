@@ -7,7 +7,45 @@
 #include <cstdio>
 #include <cassert>
 using namespace sky;
+static void checkFeeds(){
+    constexpr int64_t epoch=1800000000;
+    char url[96];int count=0;
+    for(unsigned i=0;i<port::stationCount;++i){
+        const char *address=port::stations[i].url;
+        if(!songURL(i,url)){
+            assert(!std::strstr(address,"somafm.com")&&!std::strstr(address,"radioparadise.com"));
+            continue;
+        }
+        ++count;
+        if(i==16){assert(!std::strcmp(url,"https://api.radioparadise.com/api/now_playing?chan=0"));continue;}
+        std::string addr=address;
+        const auto start=addr.rfind('/')+1;
+        const auto slug=addr.substr(start,addr.find("-128-mp3")-start);
+        assert("https://somafm.com/songs/"+slug+".json"==url);
+    }
+    assert(count==24&&!songURL(port::stationCount,url)&&!songURL(UINT32_MAX,url));
+    const std::string soma=R"({"id":"groovesalad","songs":[{"date":"1799999900","title":"New &amp; Blue","artist":"North Ferry"},{"title":"Earlier"}]})";
+    const std::string paradise=R"({"title":"After Dark","artist":"The Pines","other":[]})";
+    port::Track t;
+    auto parse=[&](unsigned id,const std::string &data,int64_t now=1800000000){
+        return songInfo(id,data.data(),data.size(),now,t);
+    };
+    assert(parse(54,soma)&&!std::strcmp(t.title,"New & Blue")&&!std::strcmp(t.artist,"North Ferry"));
+    assert(!parse(59,soma)&&!parse(54,soma,epoch+5301)&&!parse(54,soma,epoch-161));
+    assert(parse(54,soma,epoch+5300)&&parse(54,soma,epoch-160));
+    assert(!parse(3,soma)&&!parse(54,paradise)&&!parse(16,soma));
+    for(size_t n=0;n<soma.size();++n)assert(!songInfo(54,soma.data(),n,epoch,t));
+    assert(!parse(16,std::string(responseLimit+1,' '))&&!parse(16,paradise+"x"));
+    assert(!parse(54,R"({"id":"groovesalad","songs":[]})"));
+    assert(!parse(54,R"({"id":"groovesalad","songs":[{"title":"X","date":"17999999Z0"}]})"));
+    assert(!parse(16,R"({"title":null,"artist":"A"})"));
+    assert(parse(16,paradise)&&!std::strcmp(t.title,"After Dark")&&!std::strcmp(t.artist,"The Pines"));
+    assert(parse(16,R"({"title":"Story Hour"})")&&!std::strcmp(t.title,"Story Hour")&&!t.artist[0]);
+    assert(parse(16,R"({"title":"","artist":"ignored"})")&&!t.present());
+    std::puts("PASS 24 station metadata feeds, correct ID, stale/future dates, truncation, show titles and clears.");
+}
 int main(int argc,char**argv){
+    checkFeeds();
     assert(stanfordOffset(1772963999)==-28800 && stanfordOffset(1772964000)==-25200);
     assert(stanfordOffset(1793523599)==-25200 && stanfordOffset(1793523600)==-28800);
     assert(stanfordOffset(1793523600-3600*24*13)==-25200);

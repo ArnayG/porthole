@@ -52,7 +52,7 @@ struct Client {
         config.event_handler=event;
         handle=esp_http_client_init(&config);
         if(!handle)return false;
-        if(esp_http_client_set_header(handle,"Icy-MetaData","0")!=ESP_OK||
+        if(esp_http_client_set_header(handle,"Icy-MetaData","1")!=ESP_OK||
            esp_http_client_set_header(handle,"Accept","audio/mpeg")!=ESP_OK||
            esp_http_client_open(handle,0)!=ESP_OK)return false;
         if(esp_http_client_fetch_headers(handle)<0||
@@ -75,7 +75,11 @@ bool listen(unsigned tag,Stream *decoder,bool alternate){
     unsigned sent=0;
     auto output=[&](const Packet &p){
         while(wanted==tag){
-            if(fifo->offer(p)){++sent;return true;}
+            if(fifo->offer(p)){
+                if(decoder->announce&&fifo->titles.post(tag,fifo->in.load(),decoder->current))
+                    decoder->announce=false;
+                ++sent;return true;
+            }
             vTaskDelay(pdMS_TO_TICKS(16));
         }
         return false;
@@ -135,6 +139,12 @@ void radioLoop(port::World &w){
     if(tag!=wanted.load()){
         wanted.store(tag);if(worker)xTaskNotifyGive(worker);
     }
+    auto *fifo=queue.load();
+    if(fifo){
+        port::Track change;
+        if(fifo->titles.read(tag,fifo->out.load(),change)&&r.updateTrack(tag,change,w.now))
+            w.dirty=true;
+    }
     if(!tag)return;
     unsigned state=report.load();
     if((state>>3)!=tag)return;
@@ -142,7 +152,8 @@ void radioLoop(port::World &w){
     if(next==Air::Failed){
         r.stop(Air::Failed);wanted=0;w.message("Station unavailable");return;
     }
-    if(playing.load()==tag)next=Air::Playing;
+    if(next==Air::Retry)r.forgetTrack();
+    else if(playing.load()==tag)next=Air::Playing;
     if(next!=r.status){r.status=next;w.dirty=true;}
     r.level=meter;
 }

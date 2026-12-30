@@ -104,6 +104,7 @@ input:focus-visible,summary:focus-visible{outline:3px solid #bd3b20;outline-offs
 <button data-id="6">Cabin</button>
 <button data-id="3">Games</button>
 <button data-id="7">Radio</button>
+<button data-id="9">Now playing</button>
 <button data-id="8">Stop by voice</button>
 <button data-id="4">Bedside rain</button>
 <button data-id="5">Stanford Wi-Fi</button>
@@ -116,7 +117,7 @@ input:focus-visible,summary:focus-visible{outline:3px solid #bd3b20;outline-offs
  </form>
  <output id="result" aria-live="polite">Try “seven minutes”, “breathe with me” or “Hey Telly, stop radio”. Your microphone stays off.</output>
 </details>
-<footer>Try Radio to browse 60 stations. Your stars survive Restart TV in this tab. Tap a cheek to hear Telly or flick a paw up to toss snow. Turn Sound on and choose Stop by voice to hear a sample command over a local bulletin. Live stations and Wi-Fi are simulated.</footer>
+<footer>Try Radio to browse 60 stations. Your stars survive Restart TV in this tab. Tap a cheek to hear Telly or flick a paw up to toss snow. Turn Sound on and choose Stop by voice to hear a sample command over a local bulletin. The preview uses fictional track names and a recorded weather bulletin. Stations and Wi-Fi are simulated.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -191,6 +192,7 @@ async function start(){
  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
    const id=Number(b.dataset.id);previous=-1;mouths.length=0;api.scene(id);api.seed(Date.now()>>>0);paint();
    if(id===0)$("#hint").textContent=api.voiceEnabled()?"Voice is back on in the demo. Your browser microphone stays off.":"Voice is off. Tap Voice off on the TV to enable it, then try Restart TV.";
+   if(id===9)$("#hint").textContent="Example track. Tap the title to enlarge it, or tap Back to see it on the clock.";
    if(id===8)$("#hint").textContent=playing?"Listen for “Hey Telly, stop radio” over the forecast. Your microphone stays off.":"Watch the station stop. For audio, turn Sound on and press Stop by voice again.";
    if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap a cheek to hear the report.";
  });
