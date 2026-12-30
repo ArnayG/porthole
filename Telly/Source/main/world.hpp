@@ -22,7 +22,7 @@ enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Cloc
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,FirstStation,SecondStation,ThirdStation,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,Digit=400,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,FirstStation,SecondStation,ThirdStation,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,AirStop,Digit=400,Cell=500,Key=1000 };
 enum class Session : uint8_t { Ordinary, Study, Tea };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
@@ -35,7 +35,15 @@ enum class Request { None, Record, Finish, Keep, Discard, Delete, Pack, Unpack, 
                       VoiceOnce,Join,CampusJoin,Place,Accept,Refresh,Forget };
 enum class Command : int { Invalid=0,Time=1,Forecast,Timer,Remaining,Pause,Resume,Cancel,Again,Finish,
   Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,Study,Tea,Breathe,Nook,
-  AskDuration,RetryDuration,TimerLimit,Stop,StopRain=220,StopBreathing,Missed,Duration=1000 };
+  AskDuration,RetryDuration,TimerLimit,Stop,StopRain=220,StopBreathing,Missed,StopRadio,PlayRadio,NextStation,PrevStation,RadioSleep,Duration=1000 };
+// Even after a wake word, the broadcast cannot start a timer, read a note
+// or change settings. Touch actions remain independent of this voice gate.
+constexpr bool duringRadio(Command c){
+    using C=Command;
+    return c==C::StopRadio||c==C::Stop||c==C::Silence||c==C::MuteMic||
+           c==C::NextStation||c==C::PrevStation||c==C::RadioSleep||
+           c==C::Louder||c==C::Quieter;
+}
 constexpr Command timerCommand(int value){
     using namespace willow::timer_words;
     return value==ask?Command::AskDuration:
@@ -81,7 +89,7 @@ struct World {
  Hardware hw;
  Arcade game;
  Tuner radio;
- Page fromRadio=Page::Settings;
+ Page fromRadio=Page::Settings,fromVoice=Page::Settings;
  Companion pal;
  motion::PawTransition pawTransition;
  Session session=Session::Ordinary;

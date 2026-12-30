@@ -2,7 +2,7 @@
 #include <cstdint>
 
 namespace port {
-// Preset metadata only. No audio or playback history is stored in flash.
+// Only the dial position is saved. No stream data or history is stored.
 struct Station { const char *name,*place,*url; };
 inline constexpr Station stations[]={
     {"KQED","San Francisco","https://streams.kqed.org/kqedradio.mp3"},
@@ -24,6 +24,12 @@ struct Tuner {
     void start(){
         if(++session>0x00fffffeu)session=1;
         wanted=true;status=Air::Dialing;level=0;
+    }
+    // Gain in Q8. Switching stations keeps the existing deadline.
+    int fade(int64_t now)const{
+        if(!sleepAt||sleepAt-now>=20000)return 256;
+        if(sleepAt<=now)return 0;
+        return int((sleepAt-now)*256/20000);
     }
     void sleep(int64_t now){
         nap=nap==0?15:nap==15?30:nap==30?60:0;

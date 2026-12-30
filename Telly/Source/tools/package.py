@@ -49,7 +49,7 @@ def checked(data):
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
     version=data[APP+48:APP+54]
-    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0",b"1.4.0\0")
+    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0",b"1.4.0\0",b"1.5.0\0")
     require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and (updated or version in (b"1.1.0\0",b"1.2.0\0"))
             and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
@@ -72,8 +72,13 @@ def checked(data):
         require(sha(data)=="e742163930ff20bc0e4a30b46b19ab274386f984765d1c703b2433f3502e2338","Unrecognized diagnostic build")
     elif version==b"1.3.9\0":
         require(sha(data)=="93e4ecf327483ea6f53bce59bc9d40659ef0b3f9818ae09a61fe9650df6b5a88","Unrecognized diagnostic build")
+    elif version==b"1.4.0\0":
+        require(sha(data)=="4339721a1f638f21d436a08c761b961d800f44770996d71f97faabb28ef34b4a","Unrecognized prior Telly image")
     else:
         contents=data[APP:APP+app]
+        for feature in (b"Radio echo ready=",b"STOP RADIO",b"Hey Telly, stop radio",
+                        b"PREVIOUS STATION",b"NEXT STATION",b"Synthetic radio echo:"):
+            require(feature in contents,"Missing Telly 1.5 feature")
         require(b"Synthetic timer bench" not in contents,"Diagnostic firmware cannot be released")
         for feature in (b"Ice fishing",b"Snow stack",b"Ice trail",b"Pine Radio",b"pine-receiver",b"STOP RAIN"):
             require(feature in contents,"Missing Telly 1.4 feature")
@@ -81,7 +86,7 @@ def checked(data):
             require(feature in contents,"Missing Telly interaction")
         for text in (b"Star flight",b"Snow pairs",b"Cabin lights",b"Join Stanford",b"time.stanford.edu"):
             require(text in contents,"Missing 1.1 features")
-        for asset in ("art.z","words.bin","test_input.bin"):
+        for asset in ("art.z","words.bin","test_input.bin","interrupt.ima"):
             require((ROOT/"main"/asset).read_bytes() in contents,"Missing or stale "+asset)
     model=data[MODEL:NOTES]
     require(struct.unpack_from("<I",model)[0]==3,"Missing speech model files")

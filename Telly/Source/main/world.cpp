@@ -68,7 +68,7 @@ void World::dismissPrompt(){
 void World::change(P p){
     dismissPrompt();
     timerEditor=false;typing=false;
-    if(p==P::Record||p==P::Review||p==P::Teach||p==P::Voice||p==P::Network||p==P::Gift||p==P::Unwrap)
+    if(p==P::Record||p==P::Review||p==P::Teach||p==P::Network||p==P::Gift||p==P::Unwrap)
         radio.stop();
     if(returnGame && p!=P::Finished)returnGame=false;
     if(bedside()&&p!=P::Night&&p!=P::Breathe)rainEnd=0;
@@ -305,6 +305,22 @@ void World::command(Command c){
         else command(C::AskDuration);
         break;
     case C::Night:change(P::Night);phrase.add(words::dream);break;
+    case C::PlayRadio:
+        if(!radio.wanted){act(A::Radio);act(A::AirPlay);}
+        break;
+    case C::StopRadio:act(A::AirStop);break;
+    case C::NextStation:case C::PrevStation:
+        if(radio.wanted){
+            int i=(radio.selected+(c==C::NextStation?1:stationCount-1))%stationCount;
+            act(A(int(A::FirstStation)+i));
+            if(page!=P::Radio)message(radio.station().name);
+        }
+        break;
+    case C::RadioSleep:
+        if(radio.wanted){
+            radio.nap=0;radio.sleep(now);message("Radio off in 15 min");
+        }
+        break;
     case C::Rain:radio.stop();change(P::Night);rainEnd=now+15*60000;break;
     case C::Missed:
         if(voice)message(page==P::Timer?"Try a number and a unit":"Missed that. Try again?");
@@ -315,18 +331,24 @@ void World::command(Command c){
         if(page==P::Breathe)change(fromBreath);
         message("Breathing stopped");break;
     case C::Stop:
+        if(radio.wanted){act(A::AirStop);break;}
         if(page==P::Finished){doRequest(R::Stop);act(A::Done);break;}
         if(page==P::Breathe){command(C::StopBreathing);break;}
         if(rainEnd){command(C::StopRain);break;}
-        if(radio.wanted){radio.stop();break;}
         if(page==P::PlayGame&&game.stage==Stage::Play){game.pause();dirty=true;break;}
         if(active()){command(C::Cancel);break;}
         if(page==P::Timer)change(P::Home);
         doRequest(R::Stop);message("Stopped");break;
     case C::Silence:radio.stop();rainEnd=0;doRequest(R::Stop);break;
     case C::Message:change(P::Gift);if(hw.hasNote)doRequest(R::Play);else phrase.add(words::noNote);break;
-    case C::Louder:act(A::SoundUp);phrase.add(words::louder);break;
-    case C::Quieter:act(A::SoundDown);phrase.add(words::softer);break;
+    case C::Louder:case C::Quieter:
+        act(c==C::Louder?A::SoundUp:A::SoundDown);
+        if(!radio.wanted)phrase.add(c==C::Louder?words::louder:words::softer);
+        else if(page!=P::Radio){
+            char display[20];std::snprintf(display,sizeof display,"Volume %d",volume);
+            message(display);
+        }
+        break;
     case C::MuteMic:voice=false;phrase.add(words::muted);message("Microphone off");break;
     case C::Dim:act(A::Dim);break;
     case C::Bright:act(A::Bright);break;
@@ -402,6 +424,7 @@ void World::act(Action a){
     case A::Back:
         if(timerEditor){change(P::Timer);break;}
         if(page==P::Radio){change(fromRadio);break;}
+        if(page==P::Voice){change(fromVoice);break;}
         if(page==P::Breathe){change(fromBreath);break;}
         if(page==P::PlayGame){change(P::Games);break;}
         if(page==P::Teach){
@@ -418,11 +441,11 @@ void World::act(Action a){
         if(page==P::Network)std::memset(password,0,sizeof(password));
         change(page==P::Erase?P::Gift:page==P::Help?P::Voice:page==P::Campus?P::Network:
                page==P::CityChoice||page==P::ConfirmNetwork||page==P::Forget?P::Network:
-               page==P::Network||page==P::Voice||page==P::SetTime?P::Settings:P::Home);
+               page==P::Network||page==P::SetTime?P::Settings:P::Home);
         break;
     case A::Willow:
         if(hw.playing)doRequest(R::Stop);
-        else if(voice&&!radio.wanted)doRequest(R::VoiceOnce);
+        else if(voice)doRequest(R::VoiceOnce);
         else if(minutes()>=0){sayTime();if(weatherFresh())sayWeather();}
         else phrase.add(words::ready);
         break;
@@ -465,6 +488,9 @@ void World::act(Action a){
         }
         break;
     }
+    case A::AirStop:
+        if(radio.wanted){radio.stop();message("Radio off");}
+        break;
     case A::AirPlay:
         if(radio.wanted){radio.stop();break;}
         if(!hw.codec){message("Speaker unavailable");break;}
@@ -475,7 +501,9 @@ void World::act(Action a){
         if(radio.wanted)radio.sleep(now);else message("Start the radio first");
         break;
     case A::Night:change(P::Night);break;
-    case A::Voice:change(P::Voice);break;
+    case A::Voice:
+        fromVoice=page==P::Radio||page==P::Home?page:P::Settings;
+        change(P::Voice);break;
     case A::Sense:if(page==P::Voice)sensitivity=(sensitivity+1)%3;break;
     case A::Teach:
         if(page==P::Voice&&voice&&hw.codec)change(P::Teach);
@@ -511,7 +539,11 @@ void World::act(Action a){
         else message("Audio chip not found");
         break;
     case A::Disable:voice=false;message("Microphone off");break;
-    case A::Listen:radio.stop();promptAt=-1;if(voice)doRequest(R::VoiceOnce);else change(P::Voice);break;
+    case A::Listen:
+        // An explicit request to dictate a time leaves the radio-only
+        // vocabulary. Tapping the radio cub keeps the station running.
+        if(page==P::Timer)radio.stop();
+        promptAt=-1;if(voice)doRequest(R::VoiceOnce);else act(A::Voice);break;
     case A::VoiceTest:phrase.add(words::ready);break;
     case A::Play:
         if(page==P::Unwrap){wrapped=false;doRequest(R::Unpack);change(P::Gift);}

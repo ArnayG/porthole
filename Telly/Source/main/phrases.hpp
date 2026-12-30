@@ -6,6 +6,10 @@ namespace port::phrases {
 using C=Command;
 struct Entry {C id;const char *phrase;};
 inline constexpr Entry fixed[]={
+ {C::StopRadio,"STOP RADIO"},{C::StopRadio,"STOP THE RADIO"},
+ {C::StopRadio,"TURN OFF THE RADIO"},{C::StopRadio,"RADIO OFF"},
+ {C::PlayRadio,"PLAY RADIO"},{C::NextStation,"NEXT STATION"},
+ {C::PrevStation,"PREVIOUS STATION"},{C::RadioSleep,"RADIO SLEEP TIMER"},
  {C::Nook,"OPEN THE CABIN"},{C::Nook,"GO TO THE CABIN"},
  {C::Study,"STUDY WITH ME"},{C::Study,"START A FOCUS TIMER"},
  {C::Tea,"TAKE A BREAK"},{C::Tea,"START A SHORT BREAK"},
@@ -42,6 +46,8 @@ inline constexpr Entry fixed[]={
 // Used by the offline demo. Single words with longer forms ("stop rain",
 // "stop timer") deliberately stay outside the eager recognition graph.
 inline C typed(std::string_view line){
+    if(line.substr(0,10)=="hey telly ")line.remove_prefix(10);
+    if(line.substr(0,9)=="hi telly ")line.remove_prefix(9);
     if(line=="stop"||line=="cancel")return C::Stop;
     for(auto &entry:fixed){
         size_t i=0;const char* key=entry.phrase;

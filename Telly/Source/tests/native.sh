@@ -19,6 +19,9 @@ checks/cub
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/wake.cpp -o checks/wake
 checks/wake
 
+"$compiler" -std=c++17 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/duplex.cpp -o checks/duplex
+checks/duplex
+
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/timer_words.cpp -o checks/timer_words
 checks/timer_words
 

@@ -6,6 +6,11 @@
 #include "storage.hpp"
 #include "voice.hpp"
 #include "wake_pattern.hpp"
+#include "radio_ear.hpp"
+#include "test_input.hpp"
+#include "esp_timer.h"
+#include "freertos/idf_additions.h"
+#include "esp_log.h"
 #include "nvs.h"
 #include <new>
 #include "driver/i2s_std.h"
@@ -46,8 +51,30 @@ std::atomic<bool> live{false},speaker{false},rain{false},rxOn{false},once{false}
 std::atomic<Note> note{Note::Idle};
 std::atomic<bool> stopRecord{false},listening{false},audioBusy{false};
 std::atomic<unsigned> session{1};
-std::atomic<Command> incoming{Command::Invalid};
-struct Input { unsigned generation; int16_t samples[frames]; };
+// Publish the generation and action in the same word. A queued result
+// can never escape across mute, station changes or a touch stop.
+constexpr unsigned cmdBits=17,cmdMask=(1u<<cmdBits)-1;
+static_assert(unsigned(port::timerCommand(86400))<=cmdMask);
+std::atomic<unsigned> incoming{0},route{0};
+std::atomic<int> airGain{256};
+struct Input {unsigned generation; bool radio; int16_t samples[frames],reference[frames];};
+using Ear=telly::air::Ear;
+static_assert(frames==Ear::block);
+Ear *ear=nullptr;
+int16_t played[frames]{};
+portMUX_TYPE outputLock=portMUX_INITIALIZER_UNLOCKED;
+std::atomic<bool> mirror{false};
+// A TX completion gives the exact speaker signal before DMA auto-clear.
+// Capturing it here avoids assuming a fixed delay through the six buffers.
+bool IRAM_ATTR sentBlock(i2s_chan_handle_t,i2s_event_data_t* event,void*){
+    if(!mirror.load(std::memory_order_relaxed) || !event->dma_buf ||
+       event->size!=frames*2*sizeof(int16_t))return false;
+    const auto *samples=static_cast<const int16_t*>(event->dma_buf);
+    portENTER_CRITICAL_ISR(&outputLock);
+    for(int i=0;i<frames;i++)played[i]=samples[2*i];
+    portEXIT_CRITICAL_ISR(&outputLock);
+    return false;
+}
 struct Job {Request request;port::Phrase sentence;};
 QueueHandle_t jobs=nullptr,spoken=nullptr;
 bool hasArchive=false;
@@ -95,6 +122,9 @@ esp_err_t setupI2S(){
     fmt.gpio_cfg.dout=out;fmt.gpio_cfg.din=micData;
     ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx,&fmt),tag,"speaker init");
     ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(rx,&fmt),tag,"input init");
+    i2s_event_callbacks_t events{};
+    events.on_sent=sentBlock;
+    ESP_RETURN_ON_ERROR(i2s_channel_register_event_callback(tx,&events,nullptr),tag,"TX mirror");
     return i2s_channel_enable(tx);
 }
 void disableInput(){
@@ -118,37 +148,70 @@ bool enableInput(){
 // Recognition can occasionally take longer than one slice. Its input
 // queue is bounded, never goes to disk, and is tagged across mute cycles.
 void invalidateVoice(){
-    ++session;listening=false;incoming=Command::Invalid;
+    ++session;listening=false;incoming=0;
 }
 #include "wake_service.inc"
+// A stop keyword requires an open command window. The separate
+// single-breath matcher checks the wake phrase and action together.
+int elapsed=0;
+Command heard(Input &block,bool tap){
+    using telly::air::Word;
+    const bool on=block.radio;
+    const bool awake=awaitingCommand();
+    bool bypass=tap;
+    if(on){
+        // Practice and enrolment only use the existing wake-profile path.
+        const auto word=wake&&!wake->running()?Word::None:
+            ear->classify(block.samples,wake?wake->strength.load():1);
+        if(word==Word::Complete || (awake && elapsed>=20 && word==Word::Stop)){
+            clearRecognition();return Command::StopRadio;
+        }
+        if(!awake && word==Word::Name)bypass=true;
+    }
+    auto c=wake?wake->process(block,bypass):recognize(block.samples,frames,bypass);
+    if(!on)return c;
+    if(!awake||bypass)elapsed=0;
+    if(awaitingCommand() && ++elapsed>=440)clearRecognition();
+    // Leave unrelated actions to the normal command path with radio off.
+    return port::duringRadio(c)?c:Command::Invalid;
+}
 void recognizeTask(void*){
-    Input block{};unsigned previous=0;
+    Input block{};unsigned previous=0;bool wasRadio=false;
     for(;;){
         if(wake)wake->sync();
         if(xQueueReceive(spoken,&block,pdMS_TO_TICKS(45))!=pdTRUE){
             if(previous && (!live||previous!=session)){
                 clearRecognition();previous=0;
                 if(wake)wake->clearStream();
+                if(wasRadio && ear)ear->reset();
+                wasRadio=false;
             }
             continue;
         }
         const auto id=block.generation;
-        if(live && id==session && voiceReady()){
+        if(live && id==session && voiceReady() && (!block.radio||ear)){
             if(wake)wake->sync();
-            if(id!=previous){
+            if(id!=previous||wasRadio!=block.radio){
                 clearRecognition();previous=id;
                 if(wake)wake->clearStream();
+                if(ear && (wasRadio||block.radio))ear->reset();
+                wasRadio=block.radio;elapsed=0;
             }
-            const bool tap=once.exchange(false);
-            auto c=wake?wake->process(block,tap):recognize(block.samples,frames,tap);
-            if(live && id==session && (!wake||wake->running())){
-                listening=awaitingCommand();
-                if(c!=Command::Invalid)incoming=c;
+            if(block.radio)ear->write(block.samples,block.reference);
+            while(live && id==session && (!block.radio||ear->pop(block.samples))){
+                auto c=heard(block,once.exchange(false));
+                if(live && id==session && (!wake||wake->running())){
+                    listening=awaitingCommand();
+                    if(c!=Command::Invalid)incoming=(id<<cmdBits)|unsigned(c);
+                }
+                if(!block.radio)break;
             }
         }
         std::memset(&block,0,sizeof block);
     }
 }
+extern const uint8_t referenceClip[] asm("_binary_test_input_bin_start");
+#include "radio_probe.inc"
 void handleJob(const Job &j,Mixer &mix){
     switch(j.request){
     case Request::Play:case Request::Unpack:
@@ -230,6 +293,14 @@ void runSound(void*){
                 note=Note::Error;length=0;
             }
         }
+        const bool duplex=mode==CommandMic&&live&&route.load()!=0;
+        if(mirror.load()!=duplex){
+            portENTER_CRITICAL(&outputLock);
+            std::memset(played,0,sizeof played);
+            portEXIT_CRITICAL(&outputLock);
+            mirror=duplex;
+        }
+        const auto captureId=session.load();
         if(mode!=Quiet){
             size_t received=0;
             // TX DMA drives the shared clock. RX is read only while explicitly
@@ -247,16 +318,22 @@ void runSound(void*){
                         length=n+frames;peak=port::max(peak*9/10,maxSignal);
                         note=Note::Recording;
                     }
-                }else if(live){
-                    input.generation=session.load();
+                }else if(live && captureId==session && duplex==(route.load()!=0)){
+                    input.generation=captureId;
+                    input.radio=duplex;
+                    if(duplex){
+                        portENTER_CRITICAL(&outputLock);
+                        std::memcpy(input.reference,played,sizeof played);
+                        portEXIT_CRITICAL(&outputLock);
+                    }
                     if(xQueueSend(spoken,&input,0)!=pdTRUE)invalidateVoice();
                 }
             }
         }
         const bool rainy=rain&&!record;
         int16_t radio[frames];
-        const bool stream=radioSlice(radio)&&mode==Quiet&&!record&&!rainy;
-        mix.mix(outBuf,volume,rainy,stream?radio:nullptr,listening);
+        const bool stream=radioSlice(radio)&&!record&&!rainy;
+        mix.mix(outBuf,volume,rainy,stream?radio:nullptr,listening,airGain);
         jaw=mix.mouth();
         const bool audible=(!record && volume>0 && (tail>0||mix.raining()||stream));
         gpio_set_level(amp,audible?0:1);
@@ -276,6 +353,17 @@ bool loadArchive(){
     return true;
 }
 }
+// Called once before voiceReady() publishes the model pointers.
+void initRadioVoice(){
+    auto *memory=heap_caps_aligned_alloc(16,sizeof(Ear),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(memory){
+        auto *unit=new(memory)Ear{};
+        if(unit->open())ear=unit;
+        else{unit->~Ear();heap_caps_free(memory);}
+    }
+    if(ear)probeRadio(*ear);
+    ESP_LOGI(tag,"Radio echo ready=%d frame=%d",int(ear!=nullptr),ear?ear->size:0);
+}
 void muteAmp(){
     gpio_set_level(amp,1);gpio_set_direction(amp,GPIO_MODE_OUTPUT);
 }
@@ -290,7 +378,7 @@ bool initSound(port::World &w){
     if(w.wrapped&&w.hw.hasNote)w.change(Page::Unwrap);
     else w.wrapped=false;
     volume=w.volume;
-    jobs=xQueueCreate(6,sizeof(Job));spoken=xQueueCreate(36,sizeof(Input));
+    jobs=xQueueCreate(6,sizeof(Job));spoken=xQueueCreateWithCaps(36,sizeof(Input),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     if(!jobs||!spoken)return false;
     if(xTaskCreatePinnedToCore(runSound,"willow-audio",8192,nullptr,9,nullptr,0)!=pdPASS)return false;
     if(xTaskCreatePinnedToCore(recognizeTask,"willow-words",16384,nullptr,5,nullptr,1)!=pdPASS){
@@ -324,16 +412,25 @@ void soundLoop(port::World &w){
         w.dropAnswer=false;requestOnce=false;once=false;
         invalidateVoice();
     }
-    const auto command=incoming.exchange(Command::Invalid);
-    if(command!=Command::Invalid && r==Request::None && w.voice && live && !w.radio.wanted && !w.timerEditor && !w.blocked() && w.page!=Page::Teach){
+    const auto answer=incoming.exchange(0);
+    const auto command=Command(answer&cmdMask);
+    const auto desiredRoute=w.radio.wanted?w.radio.session:0;
+    if(command!=Command::Invalid && (answer&~cmdMask)==(session.load()<<cmdBits) &&
+       route==desiredRoute && (!desiredRoute||port::duringRadio(command)) &&
+       r==Request::None && w.voice && live && !w.timerEditor && !w.blocked() && w.page!=Page::Teach){
         w.command(command);
         r=w.request;w.request=Request::None;
     }
+    const auto nextRoute=w.radio.wanted?w.radio.session:0;
+    if(nextRoute!=route.load()){
+        live=false;once=false;requestOnce=false;invalidateVoice();route=nextRoute;
+    }
+    airGain=w.radio.fade(w.now);
     if(r==Request::VoiceOnce && w.voice){
         requestOnce=true;onceUntil=w.now+12000;
         r=Request::Stop;
     }
-    if(w.now>=onceUntil||w.timerEditor||w.radio.wanted)requestOnce=false;
+    if(w.now>=onceUntil||w.timerEditor)requestOnce=false;
     if(r==Request::Pack || r==Request::Unpack){
         const bool wrap=r==Request::Pack;
         if(!setWrapped(wrap)){
@@ -380,12 +477,13 @@ void soundLoop(port::World &w){
     // No command recognition on setup, typed text, confirmation screens,
     // or during private note review, playback or storage.
     const bool captureHere=w.page!=Page::Teach || (wake && port::recording(w.lesson) && w.now-w.lessonSince>=64);
-    const bool listen=captureHere && !w.radio.wanted && !w.timerEditor && w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
+    const bool radioReady=!w.radio.wanted||(voiceReady()&&ear);
+    const bool listen=captureHere && radioReady && !w.timerEditor && w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
              w.page!=Page::Network && w.page!=Page::CityChoice && !speaker;
     if(live && !listen){live=false;invalidateVoice();}
     if(listen&&!live)live=true;
     if(listen&&requestOnce){once=true;requestOnce=false;}
-    auto mic=fault||voiceFailed()?M::Failed:(!w.voice||w.radio.wanted)?M::Off:!voiceReady()?M::Starting:
+    auto mic=fault||voiceFailed()?M::Failed:!w.voice?M::Off:!voiceReady()?M::Starting:!radioReady?M::Failed:
              listening?M::Listening:M::Waiting;
     if(mic!=h.mic){h.mic=mic;w.dirty=true;}
 }

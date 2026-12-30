@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), fs=require('node:fs');
 const read=p=>fs.readFileSync(p), html=read('Preview.html').toString();
 const memoryBlobs=[...html.matchAll(/decode\("([A-Za-z0-9+/=]+)"\)/g)].map(m=>Buffer.from(m[1],'base64'));
-assert.equal(memoryBlobs.length,3);
+assert.equal(memoryBlobs.length,4);
 assert(!/getUserMedia|navigator\.usb|fetch\(|WebSocket\(/.test(html));
 assert(html.includes("default-src 'none'"));
 const a=new WebAssembly.Instance(new WebAssembly.Module(memoryBlobs[0])).exports;
@@ -13,6 +13,9 @@ for(const [i,name,pointer] of [[1,"art",a.artwork()],[2,"words",a.voices()]]){
   assert.deepEqual(memoryBlobs[i],read("main/"+name+".bin"));
   new Uint8Array(a.memory.buffer).set(memoryBlobs[i],pointer);
 }
+assert.equal(memoryBlobs[3].length,a.exampleSize());
+assert.deepEqual(memoryBlobs[3],read("main/interrupt.ima"));
+new Uint8Array(a.memory.buffer).set(memoryBlobs[3],a.exampleData());
 let t=0,ptr=0;
 function draw(dt=0){ptr=a.tick(t+=dt,0)||ptr;return Buffer.from(new Uint8Array(a.memory.buffer,ptr,307200))}
 function tap(x,y){a.touch(1,x,y);draw(20);a.touch(0,x,y);return draw(55)}
@@ -83,14 +86,33 @@ for(let y of [96,184,271]){
     tap(42,27);page(19);
 }
 tap(424,30);page(25);tap(384,275);page(13);
-a.scene(7);draw();page(25);tap(385,279);assert.equal(a.playingRadio(),1);
+a.scene(0);draw();tap(235,275);page(25);assert.equal(a.simOnline(),0);
+a.scene(7);draw();page(25);assert.equal(a.simOnline(),1);tap(385,279);assert.equal(a.playingRadio(),1);
 assert.equal(phrase("play rain"),-7);assert.equal(a.playingRadio(),1);
 tap(245,205);assert.equal(a.playingRadio(),2);
 tap(375,205);assert.equal(a.playingRadio(),3);
 tap(222,282);draw(901000);assert.equal(a.playingRadio(),0);
-tap(385,278);tap(32,28);page(0);tap(331,181);page(25);tap(385,278);
+tap(385,278);tap(32,28);page(0);tap(240,280);page(25);
+assert.equal(phrase("hey telly next station"),-6);assert.equal(a.playingRadio(),1);
+assert.equal(phrase("hi telly previous station"),-6);assert.equal(a.playingRadio(),3);
+assert.equal(phrase("hey telly stop radio"),-6);assert.equal(a.playingRadio(),0);
+tap(385,278);tap(32,28);page(0);tap(331,181);page(0);
 assert.equal(a.playingRadio(),0);
 console.log("PASS six games, offline station controls, simulated network, radio return and automatic sleep.");
+a.scene(8);draw();page(0);
+let wake=-1,stop=-1,energy=0,tail=0;
+assert.equal(a.playingRadio(),1);
+for(let i=0;i<48;i++){
+    const raw=new Int16Array(a.memory.buffer,a.samples(),3200);
+    if(i<14)energy+=raw.reduce((q,v)=>q+Math.abs(v),0);
+    if(i>39)tail+=raw.reduce((q,v)=>q+Math.abs(v),0);
+    draw(100);
+    if(a.exampleState()===1&&wake<0)wake=i;
+    if(a.exampleState()===2&&stop<0)stop=i;
+}
+assert(energy>50000&&wake>15&&stop>wake&&stop<38&&tail===0);
+assert.equal(a.playingRadio(),0);page(0);
+console.log("PASS local bulletin, offline two-keyword detection, wake then stop, quiet tail.",wake,stop);
 a.scene(0);draw();assert.equal(phrase("set a timer"),-1);page(1);
 for(let i=0;i<22;i++){a.samples();draw(100)}
 assert.equal(phrase("one hour and fifteen minutes"),4500);assert.equal(a.timeLeft(),4500);

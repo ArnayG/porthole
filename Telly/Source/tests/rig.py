@@ -45,7 +45,9 @@ def prepare():
     voice.write_text(voice.read_text().replace("    softwareProbe();",'    (void)&softwareProbe; ESP_LOGI(tag,"RIG inference skipped");'))
     # The emulated CPU cannot execute the optimized WakeNet / MultiNet kernels.
     # The personal matcher runs with unmodified code and fixed synthetic input.
-    voice.write_text(voice.read_text().replace('return voiceReady()?step(data,n,overrideWake):C::Invalid;', 'return C::Invalid;').replace('return voiceReady()?step(data,n,bypass):C::Invalid;', 'return C::Invalid;'))
+    voice.write_text(voice.read_text().replace('return voiceReady()?step(data,n,overrideWake):C::Invalid;', 'return C::Invalid;').replace('return voiceReady()?step(data,n,bypass):C::Invalid;', 'if(bypass){reset(true);} return C::Invalid;'))
+    audio=main/"audio.cpp"
+    audio.write_text(audio.read_text().replace("if(ear)probeRadio(*ear);","(void)&probeRadio;"))
     for name in ("rig.cpp","s3_io.hpp"):
         copyfile(root/"tests"/name,main/name)
     funcs=sorted(set(re.findall(r"\b__wrap_(\w+)\(",(main/"s3_io.hpp").read_text())))

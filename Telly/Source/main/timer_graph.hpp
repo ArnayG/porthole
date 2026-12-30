@@ -16,7 +16,7 @@ constexpr int graphSeconds(int id){
     if(id>=extraBase&&id<extraBase+int(sizeof(extra)/sizeof(extra[0])))return extra[id-extraBase];
     return 0;
 }
-constexpr int timerPhrases=36+60+60+24+21+12+16;
+constexpr int timerPhrases=28+60+60+24+21+12+16;
 template<class Register,class Yield>
 int addTimerCommands(Register add,Yield yield){
     int count=0;
@@ -27,7 +27,7 @@ int addTimerCommands(Register add,Yield yield){
     for(int i=1;i<=60;i++){
         spell(i,n,true);spell(i,ph);
         const char *s=i==1?"":"s",*z=i==1?"":"Z",*ss=i==1?"":"S";
-        if(i<=30||i%5==0){
+        if(i<=20||i%5==0){
             std::snprintf(phrase,sizeof phrase,"set a %s minute timer",n);
             std::snprintf(phones,sizeof phones,"SfT c %s MgNcT TiMk",ph);
             reg(minutesBase+i,phrase,phones);

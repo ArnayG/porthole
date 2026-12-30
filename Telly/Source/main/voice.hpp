@@ -1,6 +1,7 @@
 #pragma once
 #include "world.hpp"
 namespace board {
+void initRadioVoice();
 void startVoice();
 bool voiceReady();
 bool voiceFailed();

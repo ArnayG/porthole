@@ -34,7 +34,7 @@ int main(){
         boot.pal.seed(42);boot.advance(765);
         Pages start;
         assert(start.render(boot,art.data(),front,back)&&!start.active());
-        auto *image=std::fopen("checks/first14.rgb","wb");
+        auto *image=std::fopen("checks/first15.rgb","wb");
         assert(image && std::fwrite(front,sizeof(Color),framePixels,image)==framePixels);
         std::fclose(image);
     }

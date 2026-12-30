@@ -9,7 +9,7 @@ flags=["c++","-target","wasm32-wasi","-std=c++17","-O3","-fno-rtti","-fno-except
        "main/world.cpp","main/pose.cpp","main/paint.cpp","-o","checks/willow.wasm"]
 subprocess.run([sys.executable,"-m","ziglang",*flags],cwd=root,check=True)
 html=(root/"web/preview.html").read_text()
-for key,file in {"TYPE":"art/bold.woff2","WASM":"checks/willow.wasm","ART":"main/art.bin","WORDS":"main/words.bin"}.items():
+for key,file in {"TYPE":"art/bold.woff2","WASM":"checks/willow.wasm","ART":"main/art.bin","WORDS":"main/words.bin","EXAMPLE":"main/interrupt.ima"}.items():
     assert html.count("__"+key+"__")==1
     html=html.replace("__"+key+"__",base64.b64encode((root/file).read_bytes()).decode())
 (root/"Preview.html").write_text(html)

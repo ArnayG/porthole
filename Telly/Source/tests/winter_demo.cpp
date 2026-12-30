@@ -1,6 +1,8 @@
 // A repeatable walkthrough of the release renderer, page animations and mixer.
-// No network or microphone. Commands are submitted directly to the state machine.
+// No network or microphone. The radio scene runs the offline keyword
+// detector on synthetic speech. Other actions exercise the state machine.
 #include "mixer.hpp"
+#include "../web/air_demo.hpp"
 #include "atlas.hpp"
 #include "slide.hpp"
 #include <cassert>
@@ -22,7 +24,10 @@ int main(){
     willow::Mixer mixer(voice.data());
     World w;
     auto &h=w.hw;
-    h.touch=h.store=h.codec=h.online=h.practiceOnly=true;
+    w.volume=7;
+    demo::OnAir station(voice.data());
+    auto sample=load("main/interrupt.ima",11994);
+    h.touch=h.store=h.codec=h.online=true;
     h.weather.havePlace=h.weather.ready=true;
     h.weather.temp=-1;h.weather.code=73;h.weather.offsetSeconds=-28800;
     h.weather.sampled=h.epoch=1798217220;
@@ -44,25 +49,33 @@ int main(){
             if(w.request==Request::Stop)mixer.replace({});
             w.request=Request::None;
             if(w.phrase.used){mixer.replace({w.phrase,nullptr,0,w.phrase.rings()});w.phrase={};}
-            if(w.radio.wanted){w.radio.status=Air::Playing;w.radio.level=27+count*5%63;h.mic=Mic::Off;}
+            if(w.radio.wanted){w.radio.status=Air::Playing;w.radio.level=27+count*5%63;}
+            if(station.tick>=0)h.mic=station.listening()?Mic::Listening:Mic::Waiting;
             pages.render(w,art.data(),front,back);
             if(pages.active()){pages.slide.compose(display,back,front);++moving;}
             auto *source=pages.active()?display:front;
             assert(std::fwrite(source,2,framePixels,stdout)==framePixels);
             for(int j=0;j<2;++j){
-                mixer.mix(audio,7,false);
+                station.mix(w,mixer,audio,sample.data(),int(sample.size()));
                 for(int k=0;k<willow::frames;++k)assert(std::fwrite(&audio[k*2],2,1,wav)==1);
             }
         }
     };
     auto press=[&](A act,int delay){w.act(act);frames(delay);};
     auto cell=[&](int n){w.act(A(int(A::Cell)+n));};
-    frames(52);
+    // Open the middle home tab, tune in and return to the clock.
+    frames(50);press(A::Radio,56);
+    w.act(A::AirPlay);station.interrupt();frames(35);
+    press(A::Back,162);
+    assert(station.awake>0&&station.stopped>station.awake&&w.page==Page::Home&&!w.radio.wanted);
+    frames(87);station.reset();
+    const int intro=count;assert(intro==390);
+    frames(25);
     press(A::Timer,43);press(A::EditTimer,58);press(A::Back,32);
     w.command(C::AskDuration);frames(2);
-    while(h.mic!=Mic::Listening){assert(count<380);frames(1);}
+    while(h.mic!=Mic::Listening){assert(count<intro+380);frames(1);}
     frames(58);h.mic=Mic::Waiting;w.command(timerCommand(150));frames(1);
-    while(mixer.playing()){assert(count<640);frames(1);}
+    while(mixer.playing()){assert(count<intro+640);frames(1);}
     frames(45);assert(w.active()&&w.duration==150);
     press(A::Cancel,22);press(A::Back,43);
     w.command(C::Breathe);frames(105);w.command(C::StopBreathing);frames(47);
@@ -86,9 +99,7 @@ int main(){
         int direction=w.game.route();assert(direction>=0&&w.game.steps<4);
         cell(direction);frames(31);
     }
-    frames(27);press(A::Back,33);press(A::Radio,50);press(A::ThirdStation,32);
-    press(A::AirPlay,25);press(A::AirNap,50);press(A::AirPlay,18);
-    h.mic=Mic::Waiting;press(A::Back,29);press(A::Back,66);
+    frames(27);press(A::Back,33);press(A::Back,66);
     assert(w.page==Page::Home&&!w.active()&&!w.radio.wanted&&asked==1&&moving>120&&spoken>25);
     fclose(wav);
     std::fprintf(stderr,"PASS %d walkthrough frames, %d frames of motion, %d speaking.\n",count,moving,spoken);

@@ -12,6 +12,10 @@
 #include "board.hpp"
 #include "voice.hpp"
 #include "test_input.hpp"
+#include "mixer.hpp"
+#include "esp_aec.h"
+extern const uint8_t airFixture[] asm("_binary_interrupt_ima_start");
+extern const uint8_t airEnd[] asm("_binary_interrupt_ima_end");
 extern const uint8_t wakeFixture[] asm("_binary_test_input_bin_start");
 
 #include <atomic>
@@ -33,6 +37,9 @@ uint8_t es[256]{};
 bool heldLow=false,released=false,ampOff=false,ampOn=false,clocks=false;
 std::atomic<unsigned> contact{0}, samples{0}, audible{0}, fromUSB{0};
 bool bootPressed=false;
+std::atomic<int> commandSample{-1};
+std::atomic<unsigned> mirrored{0};
+i2s_isr_callback_t postDac=nullptr;
 unsigned snapshot=0;
 
 }
@@ -164,6 +171,24 @@ esp_err_t __wrap_i2c_master_transmit_receive(i2c_master_dev_handle_t dev,const u
 }
 
 
+// The QEMU CPU lacks ESP-SR's optimized DSP instructions. Use injected
+// clean speech here. Real echo processing has its own silent S3 boot test.
+aec_handle_t* __wrap_aec_create(int rate,int length,int channels,aec_mode_t mode){
+    CHECK(rate==16000 && length==4 && channels==1 && mode==AEC_MODE_SR_LOW_COST);
+    return reinterpret_cast<aec_handle_t*>(2);
+}
+int __wrap_aec_get_chunksize(const aec_handle_t*){return 512;}
+void __wrap_aec_destroy(aec_handle_t*){}
+void __wrap_aec_process(const aec_handle_t*,int16_t *input,int16_t *ref,int16_t *result){
+    CHECK(!(uintptr_t(input)%16)&&!(uintptr_t(ref)%16)&&!(uintptr_t(result)%16));
+    for(int j=0;j<512;j++)if(ref[j]!=0){++mirrored;break;}
+    std::memcpy(result,input,1024);
+}
+esp_err_t __wrap_i2s_channel_register_event_callback(i2s_chan_handle_t h,const i2s_event_callbacks_t *ev,void*){
+    CHECK(uintptr_t(h)==1&&ev->on_sent!=nullptr);
+    postDac=ev->on_sent;
+    return ESP_OK;
+}
 esp_err_t __wrap_i2s_new_channel(const i2s_chan_config_t *cfg,i2s_chan_handle_t *out,i2s_chan_handle_t *input){
     CHECK(cfg->role==I2S_ROLE_MASTER && input && cfg->dma_frame_num==160);
     *out=reinterpret_cast<i2s_chan_handle_t>(1);
@@ -193,7 +218,16 @@ esp_err_t __wrap_i2s_channel_read(i2s_chan_handle_t h,void *buf,size_t size,size
     CHECK(uintptr_t(h)==2 && inputOn && size==640);
     ++countIn;
     auto *p=static_cast<int16_t*>(buf);
-    if(demoWake>=0){
+    if(commandSample>=0){
+        const int offset=commandSample.fetch_add(160)-12000;
+        static willow::Ima fixture;
+        if(offset<0)fixture={};
+        for(int i=0;i<160;i++){
+            int at=offset+i;
+            p[i*2]=0;
+            p[i*2+1]=at<0||at>=int(airEnd-airFixture)*2?0:fixture.read(airFixture,at)/3;
+        }
+    }else if(demoWake>=0){
         const int offset=demoWake.fetch_add(160)-8400;
         for(int i=0;i<160;i++){
             const int u=offset+i;
@@ -210,6 +244,8 @@ esp_err_t __wrap_i2s_channel_write(i2s_chan_handle_t h,const void *buf,size_t si
     for(int i=0;i<160;i++){
         CHECK(p[i*2]==p[i*2+1]);music+=p[i*2]!=0;
     }
+    i2s_event_data_t e{};e.dma_buf=const_cast<void*>(buf);e.size=size;
+    CHECK(postDac && !postDac(h,&e,nullptr));
     audible+=music;samples+=160;
     *written=size;wait(10);return ESP_OK;
 }

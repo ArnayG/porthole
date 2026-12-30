@@ -1,3 +1,12 @@
+    void radioIcon(int x,int y,Color bg){
+        // Short aerial, brass dial, two grille slots, two rubber feet.
+        for(int i=0;i<=13;i++)box(x+3+i,y+7-i/2,3,2,gold,1);
+        box(x+16,y,3,3,gold,1);
+        box(x+2,y+7,27,19,gold,4);box(x+4,y+9,23,15,bg,2);
+        box(x+6,y+11,10,10,gold,5);box(x+8,y+13,6,6,bg,3);
+        box(x+18,y+12,7,2,gold,1);box(x+18,y+17,7,2,gold,1);
+        box(x+6,y+25,4,3,gold,1);box(x+21,y+25,4,3,gold,1);
+    }
     void home(){
         const int m=w.minutes();
         const bool evening=(m<0||m<390||m>=1020);
@@ -28,8 +37,10 @@
         hit(A::Settings,0,0,58,56);
         hit(A::Willow,58,0,192,240);
         hit(A::Willow,0,56,58,184);
-        if(!w.hw.epoch&&w.manualAt<0)text(360,38,"Hi, I'm Telly",Font::title,milk);
-        else date(360,34,milk);
+        if(w.hw.mic!=Mic::Listening && w.bannerEnd<=w.now){
+            if(!w.hw.epoch&&w.manualAt<0)text(360,38,"Hi, I'm Telly",Font::title,milk);
+            else date(360,34,milk);
+        }
         clock(360,104,milk,m);
         if(m>=0)hit(A::Clock,250,0,230,110);
         char label[42]{};
@@ -44,9 +55,12 @@
         const bool mic=w.voice && w.hw.mic!=Mic::Failed;
         box(264,174,132,37,navy,18);
         if(w.radio.wanted){
-            levels(274,192,w.radio.level,gold);
-            text(347,198,w.radio.station().name,Font::label,milk);
-            hit(A::Radio,262,165,140,54);
+            box(254,174,144,37,navy,18);
+            box(266,186,13,13,gold,3);
+            std::snprintf(label,sizeof label,"Stop %s",w.radio.station().name);
+            text(mic?327:334,198,label,Font::label,milk,true,mic?89:104);
+            if(mic)image(Image::mic,370,180);
+            hit(A::AirStop,252,165,149,54);
         }else{
             image(Image::mic,273,180);
             if(!mic)for(int n=0;n<20;n++)box(273+n,180+n,3,3,gold);
@@ -59,13 +73,20 @@
         layer(Image::halo,{434,182,0,warm,warm},157);
         box(407,199,62,21,rgb(0x26354b),8);
         text(438,215,"Cabin",Font::hint,gold);
-        static constexpr A nav[]={A::Weather,A::Timer,A::Games,A::Night};
-        static constexpr const char *names[]={"Weather","Timer","Games","Night"};
-        box(0,240,480,80,rgb(0x143849));
-        for(int i=0;i<4;i++){
-            if(i)box(i*120,255,1,49,rgb(0x376578));
-            image(Image(int(Image::weather)+i),i*120+45,250);
-            text(i*120+60,305,names[i],Font::body,milk);
-            hit(nav[i],120*i,240,120,80);
+        static constexpr A nav[]={A::Weather,A::Timer,A::Radio,A::Games,A::Night};
+        static constexpr const char *names[]={"Weather","Timer","Radio","Games","Night"};
+        const Color base=rgb(0x143849);
+        box(0,240,480,80,base);
+        for(int i=0;i<5;i++){
+            const int x=i*96,center=x+48;
+            if(i)box(x,255,1,49,rgb(0x376578));
+            const bool playing=i==2&&w.radio.wanted;
+            if(playing){
+                box(x+7,245,82,70,pine,16);
+                levels(center-14,265,w.radio.level,gold);
+            }else if(i==2)radioIcon(center-15,250,base);
+            else image(Image(int(Image::weather)+(i>2?i-1:i)),center-15,250);
+            text(center,305,names[i],Font::body,playing?gold:milk,true,89);
+            hit(nav[i],x,240,96,80);
         }
     }

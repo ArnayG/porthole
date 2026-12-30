@@ -16,6 +16,7 @@ static_assert(sizeof(Controls)==8);
 Controls stored{},last{};
 int64_t saveAt=0;
 int savedStrength=1,targetStrength=1;
+int savedPreset=0,targetPreset=0;
 Controls read(const port::World& w){
     return {1,uint8_t(w.volume),uint8_t(w.brightness),w.flip,w.celsius,w.autoZone,int16_t(w.zone)};
 }
@@ -37,6 +38,12 @@ bool initPreferences(port::World &w){
     uint8_t strength=1;
     if(nvs_get_u8(prefs,"wake_level",&strength)==ESP_OK && strength<3)w.sensitivity=strength;
     targetStrength=savedStrength=w.sensitivity;
+    // Only the selected dial position. Playback, mic and sleep never resume
+    // on power-up, and the saved volume is independent of ducking.
+    uint8_t preset=0;
+    if(nvs_get_u8(prefs,"preset",&preset)==ESP_OK && preset<port::stationCount)
+        w.radio.selected=preset;
+    targetPreset=savedPreset=w.radio.selected;
     uint8_t wrapped=0;
     w.wrapped=nvs_get_u8(prefs,"wrapped",&wrapped)==ESP_OK && wrapped==1;
     last=stored=read(w);
@@ -48,12 +55,18 @@ bool setWrapped(bool show){
 void updatePreferences(port::World &w){
     if(!prefs)return;
     if(targetStrength!=w.sensitivity){targetStrength=w.sensitivity;saveAt=w.now+1250;}
+    if(targetPreset!=w.radio.selected){targetPreset=w.radio.selected;saveAt=w.now+1250;}
     const auto settings=read(w);
     if(std::memcmp(&settings,&last,sizeof(last))!=0){
         last=settings;saveAt=w.now+1250;
     }
     if(!saveAt||w.now<saveAt||w.hw.note==port::Note::Recording)return;
     saveAt=0;
+    if(savedPreset!=targetPreset){
+        if(nvs_set_u8(prefs,"preset",uint8_t(targetPreset))==ESP_OK && nvs_commit(prefs)==ESP_OK)
+            savedPreset=targetPreset;
+        else w.message("Could not save preset");
+    }
     if(savedStrength!=targetStrength){
         if(nvs_set_u8(prefs,"wake_level",uint8_t(targetStrength))==ESP_OK && nvs_commit(prefs)==ESP_OK)savedStrength=targetStrength;
         else w.message("Could not save sensitivity");

@@ -5,6 +5,7 @@
 #include "phrases.hpp"
 #include "atlas.hpp"
 #include "mixer.hpp"
+#include "air_demo.hpp"
 #include <cstring>
 
 namespace {
@@ -20,6 +21,9 @@ Color *pixels=canvas,*prior=buffer;
 Pages pages;
 int16_t audio[willow::frames*2*10]{};
 willow::Mixer mixer(clips);
+demo::OnAir station(clips);
+uint8_t example[11994]{};
+bool radioListen=false;
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
@@ -47,7 +51,7 @@ void reset(){
     w=World{};w.now=time;w.pal.begin(Story::Hello,time);
     w.hw.touch=w.hw.codec=w.hw.store=true;
     sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
-    mixer=willow::Mixer(clips);
+    mixer=willow::Mixer(clips);station.reset();radioListen=false;
 }
 void hardware(){
     auto &h=w.hw;
@@ -60,7 +64,7 @@ void hardware(){
         w.radio.status=Air::Playing;
         w.radio.level=15+int(w.now/97*13%65);
     }
-    if(!w.voice||w.page==P::Teach||w.timerEditor||w.radio.wanted||w.dropAnswer)listenUntil=0;
+    if(!w.voice||w.page==P::Teach||w.timerEditor||w.dropAnswer||(radioListen&&!w.radio.wanted))listenUntil=0;
     w.dropAnswer=false;
     if(w.page==P::Teach&&w.lesson!=Lesson::None){
         int t=int(w.now-w.lessonSince);
@@ -69,7 +73,7 @@ void hardware(){
             (w.takes==2||h.learned?Answer::Personal:Answer::Default):Answer::Good);
     }
     if(listenUntil && w.now>=listenUntil){
-        listenUntil=0;if(w.page!=P::Timer)w.command(Command::Time);
+        listenUntil=0;if(!radioListen && !w.radio.wanted && w.page!=P::Timer)w.command(Command::Time);
     }
     if(recordAt>=0){
         int t=int(w.now-recordAt);
@@ -91,7 +95,10 @@ void hardware(){
         break;
     }
     case R::Forget:h.savedWifi=false;h.online=false;h.net=Link::Off;h.weather={};h.epoch=0;sample=false;break;
-    case R::VoiceOnce:if(w.voice)listenUntil=w.now+(w.page==P::Timer?7400:1700);break;
+    case R::VoiceOnce:
+        radioListen=w.radio.wanted;
+        if(w.voice)listenUntil=w.now+(radioListen?4400:w.page==P::Timer?7400:1700);
+        break;
     case R::Record:recordAt=w.now;h.note=Note::Recording;mixer.replace({});break;
     case R::Finish:recordAt=-1;h.note=Note::Review;break;
     case R::Keep:h.hasNote=true;h.note=Note::Idle;mixer.replace({});break;
@@ -108,7 +115,7 @@ void hardware(){
         w.phrase.used=0;
     }
     const bool speaking=mixer.playing()||h.speech>=0;
-    const auto mic=(!w.voice||w.radio.wanted)?Mic::Off:listenUntil?Mic::Listening:Mic::Waiting;
+    const auto mic=!w.voice?Mic::Off:(listenUntil||station.listening())?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
     w.advance(w.now);
 }
@@ -121,7 +128,7 @@ EXPORT(sayTimer) int sayTimer(){
     timerInput[sizeof timerInput-1]=0;
     const auto action=phrases::typed(timerInput);
     std::memset(timerInput,0,sizeof timerInput);
-    if(w.radio.wanted)return -7;
+    if(w.radio.wanted&&!duringRadio(action))return -7;
     if(w.blocked()||w.page==Page::Teach||w.timerEditor)return -5;
     if(action!=Command::Invalid&&action!=Command::AskDuration){
         listenUntil=0;w.voice=true;
@@ -135,6 +142,10 @@ EXPORT(sayTimer) int sayTimer(){
     hardware();
     return secs;
 }
+EXPORT(exampleData) uint8_t *exampleData(){return example;}
+EXPORT(exampleSize) int exampleSize(){return sizeof example;}
+EXPORT(exampleState) int exampleState(){return station.stopped>=0?2:station.listening()?1:0;}
+EXPORT(simOnline) int simOnline(){return w.hw.online;}
 EXPORT(playingRadio) int playingRadio(){return w.radio.wanted?1+w.radio.selected:0;}
 EXPORT(timeLeft) int timeLeft(){return int((w.remaining()+999)/1000);}
 EXPORT(story) int story(){return int(w.pal.scene);}
@@ -163,7 +174,7 @@ EXPORT(samples) int16_t *samples(){
     // Keep each 10 ms shape aligned with its slice, even if the browser is
     // rendering or buffering further ahead than the physical audio clock.
     for(int i=0;i<10;++i){
-        mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now,nullptr,w.hw.mic==Mic::Listening);
+        station.mix(w,mixer,audio+2*willow::frames*i,example,sizeof example);
         shapes[i]=int8_t(mixer.mouth());
     }
     return audio;
@@ -178,6 +189,9 @@ EXPORT(scene) void scene(int n){
     if(n==6)w.act(A::Nook);
     if(n==5)w.act(A::Campus);
     if(n==7){city();w.act(A::Radio);}
+    if(n==8){
+        city();w.voice=true;w.act(A::AirPlay);station.interrupt();
+    }
 
     if(n==4)w.command(Command::Rain);
     hardware();

@@ -188,6 +188,23 @@ void observe(port::World &w){
     case 91:
         CHECK(!w.radio.wanted&&!inputOn);
         printf("RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK\n");
+        w.act(A::AirPlay);CHECK(w.radio.wanted);last=audible;go(680);break;
+    case 92:
+        if(w.radio.status!=port::Air::Playing||audible==last){CHECK(w.now-at<20000);return;}
+        CHECK(!inputOn&&!countIn);mirrored=0;last=audible;
+        w.act(A::Listen);CHECK(w.page==P::Voice&&!w.voice&&w.radio.wanted);
+        w.act(A::Enable);w.act(A::Back);commandSample=0;
+        go(450);break;
+    case 93:
+        CHECK(inputOn&&w.voice&&w.page==P::Radio&&!w.hw.talking());
+        if(w.radio.wanted){CHECK(w.now-at<11500);return;}
+        CHECK(w.hw.mic!=port::Mic::Listening && countIn>115 && mirrored>1 && audible>last);
+        w.act(A::Disable);commandSample=-1;go(520);break;
+    case 94:
+        CHECK(!w.radio.wanted&&!inputOn&&!w.voice&&es[0x17]==0);
+        printf("RIG radio full-duplex opt-in, DMA reference, injected Hey Telly stop radio, mic muted OK\n");
+        countIn=0;
+        w.act(A::ThirdStation);
         w.change(P::Network);step=26;w.act(A::City);
         for(const char *c="Frost";*c;c++)w.addKey(*c);
         w.act(A::Next);go(720);break;
@@ -213,6 +230,7 @@ void observe(port::World &w){
         printf("RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.\n");
         fflush(stdout);step=99;break;
     case 40:
+        CHECK(w.radio.selected==2&&!w.radio.wanted&&!w.radio.sleepAt);
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady()||!w.weatherFresh())return;

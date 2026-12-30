@@ -16,13 +16,14 @@ struct Intent {
         if(raw.empty())return C::Invalid;
         if(raw=="RgZoM"||raw=="RmZoM")return C::Resume;
         if(raw=="PeZ")return C::Pause;
-        bool stop=false,timer=false,rain=false,breathe=false,off=false,play=false,other=false;
+        bool stop=false,radio=false,timer=false,rain=false,breathe=false,off=false,play=false,other=false;
         int words=0;
         while(!raw.empty()&&++words<8){
             auto i=raw.find(' ');auto x=raw.substr(0,i);
             if(x=="STcB"||x=="KaNS"||x=="STnP"||x=="STaP"||x=="TnP"||x=="SnP"||x=="STn"||x=="KaNScL")stop=true;
             else if(x=="eF"||x=="nF")off=true;
             else if(x=="PLd"||x=="STnRT"||x=="STaRT")play=true;
+            else if(x=="RdDmb"||x=="RdDmo"||x=="RdDgb"||x=="RdDgO")radio=true;
             else if(x=="RdN"||x=="Rd"||x=="RdNZ")rain=true;
             else if(x=="BRmJ"||x=="BRmv"||x=="BRmD"||x=="BRmZ"||
                     x=="BRm"||x=="BRmZjk"||x=="BRmJgG"||x=="BRmvgG"||x=="BRmjgG")breathe=true;
@@ -33,6 +34,7 @@ struct Intent {
             raw.remove_prefix(i+1);
         }
         if(words>=8||other)return C::Invalid;
+        if(radio)return stop||off?C::StopRadio:play?C::PlayRadio:C::Invalid;
         if(stop||off)return rain?C::StopRain:breathe?C::StopBreathing:timer?C::Cancel:C::Stop;
         if(breathe)return C::Breathe;
         if(rain)return C::Rain;
@@ -40,7 +42,8 @@ struct Intent {
         return C::Invalid;
     }
     void observe(int id,const char *raw,size_t n){
-        if((id>0&&id<=int(C::AskDuration))||id==int(C::Stop)||id==int(C::StopRain)||id==int(C::StopBreathing))
+        if((id>0&&id<=int(C::AskDuration))||id==int(C::Stop)||id==int(C::StopRain)||id==int(C::StopBreathing)||
+           (id>=int(C::StopRadio)&&id<=int(C::RadioSleep)))
             fixed=C(id);
         time.observe(raw,n,id);
     }
@@ -57,6 +60,8 @@ struct Intent {
         using namespace timer_words;
         const C shortCommand=shortForm(time.raw);
         // Specific stop commands always win over the general stop word.
+        if(shortCommand==C::StopRadio)return shortCommand;
+        if(fixed>=C::StopRadio&&fixed<=C::RadioSleep)return fixed;
         if(shortCommand==C::StopRain||shortCommand==C::StopBreathing||shortCommand==C::Cancel)
             return shortCommand;
         if(fixed==C::StopRain||fixed==C::StopBreathing||fixed==C::Cancel)return fixed;

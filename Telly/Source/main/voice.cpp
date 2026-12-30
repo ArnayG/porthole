@@ -183,6 +183,7 @@ bool setup(){
     ESP_LOGI(tag,"Short-command matcher ready=%d",int(shortcuts!=nullptr));
     applyStrength(1);
     softwareProbe();
+    initRadioVoice();
     return true;
 }
 void startTask(void*){

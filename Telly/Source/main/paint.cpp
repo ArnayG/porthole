@@ -356,7 +356,7 @@ struct Canvas {
             text(240,209,"Time left     Pause     Resume     Stop timer",Font::label,navy);
             text(240,240,"What time is it?     What's the weather?",Font::body,navy);
             text(240,271,"Study with me     Breathe     Stop",Font::body,navy);
-            text(240,301,"Play rain     Stop rain",Font::body,navy);
+            text(240,301,"Play rain    Stop rain    Stop radio",Font::body,navy);
             return;
         }
         setupVoice();
@@ -484,6 +484,16 @@ struct Canvas {
             if(w.hw.talking() && w.page!=P::Home && w.page!=P::Night && w.page!=P::Weather &&
                w.page!=P::Settings && w.page!=P::Timer && w.page!=P::Finished && w.page!=P::Gift)return;
             const char *msg=w.hw.mic==Mic::Listening?"Listening...":w.banner;
+            if(w.page==P::Home){
+                // Borrow the date line for brief feedback, leaving both the
+                // clock and Telly's raised paw unobstructed.
+                const bool hearing=w.hw.mic==Mic::Listening;
+                const int wide=max(142,min(224,size(msg,Font::body)+(hearing?70:24)));
+                box(360-wide/2,5,wide,41,pine,16);
+                if(hearing)levels(373-wide/2,25,w.hw.signal,gold);
+                text(360+(hearing?16:0),32,msg,Font::body,milk,true,wide-(hearing?52:16));
+                return;
+            }
             const bool shorter=w.page==P::Timer||w.page==P::Settings||w.page==P::Games||w.page==P::Radio;
             box(83,7,shorter?290:314,46,pine,13);
             const bool listening=w.hw.mic==Mic::Listening;

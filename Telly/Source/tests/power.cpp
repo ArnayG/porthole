@@ -135,6 +135,21 @@ void checkMixer(){
     assert(!block(0,true));
     for(int i=0;i<60;i++)block(5,false);
     assert(!mix.raining() && block(5,false)==0);
+    for(int i=0;i<frames;i++)mono[i]=16000;
+    for(int j=0;j<40;j++)mix.mix(stereo,10,false,mono);
+    const int full=stereo[318];assert(full==12000);
+    for(int j=0;j<3;j++)mix.mix(stereo,10,false,mono,true);
+    assert(stereo[318]<=full/10);
+    for(int j=0;j<40;j++){
+        const int before=stereo[318];mix.mix(stereo,10,false,mono);
+        assert(stereo[318]>=before&&stereo[318]-before<=314);
+    }
+    assert(stereo[318]==full&&mix.mouth()==-1);
+    for(int t=256;t>=0;--t){
+        mix.mix(stereo,10,false,mono,false,t);
+        assert(stereo[318]==full*t/256);
+    }
+    std::puts("PASS radio duck, smooth recovery and sleep fade to zero, independent mouth and volume.");
     for(int ch=0;ch<=1;ch++){
         InputFilter input;
         std::memset(stereo,0,sizeof stereo);

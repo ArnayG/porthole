@@ -156,6 +156,12 @@ public:
         std::memset(samples,0,sizeof samples);std::memset(real,0,sizeof real);
         std::memset(imag,0,sizeof imag);std::memset(run,0,sizeof run);std::memset(before,0,sizeof before);
     }
+    // One 20 ms frame for the rolling radio detector. This instance
+    // is separate from enrollment and never writes a personal profile.
+    void feature(const int16_t *in,Frame &out){
+        std::memcpy(samples,in,sizeof samples);
+        spectrum(out);
+    }
     // Exactly one 10 ms slice from the mono codec. No audio archive.
     bool push(const int16_t *in,Pattern &result){
         std::memcpy(samples+used,in,sizeof(int16_t)*(slice/2));
