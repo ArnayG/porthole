@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240">
+<defs>
+  <linearGradient id="red" x1=".16" y1="0" x2=".84" y2="1">
+    <stop stop-color="#ff6c45"/><stop offset=".52" stop-color="#ea3f35"/><stop offset="1" stop-color="#b4242b"/>
+  </linearGradient>
+  <linearGradient id="fluff" x2=".5" y2="1">
+    <stop stop-color="#ff9262"/><stop offset="1" stop-color="#f95741"/>
+  </linearGradient>
+</defs>
+<g stroke="#18334a" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round">
+<!-- Tail and overcoat -->
+<path d="M92 179 Q56 174 6 197 Q23 209 42 206 Q26 210 16 220 Q52 230 86 214" fill="#ae2438"/>
+<path d="M64 125 Q36 157 47 204 Q53 227 119 229 C172 228 187 174 145 129Z" fill="url(#red)"/>
+<path d="M110 146 C88 157 78 195 91 224 Q133 233 154 211 Q174 181 142 152" fill="url(#fluff)" stroke="none"/>
+<path d="M74 163Q53 170 45 205Q58 204 73 192L69 202Q87 194 92 176" fill="#c92532"/>
+<path d="M67 176L56 190" stroke="#f15444" stroke-width="5"/>
+<!-- Crest -->
+<path d="M57 71 Q57 45 31 30 Q62 27 78 38 Q71 22 63 11 Q87 16 110 38 Q128 35 147 49 Q177 69 173 112 Q175 145 129 154 Q58 156 49 118 Q41 94 57 71Z" fill="url(#red)"/>
+<path d="M75 49Q65 41 49 39M87 39L76 25" stroke="#ff9962" stroke-width="5" fill="none"/>
+<path d="M109 61 Q147 51 165 78 Q172 93 167 113 Q155 138 134 132 Q115 125 109 108 Q91 94 109 61Z" fill="#1b3447" stroke="none"/>
+<ellipse cx="137" cy="89" rx="16" ry="20" fill="#fff2cc" stroke-width="3.5"/>
+<ellipse cx="142" cy="91" rx="8" ry="12" fill="#152c44" stroke="none"/>
+<circle cx="145" cy="86" r="3.8" stroke="none" fill="white"/>
+<path d="M120 62 Q129 56 138 58" stroke="#153147" fill="none" stroke-width="5"/>
+<path d="M158 104L190 107Q181 122 164 123Z" fill="#f38a35"/>
+<path d="M154 105 Q161 88 169 88 Q187 92 195 106 L164 110Z" fill="#ffd666"/>
+<path d="M171 95L181 99" stroke="#fff3a2" stroke-width="4"/>
+<ellipse cx="110" cy="118" rx="12" ry="6.5" fill="#ff8e6c" stroke="none"/>
+<!-- Headphones -->
+<path d="M56 92Q42 36 102 31 Q135 30 147 49" fill="none" stroke-width="15"/>
+<path d="M56 92Q44 36 102 30 Q135 29 147 49" stroke="#416e77" fill="none" stroke-width="7"/>
+<path d="M59 67Q63 50 86 42" stroke="#8dcecb" fill="none" stroke-width="3"/>
+<g transform="rotate(-10 63 98)">
+<rect x="36" y="65" width="45" height="64" rx="20" fill="#253849"/>
+<rect x="39" y="69" width="34" height="55" rx="15" fill="#468889" stroke-width="3"/>
+<rect x="27" y="75" width="37" height="43" rx="17" fill="#266564"/>
+<circle cx="45" cy="96" r="11" fill="#fdc557" stroke-width="3"/>
+<path d="M45 90V101M40 94V97M50 94V97" stroke-width="2.5"/>
+</g>
+<!-- Winter scarf -->
+<path d="M78 153Q85 175 69 196L99 202Q117 177 95 154" fill="#117968"/>
+<path d="M83 174L105 180M81 183L101 190" fill="none" stroke="#ffdf89" stroke-width="6"/>
+<path d="M72 197L70 201M80 199L78 204M88 200L86 206M96 201L94 207" stroke-width="4"/>
+<path d="M59 128 Q86 143 149 136 Q159 135 160 144 Q161 154 152 157 Q108 168 54 149 Q47 145 49 136 Q51 128 59 128Z" fill="#12866a"/>
+<path d="M72 137Q91 143 110 143" stroke="#79c69e" fill="none"/>
+<path d="M119 143L121 157M130 142L132 156" stroke="#ffdc83" stroke-width="6"/>
+<!-- Broadcast mic -->
+<path d="M174 172V219" stroke-width="10"/><path d="M174 177V216" stroke="#a4c9c7" stroke-width="4"/>
+<path d="M146 154V165 C146 199 201 199 201 164V154" fill="none" stroke-width="7"/>
+<rect x="154" y="128" width="39" height="52" rx="18" fill="#ebd4a0"/>
+<path d="M160 142H170M158 151H170M158 160H170M188 142H180M190 151H180M190 160H180" stroke-width="4"/>
+<rect x="167" y="168" width="13" height="6" rx="3" fill="#b95d38" stroke="none"/>
+<path d="M146 225 Q145 213 174 213Q203 213 203 225Z" fill="#356878"/>
+</g></svg>

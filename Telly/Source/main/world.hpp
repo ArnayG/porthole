@@ -1,0 +1,104 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include "words.hpp"
+
+namespace port {
+constexpr int width=480,height=320,framePixels=width*height;
+constexpr int min(int a,int b){return a<b?a:b;}
+constexpr int max(int a,int b){return a>b?a:b;}
+constexpr int clamp(int n,int low,int high){return max(low,min(high,n));}
+struct Point {int x,y;};
+using Color=uint16_t;
+
+enum class Page { Home,Timer,Finished,Weather,Gift,Unwrap,Night,Settings,Voice,SetTime,
+                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help };
+enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Clock,SoundDown,
+ SoundUp,Dim,Bright,Flip,Enable,Disable,Play,Record,ConfirmRecord,StopRecording,Keep,Discard,
+ Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
+ Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
+ ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Cardinal,Key=1000 };
+enum class Input { SSID,Password,City };
+enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
+enum class Mic { Off,Starting,Waiting,Listening,Failed };
+enum class Note { Idle,Opening,Recording,Review,Saving,Erasing,Error };
+enum class Request { None, Record, Finish, Keep, Discard, Delete, Pack, Unpack, Play, Demo, Stop,
+                      VoiceOnce,Join,Place,Accept,Refresh,Forget };
+enum class Command : int { Invalid=0,Time=1,Forecast,Timer,Remaining,Pause,Resume,Cancel,Again,Finish,
+  Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,
+  FiveSeconds=99, Minutes=100 };
+struct Phrase {
+ words::Word ids[18]{};
+ uint8_t used=0;
+ void add(words::Word word){if(used<sizeof(ids))ids[used++]=word;}
+ void number(int v);
+};
+struct Weather {
+ bool ready=false,havePlace=false;
+ int temp=0,code=0,hi=0,lo=0;
+ int offsetSeconds=0;
+ int upcoming[4]{},hours[4]{},codes[4]{};
+ int64_t sampled=0;
+ char place[42]{},candidate[64]{};
+};
+struct Hardware {
+ bool touch=false,codec=false,online=false,store=false,savedWifi=false,hasNote=false,playing=false;
+ Mic mic=Mic::Off;
+ Note note=Note::Idle;
+ Link net=Link::Off;
+ Weather weather;
+ int recorded=0,peak=0;
+ int64_t epoch=0;
+};
+struct Target {Action action;int x,y,w,h;};
+struct World {
+ Hardware hw;
+ Page page=Page::Home;
+ bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
+ int brightness=8,volume=5;
+ int64_t now=0,nextPaint=0,deadline=0,paused=0,rainEnd=0,manualAt=-1;
+ int preset=180,duration=180,manualMinute=720,editMinute=720,zone=0;
+ bool autoZone=true,alarmPending=false;
+ Request request=Request::None;
+ Phrase phrase;
+ char banner[72]{};
+ int64_t bannerEnd=0;
+ Input field=Input::SSID;
+ char ssid[33]{},password[64]{},city[41]{},entry[64]{};
+ bool shift=false,symbols=false,remember=false,knownNetwork=false;
+ int entrySize=0;
+ Target buttons[64]{};
+ int targets=0;
+ int sx=0,sy=0;
+ Action armed=Action::None;
+ Page started=Page::Home;
+ bool active()const{return deadline||paused;}
+ int64_t remaining()const{return deadline?(deadline>now?deadline-now:0):paused;}
+ int minutes()const;
+ int64_t localEpoch()const;
+ bool weatherFresh()const;
+ bool blocked()const;
+ void advance(int64_t ms);
+ void change(Page p);
+ void message(const char *str);
+ void touch(bool pressed,int x,int y);
+ void cancelTouch(){armed=Action::None;down=false;}
+ void act(Action a);
+ void command(Command cmd);
+ void sayTime();
+ void sayWeather();
+ void startTimer(int seconds);
+ void keyboard(Input of);
+ void leaveKeyboard(bool accept);
+ void addKey(int code);
+ void doRequest(Request r){request=r;}
+ Action hit(int x,int y)const;
+};
+const char* condition(int code);
+int displayTemp(int c,bool celsius);
+const char *netText(Link link);
+const char* keyRow(bool symbols,bool shift,int row);
+void paint(World &w,const uint8_t *art,Color *pixels);
+}
+

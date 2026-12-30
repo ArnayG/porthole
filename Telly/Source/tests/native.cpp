@@ -1,0 +1,135 @@
+#include "world.hpp"
+#include "atlas.hpp"
+#include "touch_filter.hpp"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <set>
+#include <random>
+#include <vector>
+using namespace port;
+using A=Action;using P=Page;
+static Color pixels[framePixels];
+static std::vector<uint8_t> art(atlas::bytes);
+static World w;
+static void show(const char* name=nullptr){
+    paint(w,art.data(),pixels);
+    for(int i=0;i<w.targets;i++){
+        const auto &a=w.buttons[i];
+        assert(a.x>=0&&a.y>=0&&a.w>0&&a.h>0&&a.x+a.w<=480&&a.y+a.h<=320);
+        assert(w.hit(a.x+a.w/2,a.y+a.h/2)==a.action);
+        for(int j=0;j<i;j++){
+            const auto &b=w.buttons[j];
+            assert(a.x>=b.x+b.w||b.x>=a.x+a.w||a.y>=b.y+b.h||b.y>=a.y+a.h);
+        }
+    }
+    if(!name)return;
+    char path[128];std::snprintf(path,sizeof path,"checks/%s.raw",name);
+    auto f=std::fopen(path,"wb");assert(f);assert(std::fwrite(pixels,2,framePixels,f)==framePixels);std::fclose(f);
+}
+static void tap(A a){
+    show();
+    for(int i=0;i<w.targets;i++){
+        const auto &b=w.buttons[i];if(b.action!=a)continue;
+        int x=b.x+b.w/2,y=b.y+b.h/2;
+        w.touch(true,x,y);w.touch(false,x,y);w.advance(w.now+153);return;
+    }
+    std::fprintf(stderr,"Missing action %d page %d\n",int(a),int(w.page));std::abort();
+}
+static void keys(const char *text){for(;*text;++text)tap(A(int(A::Key)+*text));}
+int main(){
+    auto f=std::fopen("main/art.bin","rb");assert(f);assert(std::fread(art.data(),1,art.size(),f)==art.size());std::fclose(f);
+    w.hw.codec=w.hw.touch=w.hw.store=true;
+    w.advance(0);show("First-boot");assert(!w.voice&&!w.hw.online&&w.minutes()<0);
+    tap(A::Cardinal);assert(w.phrase.used && w.phrase.ids[0]==words::ready);w.phrase.used=0;
+    w.now=2030;show("Blink");
+    w.now=2720;w.hw.playing=true;show("Speaking");w.hw.playing=false;
+    tap(A::Clock);show("Set-time");tap(A::Hour);tap(A::Ten);tap(A::Half);tap(A::Apply);
+    assert(w.page==P::Home&&w.minutes()==70);
+    tap(A::Timer);show("Set-timer");tap(A::Try);tap(A::Back);tap(A::Gift);
+    assert(w.active()&&w.page==P::Gift);w.advance(w.now+5300);
+    assert(w.page==P::Finished&&!w.active());show("Finished");
+    tap(A::Repeat);tap(A::Pause);assert(w.paused>0);auto r=w.remaining();
+    w.advance(w.now+355000);assert(r==w.remaining());tap(A::Pause);tap(A::Cancel);
+    w.phrase.used=0;w.command(Command(103));assert(w.duration==180&&w.active());show("Timer");
+    w.command(Command::Pause);assert(w.paused);w.command(Command::Resume);assert(w.deadline);
+    w.command(Command::Cancel);assert(!w.active());tap(A::Back);
+    tap(A::Gift);show("Gift");tap(A::Record);show("Record");tap(A::ConfirmRecord);
+    assert(w.request==Request::Record);w.hw.note=Note::Recording;w.hw.recorded=89134;w.hw.peak=8700;show("Recording");
+    tap(A::StopRecording);assert(w.request==Request::Finish);
+    w.hw.note=Note::Review;w.advance(w.now+250);assert(w.page==P::Review);show("Review");
+    tap(A::Keep);assert(w.request==Request::Keep);
+    w.hw.hasNote=true;w.hw.note=Note::Idle;w.advance(w.now+1000);show("Recorded");tap(A::Wrap);
+    assert(w.wrapped&&w.page==P::Unwrap);show("Christmas");tap(A::Play);assert(!w.wrapped&&w.request==Request::Unpack);
+    tap(A::Delete);show("Erase");tap(A::Back);tap(A::Back);
+    tap(A::Settings);show("Settings");tap(A::Network);show("Network");
+    tap(A::EnterSSID);show("Keyboard");keys("local");tap(A::Next);tap(A::EnterPass);keys("password");show("Keyboard-secret");tap(A::Next);assert(!w.entry[0]);
+    tap(A::Connect);show("Join");assert(!w.remember);tap(A::Connect);assert(w.request==Request::Join);
+    w.hw.online=true;w.hw.net=Link::Online;tap(A::City);keys("seattle");tap(A::Next);assert(w.request==Request::Place);
+    w.hw.net=Link::Place;std::strcpy(w.hw.weather.candidate,"Seattle, Washington, US");
+    w.advance(w.now+200);show("Select-city");tap(A::SelectCity);assert(w.request==Request::Accept);
+    w.hw.net=Link::Online;w.hw.epoch=1798217220;
+    auto &wx=w.hw.weather;wx.ready=wx.havePlace=true;wx.offsetSeconds=-28800;wx.sampled=w.hw.epoch-60;
+    wx.temp=3;wx.hi=6;wx.lo=-3;wx.code=1;
+    std::strcpy(wx.place,"Seattle, US");
+    for(int i=0;i<4;i++){wx.hours[i]=10+3*i;wx.codes[i]=i==0?2:i==1?1:i==2?45:80;wx.upcoming[i]=6-2*i;}
+    show("Weather");tap(A::Units);assert(w.celsius);tap(A::Units);tap(A::Back);
+    show("Clock");w.phrase.used=0;tap(A::Cardinal);assert(w.phrase.used>=6);w.phrase.used=0;
+    w.hw.mic=Mic::Listening;w.voice=true;show("Listening");tap(A::Cardinal);assert(w.request==Request::VoiceOnce);
+    w.voice=false;w.hw.mic=Mic::Off;w.request=Request::None;tap(A::Voice);show("Voice-off");tap(A::Enable);assert(w.voice);
+    w.hw.mic=Mic::Waiting;w.advance(w.now+3000);show("Voice-on");tap(A::Help);show("Commands");tap(A::Back);tap(A::Back);
+    show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used>=7);
+    w.command(Command::Night);show("Night");tap(A::Rain);assert(w.rainEnd);
+    w.advance(w.now+901000);assert(!w.rainEnd);tap(A::Close);
+    w.hw.epoch+=7201;assert(!w.weatherFresh());tap(A::Weather);show("Stale");
+    tap(A::Network);tap(A::Forget);tap(A::ConfirmForget);assert(!*w.ssid&&!*w.password&&!*w.city&&!w.remember);
+    std::set<int> codes{' '};
+    for(int mode=0;mode<3;mode++)for(int i=0;i<4;i++){
+        const auto *row=keyRow(mode==2,mode==1,i);
+        assert(std::strlen(row)==10);for(int n=0;n<10;n++)codes.insert(int(row[n]));
+    }
+    for(int i=32;i<=126;i++)assert(codes.count(i));
+    for(int i=1;i<=60;i++){
+        w.phrase.used=0;w.command(Command(i+100));assert(w.duration==i*60&&w.active());
+        w.command(Command::Remaining);w.command(Command::Cancel);
+        assert(!w.active()&&w.phrase.used<=18);
+    }
+    w.hw.epoch=0;w.manualAt=-1;w.change(P::Home);
+    w.now=0xffffffffu-100;w.startTimer(60);w.advance(w.now+60001);assert(w.page==P::Finished);
+    for(int i=0;i<=int(P::Help);i++){w.change(P(i));show();}
+    std::mt19937 rng(72981);
+    for(int i=0;i<700;i++){
+        if(i%8==0)w.change(P(rng()%(int(P::Help)+1)));
+        else if(i%5==0)w.command(Command(rng()%161));
+        show();
+        int x=int(rng()%480),y=int(rng()%320);
+        w.touch(true,x,y);w.touch(true,x+(rng()%20),y+(rng()%15));w.touch(false,x,y);
+        w.advance(w.now+int(rng()%60000));w.phrase.used=0;
+        assert(w.entrySize>=0&&w.entrySize<=63&&w.volume>=0&&w.volume<=10);
+    }
+    // A timer expiring mid-recording may not appear on the microphone.
+    w=World{};w.startTimer(1);w.phrase.used=0;w.change(P::Record);w.hw.note=Note::Recording;
+    w.advance(1001);assert(w.alarmPending&&w.page==P::Record&&w.phrase.used==0);
+    w.hw.note=Note::Review;w.advance(1200);assert(w.page==P::Review);
+    w.act(A::Discard);w.advance(1250);assert(w.page==P::Finished&&!w.alarmPending&&w.phrase.ids[0]==words::done);
+    // Setup exit, backtracking after a city result and manual time zone changes.
+    w=World{};w.hw.online=true;w.hw.net=Link::Place;w.change(P::CityChoice);
+    w.act(A::Another);w.act(A::Back);w.advance(370);assert(w.page==P::Network);
+    std::strcpy(w.password,"example-only");w.change(P::Home);assert(!*w.password);
+    w.hw.epoch=1800000000;w.hw.weather.havePlace=true;w.hw.weather.offsetSeconds=3600;
+    w.act(A::ZoneMinus);assert(w.zone==45);w.act(A::ResetZone);assert(w.localEpoch()==w.hw.epoch+3600);
+    // A split touch on the gear is a single tap. A deliberate return after a real lift still works.
+    w=World{};show();
+    board::TouchFilter filter;int edges=0;bool previous=false;
+    auto sample=[&](uint32_t t,bool down){
+        auto p=filter.update(t,{22,452,down});
+        if(previous!=p.down){auto q=board::landscape(p.x,p.y,false);w.touch(p.down,q.x,q.y);edges++;show();}
+        previous=p.down;
+    };
+    for(unsigned i=0;i<512;i+=8)sample(i,i<40||(i>=128&&i<240));
+    assert(edges==2&&w.page==P::Settings);
+    for(unsigned i=512;i<800;i+=8)sample(i,i<580);
+    assert(edges==4&&w.page==P::Home);
+    std::puts("PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut");
+    std::puts("PASS 19 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
+}

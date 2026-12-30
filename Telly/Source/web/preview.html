@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Willow · Pine TV preview</title>
+<style>
+@font-face{font-family:Atkinson;src:url(data:font/woff2;base64,__TYPE__) format("woff2");font-weight:700}
+:root{--pine:#10483f;--ink:#143b46;--fog:#e1f0ec;--snow:#fff9ea;--gold:#ffdc84}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 52% 38%,#ecf9fa 0%,#c9e5eb 62%,#b1d7df 100%);color:var(--ink);font:17px/1.5 "Avenir Next","Trebuchet MS",sans-serif;display:grid;place-items:center}
+main{width:min(96vw,900px);padding:clamp(16px,3vh,40px) 0;display:flex;align-items:center;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;width:88%;margin-bottom:16px}
+h1{font:700 clamp(25px,3.3vw,38px)/1.1 Atkinson,sans-serif;letter-spacing:-.035em;margin:0}
+button{background:none;font:700 16px Atkinson,sans-serif;color:var(--pine);cursor:pointer;padding:9px 13px;border:0;border-radius:10px;transition:background-color .2s}
+button:hover{background:#faffff91}
+button:focus-visible,canvas:focus-visible{outline:3px solid #bd3b20;outline-offset:4px}
+#audio{display:flex;align-items:center;gap:7px}
+#audio[aria-pressed=true]{background:var(--snow)}
+#audio[aria-pressed=true] .silent{display:none}
+#audio[aria-pressed=false] .loud{display:none}
+.cabinet{position:relative;display:flex;align-items:stretch;width:min(95%,96svh);max-width:810px;margin:0 auto 58px;padding:3.1%;border-radius:6%/9%;background:linear-gradient(143deg,#348572 0%,#206a59 19%,#135144 81%,#0c3f36);box-shadow:inset 0 3px 2px #95cab1,inset 0 -3px 3px #0a3c37,0 9px 0 #0e3933,0 16px 1px #0c302d,0 36px 33px -13px #20474670}
+.cabinet:before,.cabinet:after{position:absolute;content:"";z-index:-1;bottom:-7.7%;height:12%;width:8%;background:#194238;box-shadow:inset -7px -5px #0b322e,0 5px 4px -1px #27494735;border-radius:6px;transform:skew(-12deg);left:11%}
+.cabinet:after{left:auto;right:11%;transform:skew(12deg)}
+.frame{width:82%;position:relative;padding:1.8%;border-radius:5.4%/8%;background:#092e2b;box-shadow:inset 0 5px 6px #051d18,0 2px 2px #63a990;outline:1px solid #17443e}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;touch-action:none;user-select:none;cursor:pointer;background:#152c44;border-radius:2.5%/3.7%}
+aside{width:18%;padding:1% 0 1% 3.7%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6%;color:var(--gold)}
+.brand{display:flex;flex-direction:column;align-items:center;text-shadow:0 2px #163d33;font:italic 700 clamp(16px,3.4vw,34px)/1 Atkinson,sans-serif;letter-spacing:-.05em}
+.brand svg{width:60%}
+.knobs{display:flex;justify-content:center;align-items:center;gap:14%;width:100%}
+.knobs button{width:41%;aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(13px,3.5vw,30px);line-height:1;color:#664424;background:linear-gradient(148deg,#fff9df,#ecc579);box-shadow:inset 0 2px 2px #fff6c7,0 4px 0 #947749,0 6px 3px #082a23}
+.knobs button:active{transform:translateY(2px)}
+.grille{flex:1;width:98%;background:repeating-linear-gradient(0deg,transparent 0%,transparent 5%,#387365 5.3%,#0b302d 5.8%,#081e1b 9%);border-radius:12%/8%;opacity:.95}
+nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center}
+nav button{background:#e7f7f6b0;box-shadow:0 2px 1px #2f685827;padding:10px 17px;border-radius:22px}
+nav button:hover{background:white}
+nav button:active{background:var(--gold)}
+nav button:first-child{background:var(--pine);color:var(--snow)}
+p{margin:0 0 15px;text-align:center}
+footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-width:620px;line-height:1.5}
+#error{background:#ffe8bd;color:#74190d;padding:18px}
+@media(max-width:620px){main{width:100%}header{margin-bottom:25px}.cabinet{width:96%;margin-bottom:41px}.frame{width:86%}aside{width:14%;padding-left:2%}.knobs{flex-direction:column;gap:6px}.knobs button{width:65%}.grille{background-size:100% 160%}nav{max-width:420px;gap:8px}nav button{font-size:15px;padding:10px 12px}footer,p{margin-left:5vw;margin-right:5vw;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+<header>
+<h1>Willow</h1>
+<button id="audio" aria-pressed="false" title="Toggle browser sound">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="silent" d="M17 10l5 5m0-5-5 5"/><path class="loud" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
+<span>Sound off</span></button>
+</header>
+<div class="cabinet">
+ <div class="frame"><canvas width="480" height="320" tabindex="0" aria-label="Pine TV touchscreen. Use the buttons below to try a scene."></canvas></div>
+ <aside>
+   <div class="brand"><svg viewBox="0 0 60 55" aria-hidden="true"><path fill="#ffdc84" d="M30 0 14 19h8L7 32h11L1 45h25v9h8v-9h25L42 32h11L38 19h8Z"/></svg>Pine</div>
+   <div class="grille"></div>
+   <div class="knobs"><button data-id="7" aria-label="Lower TV volume">−</button><button data-id="6" aria-label="Raise TV volume">+</button></div>
+ </aside>
+</div>
+<p id="hint" role="status">Tap the screen or try a scene.</p>
+<nav aria-label="Demo scenes">
+<button data-id="0">Fresh start</button>
+<button data-id="1">Morning report</button>
+<button data-id="2">5s timer</button>
+<button data-id="3">Open a gift</button>
+<button data-id="4">Bedside rain</button>
+<button data-id="5">Flip TV</button>
+</nav>
+<footer>This offline preview uses sample weather and a synthetic greeting. The microphone and Wi-Fi controls are simulated. Each scene starts fresh.</footer>
+<p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),canvas=$("canvas"),ctx=canvas.getContext("2d",{alpha:false});
+const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const quiet=matchMedia("(prefers-reduced-motion: reduce)");
+let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1,lastAudio=0;
+const names=["Tap Willow to hear a greeting, or set the time on screen.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses example data for Seattle.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The demo always uses Seattle.","The real TV recognizes these phrases locally."];
+function paint(){
+ const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
+ if(!ptr)return;
+ const src=new Uint16Array(api.memory.buffer,ptr,153600),d=img.data;
+ for(let i=0,j=0;i<src.length;i++,j+=4){
+  const v=src[i],r=v>>11,g=v>>5&63,b=v&31;
+  d[j]=r<<3|r>>2;d[j+1]=g<<2|g>>4;d[j+2]=b<<3|b>>2;d[j+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ const info=api.controls(),page=info>>9;
+ canvas.style.transform=(info&1)?"rotate(180deg)":"none";
+ canvas.style.filter="brightness("+(.40+.075*((info>>5)&15))+")";
+ if(previous!==page){
+  previous=page;$("#hint").textContent=names[page]||"Tap the screen.";
+  canvas.setAttribute("aria-label","Pine TV touchscreen. "+$("#hint").textContent);
+ }
+}
+function stopSound(){
+ if(audioCtx)audioCtx.close();
+ audioCtx=null;playing=false;scheduled=0;
+ $("#audio").setAttribute("aria-pressed","false");$("#audio span").textContent="Sound off";
+}
+function sound(){
+ if(!playing||!audioCtx||audioCtx.state!=="running"){
+  if(performance.now()-lastAudio>=98){api.samples();lastAudio=performance.now();}
+  return;
+ }
+ const ac=audioCtx;
+ if(scheduled<ac.currentTime)scheduled=ac.currentTime+.024;
+ while(scheduled<ac.currentTime+.16){
+  const source=ac.createBufferSource(),b=ac.createBuffer(1,1600,16000),a=b.getChannelData(0);
+  const pcm=new Int16Array(api.memory.buffer,api.samples(),3200);
+  for(let i=0;i<1600;i++)a[i]=pcm[2*i]/32768;
+  source.buffer=b;source.connect(ac.destination);source.start(scheduled);scheduled+=.1;
+ }
+}
+function event(e,n){
+ if(!api)return;
+ const b=canvas.getBoundingClientRect();
+ const x=Math.floor(480*(e.clientX-b.left)/b.width),y=Math.floor(320*(e.clientY-b.top)/b.height);
+ api.touch(n,x,y);paint();
+}
+async function start(){
+ const binary=decode("__WASM__"),res=await WebAssembly.instantiate(binary);
+ api=res.instance.exports;api._initialize();
+ const memory=new Uint8Array(api.memory.buffer);
+ memory.set(decode("__ART__"),api.artwork());memory.set(decode("__WORDS__"),api.voices());
+ api.scene(0);origin=performance.now();paint();
+ canvas.onpointerdown=e=>{if(down!==-1)return;down=e.pointerId;canvas.setPointerCapture(down);event(e,1)};
+ canvas.onpointermove=e=>{if(e.pointerId===down)event(e,1)};
+ canvas.onpointerup=e=>{if(e.pointerId===down){down=-1;event(e,0)}};
+ canvas.onpointercancel=e=>{if(e.pointerId===down){down=-1;event(e,-1)}};
+ document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
+   const id=Number(b.dataset.id);api.scene(id);paint();
+   if(id>5)$("#hint").textContent="TV volume "+((api.controls()>>1)&15)+" of 10";
+ });
+ $("#audio").onclick=async()=>{
+  if(playing){stopSound();return;}
+  try{
+    audioCtx=new AudioContext();await audioCtx.resume();playing=true;
+    $("#audio").setAttribute("aria-pressed","true");$("#audio span").textContent="Sound on";
+  }catch{stopSound();$("#hint").textContent="Browser sound unavailable."}
+ };
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stopSound()});
+ setInterval(()=>{if(!document.hidden){paint();sound()}},33);
+}
+start().catch(()=>{$("#error").hidden=false});
+</script>
+</html>

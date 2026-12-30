@@ -1,0 +1,85 @@
+"""Isolated emulator only. Never install the rig on a device."""
+from pathlib import Path
+from shutil import copyfile, copytree
+from subprocess import run, Popen, STDOUT
+from time import sleep, monotonic
+import re, sys, os, json
+
+root = Path(__file__).resolve().parents[1]
+dest = root / "checks" / "qemu"
+project = dest / "app"
+build = project / "build"
+def prepare():
+    main=project/"main"
+    copytree(root/"main",main,dirs_exist_ok=True)
+    for name in ("CMakeLists.txt","partitions.csv","sdkconfig.defaults","dependencies.lock"):
+        copyfile(root/name,project/name)
+    from mock_net import patch
+    patch(main/"net.cpp")
+    entry=main/"main.cpp"
+    src=entry.read_text()
+    assert src.count("soundLoop(w);")==1
+    entry.write_text(src.replace('extern "C" void app_main()', 'void observe(port::World&);\nextern "C" void app_main()').replace("soundLoop(w);","soundLoop(w); observe(w);"))
+    # In QEMU a QIO peripheral read inserts 2 extra zero bytes before
+    # every payload. Select the emulator's single-line read implementation.
+    entry.write_text(entry.read_text().replace('    muteAmp();','    esp_flash_default_chip->read_mode=SPI_FLASH_SLOWRD; muteAmp();'))
+    # The Espressif QEMU CPU cannot execute the ESP-SR inference kernel.
+    # Keep both model constructors and the full phrase compiler on the emulated CPU.
+    # The production image runs the wake and command clips on the actual S3.
+    voice=main/"voice.cpp"
+    assert voice.read_text().count("    softwareProbe();")==1
+    voice.write_text(voice.read_text().replace("    softwareProbe();",'    (void)&softwareProbe; ESP_LOGI(tag,"RIG inference skipped");'))
+    for name in ("rig.cpp","s3_io.hpp"):
+        copyfile(root/"tests"/name,main/name)
+    funcs=sorted(set(re.findall(r"\b__wrap_(\w+)\(",(main/"s3_io.hpp").read_text())))
+    assert len(funcs)>20
+    (main/"api.inc").write_text("".join(f"decltype({name}) __wrap_{name};\n" for name in funcs))
+    with (main/"CMakeLists.txt").open("a") as f:
+        f.write("\ntarget_sources(${COMPONENT_LIB} PRIVATE rig.cpp)\n")
+        f.write("target_link_options(${COMPONENT_LIB} INTERFACE "+" ".join(f"-Wl,--wrap={name}" for name in funcs)+")\n")
+    logfile=dest/"build.log"
+    with logfile.open("w") as log:
+        proc=run(["idf.py","build"],cwd=project,stdout=log,stderr=STDOUT)
+    if proc.returncode:
+        lines=logfile.read_text().splitlines()
+        print("\n".join(line[:200] for line in lines if "error:" in line)[:1200])
+        print("\n".join(line[:180] for line in lines[-8:]))
+        sys.exit(proc.returncode)
+
+def emulate():
+    flash=bytearray([255])*0x1000000
+    for key,path in json.loads((build/"flasher_args.json").read_text())["flash_files"].items():
+        start=int(key,0)
+        data=(build/path).read_bytes()
+        flash[start:start+len(data)]=data
+    (dest/"flash.bin").write_bytes(flash)
+    args=[os.environ.get("QEMU","qemu-system-xtensa"),"-M","esp32s3","-m","8M",
+          "-drive","file=flash.bin,if=mtd,format=raw","-nic","none","-nographic",
+          "-global","driver=timer.esp32s3.timg,property=wdt_disable,value=true",
+          "-global","driver=ssi_psram,property=is_octal,value=true","-serial","mon:stdio","-no-reboot"]
+    for runNumber in (1,2,3):
+        exercise(args,runNumber)
+        after=(dest/"flash.bin").read_bytes()
+        for start,end in [(0,0x9000),(0xf000,0xd10000),(0xf16000,0x1000000)]:
+            assert flash[start:end]==after[start:end],"Writes outside settings and note slots"
+        assert (flash[0xd10000:0xf10000]==after[0xd10000:0xf10000])==(runNumber>=2)
+        assert (flash[0xf10000:0xf16000]==after[0xf10000:0xf16000])==(runNumber!=2)
+def exercise(args,number):
+    output=dest/("uart.log","reboot.log","wifi-test.log")[number-1]
+    with output.open("w") as log:
+        proc=Popen(args,cwd=dest,stdout=log,stderr=STDOUT)
+        try:
+            until=monotonic()+180
+            while proc.poll() is None and monotonic()<until:
+                s=output.read_text(errors="replace")
+                if re.search(r"RIG PASS|RIG FAIL|Guru Meditation|assert failed|abort\(\)",s):break
+                sleep(0.1)
+        finally:
+            if proc.poll() is None:proc.terminate()
+            proc.wait(timeout=5)
+    s=output.read_text(errors="replace")
+    print("\n".join(s.splitlines()[-13:])[:1600])
+    assert "RIG PASS" in s
+if __name__=="__main__":
+    if "--run-only" not in sys.argv:prepare()
+    if "--build-only" not in sys.argv:emulate()

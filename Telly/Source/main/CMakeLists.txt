@@ -1,0 +1,6 @@
+idf_component_register(SRCS "main.cpp" "audio.cpp" "preferences.cpp" "net.cpp" "weather.cpp" "voice.cpp" "world.cpp" "paint.cpp" "display.cpp" "touch.cpp"
+    EMBED_FILES "art.bin" "words.bin" "test_input.bin"
+    INCLUDE_DIRS "."
+    PRIV_REQUIRES esp_driver_gpio esp_driver_i2c esp_driver_spi esp_driver_ledc esp_driver_i2s
+    esp_timer esp_psram esp_hw_support spi_flash esp_wifi esp_event esp_netif
+    esp_http_client nvs_flash mbedtls esp_partition lwip espressif__esp-sr json)

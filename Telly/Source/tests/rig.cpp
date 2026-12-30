@@ -1,0 +1,112 @@
+#include "s3_io.hpp"
+
+void observe(port::World &w){
+    using A=port::Action;using P=port::Page;
+    static int step=0;
+    static int64_t at=0;
+    static unsigned last=0;
+    if(step==99||w.now<at)return;
+    CHECK(w.hw.touch && w.hw.codec && w.hw.store);
+    if(!step && w.hw.savedWifi)step=40;
+    if(step<26)CHECK(!w.hw.online);
+    auto go=[&](int delay){at=w.now+delay;++step;};
+    if(!step && w.hw.hasNote){
+        CHECK(!inputOn && !countIn && w.wrapped && w.page==P::Unwrap);
+        CHECK(!board::voiceFailed());
+        if(!board::voiceReady())return;
+        CHECK(w.volume==4 && w.brightness==7);
+        step=20;
+    }
+    switch(step){
+    case 0:
+        CHECK(!inputOn && !countIn && !w.voice && !w.hw.hasNote);
+        CHECK(es[0x14]==0 && es[0x17]==0 && es[0x0d]==0x31);
+        CHECK(!board::voiceFailed());
+        if(!board::voiceReady())return;
+        CHECK(duty==628);
+        printf("RIG ready. Cold start, mic off, no Wi-Fi\n");fflush(stdout);
+        w.act(A::SoundDown);w.act(A::Dim);
+        w.act(A::Timer);go(100);break;
+    case 1:{
+        CHECK(w.page==P::Timer && w.hit(424,211)==A::Try);
+        contact=211*480+424+1;go(160);break;
+    }
+    case 2:contact=0;go(450);break;
+    case 3:CHECK(w.active() && w.duration==5);go(5200);break;
+    case 4:
+        CHECK(w.page==P::Finished && audible>100 && ampOn && !countIn);
+        printf("RIG timer OK\n");fflush(stdout);
+        w.act(A::Done);w.act(A::Gift);w.act(A::Record);go(100);break;
+    case 5:CHECK(!countIn);w.act(A::ConfirmRecord);go(1600);break;
+    case 6:
+        CHECK(inputOn && w.hw.recorded>=8000 && w.hw.note==port::Note::Recording);
+        w.act(A::StopRecording);go(220);break;
+    case 7:
+        CHECK(w.page==P::Review && !inputOn && es[0x14]==0);
+        last=audible;w.act(A::Play);go(500);break;
+    case 8:
+        CHECK(audible>last);w.act(A::Keep);go(100);break;
+    case 9:
+        if(w.hw.note==port::Note::Saving || (w.page==P::Review && w.hw.note==port::Note::Idle))return;
+        printf("RIG after keep page %d status %d saved %d samples %d\n",int(w.page),int(w.hw.note),int(w.hw.hasNote),w.hw.recorded);
+        CHECK(w.hw.hasNote && w.page==P::Gift);
+        w.act(A::Wrap);go(160);break;
+    case 10:
+        CHECK(w.page==P::Unwrap && w.wrapped && !w.voice && !inputOn && duty==480);
+        printf("RIG PASS synthetic recording, playback, save and wrap. %u frames.\n",frames);
+        fflush(stdout);step=99;break;
+    case 20:
+        w.act(A::Play);go(500);break;
+    case 21:
+        CHECK(w.page==P::Gift && !w.wrapped && w.hw.hasNote && audible>100 && !countIn);
+        w.act(A::Delete);go(100);break;
+    case 22:
+        CHECK(w.page==P::Erase);w.act(A::Erase);go(240);break;
+    case 23:
+        if(w.hw.note==port::Note::Erasing)return;
+        CHECK(!w.hw.hasNote && !countIn && w.hw.note==port::Note::Idle);
+        w.act(A::Back);w.act(A::Night);w.act(A::Rain);last=audible;go(400);break;
+    case 24:
+        CHECK(duty==38 && audible>last && w.rainEnd>w.now && !countIn);
+        w.act(A::Close);go(800);break;
+    case 25:
+        CHECK(w.page==P::Home && !w.rainEnd && duty==480 && !countIn);
+        printf("RIG cold boot, settings, opening present, playback, erase, night and rain.\n");
+        w.act(A::Settings);w.act(A::Network);
+        std::strcpy(w.ssid,"Rig simulation");
+        std::strcpy(w.password,"only-a-dummy");
+        CHECK(!w.remember);
+        w.act(A::Connect);w.act(A::Connect);go(800);break;
+    case 26:
+        CHECK(w.hw.online && w.hw.net==port::Link::Online && !w.hw.savedWifi && !w.password[0]);
+        CHECK(w.hw.epoch==1800000000 && !w.voice && !countIn);
+        w.act(A::City);
+        for(const char *c="Frost";*c;c++)w.addKey(*c);
+        w.act(A::Next);go(720);break;
+    case 27:
+        CHECK(w.page==P::CityChoice && !w.hw.weather.ready && w.hw.net==port::Link::Place);
+        w.act(A::SelectCity);go(900);break;
+    case 28:
+        CHECK(w.page==P::Weather && w.weatherFresh() && w.hw.weather.temp==5 && !w.hw.savedWifi);
+        CHECK(w.hw.weather.offsetSeconds==-28800);
+        w.act(A::Network);go(1500);break;
+    case 29:
+        w.act(A::Connect);CHECK(w.page==P::ConfirmNetwork && !w.remember);
+        w.act(A::SaveWifi);w.act(A::Connect);go(850);break;
+    case 30:
+        CHECK(w.hw.savedWifi && w.hw.online && w.weatherFresh() && !w.password[0]);
+        printf("RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.\n");
+        fflush(stdout);step=99;break;
+    case 40:
+        CHECK(w.hw.savedWifi && !w.voice && !countIn);
+        if(!w.weatherFresh())return;
+        CHECK(w.hw.online && w.hw.weather.temp==5 && !w.hw.hasNote);
+        w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(900);break;
+    case 41:
+        CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi);
+        CHECK(!w.hw.weather.ready && !w.ssid[0] && !w.password[0] && !w.city[0] && !countIn);
+        CHECK(w.volume==4 && w.brightness==7);
+        printf("RIG PASS simulated reconnect and full erasure of dedicated network flash pages on Forget.\n");
+        fflush(stdout);step=99;break;
+    }
+}

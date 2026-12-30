@@ -1,0 +1,101 @@
+"""Build or check a blank Willow distribution using locally compiled files only.
+Reads no connected device or backup. Never pack a development rig or a dump.
+"""
+from pathlib import Path
+import hashlib, struct, json, sys
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/"release"
+FLASH=1<<24
+APP=0x10000
+MODEL=0x610000
+NOTES=0xd10000
+MODEL_SHA="eab1ceea6688cf2e4904b58163f30b66b570ed348ec7b916bf232e1bc23f5d5d"
+SOURCES={0:"bootloader/bootloader.bin",0x8000:"partition_table/partition-table.bin",
+         APP:"willow.bin",MODEL:"srmodels/srmodels.bin"}
+LAYOUT=[
+    (1,2,0x9000,0x6000,b"nvs"),(1,1,0xf000,0x1000,b"phy_init"),
+    (0,0,APP,MODEL-APP,b"willow"),(1,130,MODEL,NOTES-MODEL,b"model"),
+    (1,64,NOTES,0x200000,b"notes"),(1,2,0xf10000,0x6000,b"connect")]
+def require(test,message):
+    if not test:raise ValueError(message)
+def sha(b):return hashlib.sha256(b).hexdigest()
+
+def image_end(b,start,limit):
+    name="bootloader" if start==0 else "application"
+    require(b[start]==0xe9 and b[start+2:start+4]==b"\x02\x4f" and
+            b[start+12:start+14]==b"\x09\0" and b[start+23]==1 and
+            1<=b[start+1]<=16,f"Incorrect ESP32-S3 {name} header")
+    pos=start+24
+    checksum=0xef
+    for _ in range(b[start+1]):
+        require(pos+8<=limit,"Segment header outside image")
+        length=struct.unpack_from("<I",b,pos+4)[0];pos+=8
+        require(length%4==0 and pos+length<=limit,"Bad ESP image segment")
+        for v in b[pos:pos+length]:checksum^=v
+        pos+=length
+    end=(pos+16)&~15
+    require(end+32<=limit and b[end-1]==checksum and
+            b[end:end+32]==hashlib.sha256(b[start:end]).digest(),f"Damaged {name}")
+    require(b[end+32:limit]==b"\xff"*(limit-end-32),f"Unexpected data after {name}")
+    return end+32
+
+def checked(data):
+    require(len(data)==FLASH,"Expected one fully initialized 16 MiB image")
+    table=b"".join(struct.pack("<HBBII16sI",0x50aa,t,s,o,n,label,0) for t,s,o,n,label in LAYOUT)
+    table+=b"\xeb\xeb"+b"\xff"*14+hashlib.md5(table).digest()
+    require(data[0x8000:APP]==table+b"\xff"*(0x8000-len(table)),"Wrong partitions or preloaded settings")
+    boot=image_end(data,0,0x8000)
+    app=image_end(data,APP,MODEL)-APP
+    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and data[APP+48:APP+54]==b"1.0.0\0"
+            and data[APP+80:APP+87]==b"willow\0","Expected Willow 1.0.0 app descriptor")
+    for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
+                 b"heywillow",b"willow-audio",b"willow-net",b"willow-words",b"First frame failed"):
+        require(text in data[APP:APP+app],"A required product feature is missing")
+    require(b"RIG " not in data[APP:APP+app],"Emulator build cannot be installed")
+    model=data[MODEL:NOTES]
+    require(struct.unpack_from("<I",model)[0]==3,"Missing speech model files")
+    at=4;offset=472
+    for expected,count in ((b"mn7_en",4),(b"wn9_heywillow_tts",3),(b"fst",2)):
+        name,n=struct.unpack_from("<32sI",model,at);at+=36
+        require(name.rstrip(b"\0")==expected and n==count,"Unexpected speech model")
+        for _ in range(count):
+            name,start,size=struct.unpack_from("<32sII",model,at);at+=40
+            require(size and start==offset and start+size<=len(model),"Invalid speech model range")
+            offset+=size
+    require(at==472 and sha(model[:offset])==MODEL_SHA and model[offset:]==b"\xff"*(len(model)-offset),
+            "Wrong speech model bytes")
+    require(data[NOTES:]==b"\xff"*(FLASH-NOTES),"Private storage areas are not empty")
+    return {0:boot,0x8000:0xc00,APP:app,MODEL:offset}
+
+def load(folder):
+    b=(folder/"Willow.bin").read_bytes()
+    require((folder/"Willow.sha256").read_text().strip()==sha(b)+"  Willow.bin","Release checksum mismatch")
+    return b,checked(b)
+
+def pack():
+    base=ROOT/"build"
+    mapping=json.loads((base/"flasher_args.json").read_text())["flash_files"]
+    require({int(k,0):v for k,v in mapping.items()}==SOURCES,"Unexpected IDF mapping")
+    data=bytearray(b"\xff"*FLASH)
+    for start,path in SOURCES.items():
+        item=(base/path).read_bytes()
+        data[start:start+len(item)]=item
+    sizes=checked(data)
+    for start,path in SOURCES.items():
+        require((base/path).stat().st_size==sizes[start],"Incorrect image boundary")
+    OUT.mkdir(exist_ok=True)
+    (OUT/"Willow.bin").write_bytes(data)
+    (OUT/"Willow.sha256").write_text(sha(data)+"  Willow.bin\n")
+    report={"flash_bytes":FLASH,"used_payload_bytes":sum(sizes.values()),"reserved_two_note_slots":2<<20,
+            "sections":[{"file":SOURCES[pos],"address":hex(pos),"bytes":size,
+                         "sha256":sha(data[pos:pos+size])} for pos,size in sizes.items()]}
+    (OUT/"layout.json").write_text(json.dumps(report,indent=2)+"\n")
+
+if __name__=="__main__":
+    if sys.argv[1:]==["build"]:pack()
+    elif sys.argv[1:]!=["check"]:raise SystemExit("Use package.py build or package.py check")
+    image,lengths=load(OUT)
+    print("Verified 16 MiB distribution, ESP images, partition map, models, empty user data.")
+    print("Payload",sum(lengths.values()),"bytes. App",lengths[APP],"bytes. Speech",lengths[MODEL],"bytes.")
+    print(sha(image))
