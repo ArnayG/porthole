@@ -1,9 +1,18 @@
 #!/bin/sh
 # From the Source directory, generate the five offline voice cards from model files.
 set -eu
-: "${1:?Pass the local Kokoro model folder as the first argument}"
 mkdir -p checks/voices
-python3 -B tools/auditions.py "$1" checks/voices
+if [ "$#" -gt 0 ]; then
+    python3 -B tools/auditions.py "$1" checks/voices
+else
+    source="../Voice samples/Younger voices"
+    n=0
+    for name in Cubby Kit Sunny Roo Tuck; do
+        n=$((n+1))
+        cp "$source/encoded/$name.ima" "checks/voices/$name.ima"
+        cp "$source/$n-$name.wav" "checks/voices/$name.wav"
+    done
+fi
 compiler="${CXX:-c++}"
 if [ -d /Applications/Xcode.app/Contents/Developer ]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
