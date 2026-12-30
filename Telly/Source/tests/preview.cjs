@@ -141,7 +141,19 @@ a.scene(0);draw();tap(437,186);page(23);tap(78,272);page(23);
 tap(391,275);page(24);draw(60600);tap(47,27);page(23);
 tap(68,271);draw(1600000);page(23);
 tap(68,271);draw(1600000);page(2);tap(343,283);page(23);
-a.scene(0);draw();tap(330,187);page(8);tap(365,267);tap(80,142);
+assert(html.includes('Restart TV'));
+a.scene(0);draw();assert.equal(a.voiceEnabled(),0);
+tap(330,187);page(8);tap(365,267);assert.equal(a.voiceEnabled(),1);
+for(let i=0;i<3;i++){a.scene(0);draw();page(0);assert.equal(a.voiceEnabled(),1);}
+tap(330,187);page(8);tap(365,267);assert.equal(a.voiceEnabled(),0);
+a.scene(0);draw();assert.equal(a.voiceEnabled(),0);
+tap(330,187);tap(365,267);a.scene(0);draw();assert.equal(a.voiceEnabled(),1);
+assert.equal(phrase("turn off the microphone"),-6);
+a.scene(0);draw();assert.equal(a.voiceEnabled(),0);
+a.scene(8);draw();assert.equal(a.voiceEnabled(),1);
+a.scene(0);draw();assert.equal(a.voiceEnabled(),0);
+console.log("PASS preview remembers explicit enable, touch and spoken mute over restart. Demo voices never grant permission.");
+tap(330,187);page(8);tap(365,267);tap(80,142);
 tap(296,208);page(22);
 for(let i=0;i<2;i++){tap(240,194);draw(2310);page(22);}
 tap(115,269);draw(2370);tap(255,199);draw(490);page(22);

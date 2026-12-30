@@ -17,11 +17,25 @@ Controls stored{},last{};
 int64_t saveAt=0;
 int savedStrength=1,targetStrength=1;
 int savedPreset=0,targetPreset=0;
+// This one-byte opt-in is independent of the old controls blob and wake
+// profile. Older firmware never recorded consent to resume listening.
+constexpr char voiceKey[]="voice_auto";
+constexpr uint8_t voiceOn=0xa5;
+bool saveVoice(bool enabled){
+    if(!prefs)return false;
+    const auto rc=enabled?nvs_set_u8(prefs,voiceKey,voiceOn):nvs_erase_key(prefs,voiceKey);
+    if(rc!=ESP_OK && (enabled || rc!=ESP_ERR_NVS_NOT_FOUND))return false;
+    if(nvs_commit(prefs)!=ESP_OK)return false;
+    uint8_t check=0;
+    const auto readback=nvs_get_u8(prefs,voiceKey,&check);
+    return enabled?(readback==ESP_OK && check==voiceOn):readback==ESP_ERR_NVS_NOT_FOUND;
+}
 Controls read(const port::World& w){
     return {1,uint8_t(w.volume),uint8_t(w.brightness),w.flip,w.celsius,w.autoZone,int16_t(w.zone)};
 }
 }
 bool initPreferences(port::World &w){
+    w.voice=false;w.voiceChanged=false;
     // Never erase an existing partition on an initialization error.
     auto status=nvs_flash_init();
     if(status==ESP_OK)status=nvs_open("willow",NVS_READWRITE,&prefs);
@@ -38,14 +52,23 @@ bool initPreferences(port::World &w){
     uint8_t strength=1;
     if(nvs_get_u8(prefs,"wake_level",&strength)==ESP_OK && strength<3)w.sensitivity=strength;
     targetStrength=savedStrength=w.sensitivity;
-    // Only the selected dial position. Playback, mic and sleep never resume
+    // Only the selected dial position. Playback and sleep never resume
     // on power-up, and the saved volume is independent of ducking.
     uint8_t preset=0;
     if(nvs_get_u8(prefs,"preset",&preset)==ESP_OK && preset<port::stationCount)
         w.radio.selected=preset;
     targetPreset=savedPreset=w.radio.selected;
     uint8_t wrapped=0;
-    w.wrapped=nvs_get_u8(prefs,"wrapped",&wrapped)==ESP_OK && wrapped==1;
+    const auto wrapStatus=nvs_get_u8(prefs,"wrapped",&wrapped);
+    w.wrapped=wrapStatus==ESP_OK && wrapped==1;
+    const bool unwrapped=wrapStatus==ESP_ERR_NVS_NOT_FOUND || (wrapStatus==ESP_OK && wrapped==0);
+    uint8_t optIn=0;
+    if(nvs_get_u8(prefs,voiceKey,&optIn)==ESP_OK && optIn==voiceOn){
+        w.voice=unwrapped;
+        // A power cut between wrapping and revoking voice must leave
+        // the recipient with a quiet TV, including after unwrapping.
+        if(w.wrapped)w.chooseVoice(false);
+    }
     last=stored=read(w);
     return true;
 }
@@ -53,6 +76,18 @@ bool setWrapped(bool show){
     return prefs && nvs_set_u8(prefs,"wrapped",show?1:0)==ESP_OK && nvs_commit(prefs)==ESP_OK;
 }
 void updatePreferences(port::World &w){
+    if(w.voiceChanged){
+        // Save before drawing feedback. Never wait for the slider delay,
+        // write while idle, or infer permission from transient RX activity.
+        w.voiceChanged=false;
+        w.hw.voiceSaveFailed=!saveVoice(w.voice);
+        if(w.hw.voiceSaveFailed){
+            // An uncertain enable should not turn into an unexpected restart.
+            if(w.voice)saveVoice(false);
+            else if(saveVoice(false))w.hw.voiceSaveFailed=false;
+            if(w.hw.voiceSaveFailed)w.message(w.voice?"Voice setting not saved":"Mute not saved. Retry.");
+        }
+    }
     if(!prefs)return;
     if(targetStrength!=w.sensitivity){targetStrength=w.sensitivity;saveAt=w.now+1250;}
     if(targetPreset!=w.radio.selected){targetPreset=w.radio.selected;saveAt=w.now+1250;}

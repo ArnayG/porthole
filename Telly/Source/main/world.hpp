@@ -71,7 +71,7 @@ struct Weather {
  char place[42]{},candidate[64]{};
 };
 struct Hardware {
- bool learned=false,learnAvailable=true,practiceOnly=false;
+ bool learned=false,learnAvailable=true,practiceOnly=false,voiceSaveFailed=false;
  int signal=0;
  bool touch=false,codec=false,online=false,store=false,savedWifi=false,hasNote=false,playing=false;
  Mic mic=Mic::Off;
@@ -108,6 +108,10 @@ struct World {
  bool returnGame=false,contact=false,showingReply=false;
  Page page=Page::Home;
  bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
+ // Only deliberate choices change the permission to resume on power-up.
+ // Pausing input for a reply, setup or a recording is temporary.
+ bool voiceChanged=false;
+ void chooseVoice(bool on){voice=on;voiceChanged=true;dirty=true;}
  int brightness=8,volume=5;
  int64_t now=0,nextPaint=0,deadline=0,paused=0,rainEnd=0,manualAt=-1;
  bool timerEditor=false,typing=false;

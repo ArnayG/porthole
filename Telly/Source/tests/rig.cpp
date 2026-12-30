@@ -1,4 +1,29 @@
 #include "s3_io.hpp"
+#include "nvs.h"
+
+// Only in disposable QEMU flash. Reuse actual IDF NVS and the normal
+// startup + sound loop, with synthetic codec input from s3_io.hpp.
+static uint8_t phaseNumber(){
+    nvs_handle_t h;uint8_t n=0;
+    if(nvs_open("rig_state",NVS_READONLY,&h)==ESP_OK){
+        CHECK(nvs_get_u8(h,"boot",&n)==ESP_OK);
+        nvs_close(h);
+    }
+    return n;
+}
+static void nextBoot(uint8_t next){
+    nvs_handle_t h;
+    CHECK(nvs_open("rig_state",NVS_READWRITE,&h)==ESP_OK);
+    CHECK(nvs_set_u8(h,"boot",next)==ESP_OK && nvs_commit(h)==ESP_OK);
+    nvs_close(h);
+}
+static void savedChoice(bool on){
+    nvs_handle_t h;uint8_t value=0;
+    CHECK(nvs_open("willow",NVS_READONLY,&h)==ESP_OK);
+    auto rc=nvs_get_u8(h,"voice_auto",&value);
+    CHECK(on?(rc==ESP_OK && value==0xa5):rc==ESP_ERR_NVS_NOT_FOUND);
+    nvs_close(h);
+}
 
 void observe(port::World &w){
     using A=port::Action;using P=port::Page;
@@ -7,6 +32,8 @@ void observe(port::World &w){
     static unsigned last=0;
     if(step==99||w.now<at)return;
     CHECK(w.hw.touch && w.hw.codec && w.hw.store);
+    static const auto cycle=phaseNumber();
+    if(!step && cycle>=5)step=100;
     if(!step && w.hw.savedWifi)step=!std::strcmp(w.ssid,"Stanford")?60:40;
     if(step<26)CHECK(!w.hw.online);
     auto go=[&](int delay){at=w.now+delay;++step;};
@@ -133,8 +160,12 @@ void observe(port::World &w){
         if(w.hw.note==port::Note::Saving || (w.page==P::Review && w.hw.note==port::Note::Idle))return;
         printf("RIG after keep page %d status %d saved %d samples %d\n",int(w.page),int(w.hw.note),int(w.hw.hasNote),w.hw.recorded);
         CHECK(w.hw.hasNote && w.page==P::Gift);
-        w.act(A::Wrap);go(160);break;
+        w.act(A::Enable);CHECK(w.voice);step=110;go(190);break;
+    case 111:
+        savedChoice(true);
+        w.act(A::Wrap);go(190);step=10;break;
     case 10:
+        savedChoice(false);
         CHECK(w.page==P::Unwrap && w.wrapped && !w.voice && !inputOn && duty==480);
         printf("RIG PASS synthetic recording, playback, save and wrap. %u frames.\n",frames);
         fflush(stdout);step=99;break;
@@ -270,7 +301,73 @@ void observe(port::World &w){
     case 61:
         CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi && !*w.ssid);
         CHECK(w.volume==4 && w.brightness==7 && !countIn);
-        printf("RIG PASS simulated campus reconnect and full erasure of dedicated network flash pages on Forget.\n");
+        w.change(P::Home);w.act(A::Voice);w.act(A::Enable);w.act(A::Back);
+        CHECK(w.voice && w.page==P::Home);go(160);break;
+    case 62:
+        CHECK(w.voice && !w.hw.voiceSaveFailed && inputOn);
+        savedChoice(true);nextBoot(5);
+        printf("RIG PASS campus reconnect, Forget, then immediate voice save before power loss.\n");
+        fflush(stdout);step=99;break;
+    case 100:{
+        const bool enabled=cycle==5 || cycle==6;
+        CHECK(w.page==P::Home && w.voice==enabled && !w.radio.wanted && !w.wrapped);
+        CHECK(!board::voiceFailed() && !w.hw.voiceSaveFailed);
+        if(!board::voiceReady()){
+            CHECK(!inputOn && !countIn && es[0x17]==0);
+            CHECK(w.hw.mic==(enabled?port::Mic::Starting:port::Mic::Off));
+            return;
+        }
+        go(360);break;
+    }
+    case 101:
+        if(cycle==5 || cycle==6){
+            savedChoice(true);
+            CHECK(inputOn && countIn>0 && w.hw.mic==port::Mic::Waiting);
+            if(cycle==5){
+                w.act(A::Settings);w.act(A::Network);go(320);break;
+            }
+            w.command(port::Command::MuteMic);go(440);step=103;break;
+        }
+        CHECK(!w.voice && !inputOn && !countIn && es[0x14]==0 && es[0x17]==0);
+        if(cycle==10){
+            printf("RIG PASS invalid saved opt-in rejected on startup.\n");
+            fflush(stdout);step=99;break;
+        }
+        savedChoice(false);
+        if(cycle==9){
+            nvs_handle_t h;
+            CHECK(nvs_open("willow",NVS_READWRITE,&h)==ESP_OK);
+            CHECK(nvs_set_u8(h,"voice_auto",0xff)==ESP_OK && nvs_commit(h)==ESP_OK);
+            nvs_close(h);nextBoot(10);
+            printf("RIG PASS touch mute survived power cycle, input and ADC off.\n");
+            fflush(stdout);step=99;break;
+        }
+        CHECK(cycle==7 || cycle==8);
+        w.act(A::Voice);w.act(A::Enable);go(280);step=104;break;
+    case 102:
+        CHECK(w.voice && !inputOn && es[0x14]==0 && w.page==P::Network);
+        savedChoice(true);nextBoot(6);
+        printf("RIG PASS automatic voice start after model readiness and temporary setup pause.\n");
+        fflush(stdout);step=99;break;
+    case 103:
+        CHECK(!w.voice && !inputOn && !w.hw.voiceSaveFailed && es[0x17]==0);
+        savedChoice(false);nextBoot(7);
+        printf("RIG PASS voice resumed after pause and spoken mute cleared opt-in.\n");
+        fflush(stdout);step=99;break;
+    case 104:
+        CHECK(inputOn && w.voice);savedChoice(true);
+        if(cycle==7){bootPressed=true;go(1360);break;}
+        w.act(A::Disable);go(260);step=106;break;
+    case 105:
+        bootPressed=false;
+        CHECK(w.page==P::Home && !w.voice && !inputOn && es[0x17]==0);
+        savedChoice(false);nextBoot(8);
+        printf("RIG PASS spoken mute survived power cycle and BOOT hold revoked voice.\n");
+        fflush(stdout);step=99;break;
+    case 106:
+        CHECK(!w.voice && !inputOn && es[0x17]==0 && !w.hw.voiceSaveFailed);
+        savedChoice(false);nextBoot(9);
+        printf("RIG PASS BOOT mute survived power cycle and Turn mic off revoked voice.\n");
         fflush(stdout);step=99;break;
     }
 }

@@ -13,11 +13,12 @@
             text(305,90,m==Mic::Failed?"Voice unavailable":"Microphone off",Font::title,navy,true,300);
             text(305,124,"Ask for weather, a timer",Font::body,pine,true,310);
             text(305,149,"or stop the radio.",Font::body,pine,true,310);
-            text(305,181,"Voice stays on this TV.",Font::label,pine);
-            text(240,226,"The mic starts off each time you plug in.",Font::label,navy);
+            text(305,181,"Your voice stays on this TV.",Font::label,pine);
+            text(240,226,w.hw.voiceSaveFailed?"Mute not saved. Check after restart.":
+                "Enable once. I'll remember next time.",Font::label,w.hw.voiceSaveFailed?rust:navy);
             pair(A::Help,"Phrases",A::Enable,"Enable voice");return;
         }
-        const char* tip=m==Mic::Starting?"Getting ready...":m==Mic::Listening?"Ask me now":w.radio.wanted?"Say Hey Telly, stop radio":w.hw.learned?"Hi, Telly or your phrase":"Say Hi, Telly. Wait for my paw.";
+        const char* tip=w.hw.voiceSaveFailed?"Voice on. Setting not saved.":m==Mic::Starting?"Getting ready...":m==Mic::Listening?"Ask me now":w.radio.wanted?"Say Hey Telly, stop radio":w.hw.learned?"Hi, Telly or your phrase":"Say Hi, Telly. Wait for my paw.";
         text(240,83,tip,Font::body,navy,true,460);
         meter(66,103,350);
         const char *level=w.sensitivity==0?"Normal":w.sensitivity==1?"High":"Max";

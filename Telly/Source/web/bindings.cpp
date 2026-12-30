@@ -24,6 +24,9 @@ willow::Mixer mixer(clips);
 demo::OnAir station(clips);
 uint8_t example[11994]{};
 bool radioListen=false;
+// A simulated power cycle uses only the choice made on the voice page.
+// Neither a scripted scene nor a typed command grants permission.
+bool savedVoice=false;
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
@@ -48,7 +51,7 @@ void city(){
 void reset(){
     auto time=w.now;
     pages={};pixels=canvas;prior=buffer;
-    w=World{};w.now=time;w.pal.begin(Story::Hello,time);
+    w=World{};w.voice=savedVoice;w.now=time;w.pal.begin(Story::Hello,time);
     w.hw.touch=w.hw.codec=w.hw.store=true;
     sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
     mixer=willow::Mixer(clips);station.reset();radioListen=false;
@@ -114,6 +117,7 @@ void hardware(){
         mixer.replace({w.phrase,nullptr,0,w.phrase.rings()});
         w.phrase.used=0;
     }
+    if(w.voiceChanged){savedVoice=w.voice;w.voiceChanged=false;}
     const bool speaking=mixer.playing()||h.speech>=0;
     const auto mic=!w.voice?Mic::Off:(listenUntil||station.listening())?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
@@ -145,6 +149,7 @@ EXPORT(sayTimer) int sayTimer(){
 EXPORT(exampleData) uint8_t *exampleData(){return example;}
 EXPORT(exampleSize) int exampleSize(){return sizeof example;}
 EXPORT(exampleState) int exampleState(){return station.stopped>=0?2:station.listening()?1:0;}
+EXPORT(voiceEnabled) int voiceEnabled(){return w.voice;}
 EXPORT(simOnline) int simOnline(){return w.hw.online;}
 EXPORT(playingRadio) int playingRadio(){return w.radio.wanted?1+w.radio.selected:0;}
 EXPORT(timeLeft) int timeLeft(){return int((w.remaining()+999)/1000);}

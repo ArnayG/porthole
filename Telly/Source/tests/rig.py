@@ -79,7 +79,7 @@ def emulate():
           "-drive","file=flash.bin,if=mtd,format=raw","-nic","none","-nographic",
           "-global","driver=timer.esp32s3.timg,property=wdt_disable,value=true",
           "-global","driver=ssi_psram,property=is_octal,value=true","-serial","mon:stdio","-no-reboot"]
-    for runNumber in (1,2,3,4):
+    for runNumber in range(1,11):
         exercise(args,runNumber)
         after=(dest/"flash.bin").read_bytes()
         for start,end in [(0,0x9000),(0xf000,0xd10000),(0xf16000,0x1000000)]:
@@ -87,7 +87,7 @@ def emulate():
         assert (flash[0xd10000:0xf10000]==after[0xd10000:0xf10000])==(runNumber>=2)
         assert (flash[0xf10000:0xf16000]==after[0xf10000:0xf16000])==(runNumber not in (2,3))
 def exercise(args,number):
-    output=dest/("uart.log","reboot.log","wifi-test.log","campus.log")[number-1]
+    output=dest/(("uart.log","reboot.log","wifi-test.log","campus.log")[number-1] if number<=4 else f"voice-{number}.log")
     with output.open("w") as log:
         proc=Popen(args,cwd=dest,stdout=log,stderr=STDOUT)
         try:
@@ -100,7 +100,7 @@ def exercise(args,number):
             if proc.poll() is None:proc.terminate()
             proc.wait(timeout=5)
     s=output.read_text(errors="replace")
-    print("\n".join(s.splitlines()[-13:])[:1600])
+    print("\n".join(s.splitlines()[-16:])[:2200],flush=True)
     assert "RIG PASS" in s,(number,proc.returncode)
 if __name__=="__main__":
     if "--run-only" not in sys.argv:prepare()

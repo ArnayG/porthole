@@ -10,6 +10,9 @@ fi
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/native.cpp -o checks/native
 checks/native
 
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Itests/pref_stubs -Imain main/preferences.cpp main/world.cpp main/pose.cpp tests/preferences.cpp -o checks/preferences
+checks/preferences
+
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/slides.cpp -o checks/slides
 checks/slides
 

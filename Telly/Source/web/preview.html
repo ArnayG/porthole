@@ -98,7 +98,7 @@ input:focus-visible,summary:focus-visible{outline:3px solid #bd3b20;outline-offs
 </div>
 <p id="hint" role="status">Tap the screen or try a scene.</p>
 <nav aria-label="Demo scenes">
-<button data-id="0">Fresh start</button>
+<button data-id="0">Restart TV</button>
 <button data-id="1">Morning report</button>
 <button data-id="2">5s timer</button>
 <button data-id="6">Cabin</button>
@@ -126,7 +126,7 @@ const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.ch
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1;
 const mouths=[];
-const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Tap the digits to edit or try a timer phrase below.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute.","Press Listen, then try a voice command below. Live stations play only on the TV."];
+const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Tap the digits to edit or try a timer phrase below.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Restart TV remembers your voice setting in this preview. Your browser microphone stays off.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute.","Press Listen, then try a voice command below. Live stations play only on the TV."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -190,6 +190,7 @@ async function start(){
  canvas.onpointercancel=e=>{if(e.pointerId===down){down=-1;event(e,-1)}};
  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
    const id=Number(b.dataset.id);previous=-1;mouths.length=0;api.scene(id);api.seed(Date.now()>>>0);paint();
+   if(id===0)$("#hint").textContent=api.voiceEnabled()?"Voice is back on in the demo. Your browser microphone stays off.":"Voice is off. Tap Voice off on the TV to enable it, then try Restart TV.";
    if(id===8)$("#hint").textContent=playing?"Listen for “Hey Telly, stop radio” over the forecast. Your microphone stays off.":"Watch the station stop. For audio, turn Sound on and press Stop by voice again.";
    if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap a cheek to hear the report.";
  });

@@ -349,7 +349,7 @@ void World::command(Command c){
             message(display);
         }
         break;
-    case C::MuteMic:voice=false;phrase.add(words::muted);message("Microphone off");break;
+    case C::MuteMic:chooseVoice(false);phrase.add(words::muted);message("Microphone off");break;
     case C::Dim:act(A::Dim);break;
     case C::Bright:act(A::Bright);break;
     case C::Help:change(P::Help);break;
@@ -535,10 +535,11 @@ void World::act(Action a){
     case A::Bright:brightness=min(10,brightness+1);break;
     case A::Flip:flip=!flip;cancelTouch();break;
     case A::Enable:
-        if(hw.codec){voice=true;message("Starting local voice controls");}
+        if(hw.codec && hw.mic!=Mic::Failed){chooseVoice(true);message("Voice on. I'll remember.");}
+        else if(hw.codec)message("Voice unavailable. Use touch.");
         else message("Audio chip not found");
         break;
-    case A::Disable:voice=false;message("Microphone off");break;
+    case A::Disable:chooseVoice(false);message("Microphone off");break;
     case A::Listen:
         // An explicit request to dictate a time leaves the radio-only
         // vocabulary. Tapping the radio cub keeps the station running.
@@ -559,7 +560,7 @@ void World::act(Action a){
     case A::Discard:doRequest(R::Discard);change(P::Gift);break;
     case A::Delete:change(P::Erase);break;
     case A::Erase:doRequest(R::Delete);wrapped=false;change(P::Gift);break;
-    case A::Wrap:if(hw.hasNote){doRequest(R::Pack);wrapped=true;change(P::Unwrap);}break;
+    case A::Wrap:if(hw.hasNote){chooseVoice(false);doRequest(R::Pack);wrapped=true;change(P::Unwrap);}break;
     case A::EditTimer:
         if(active())break;
         change(P::Timer);timerEditor=true;part=1;

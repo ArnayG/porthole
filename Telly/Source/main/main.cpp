@@ -43,6 +43,7 @@ void key(port::World &w){
         if(down<0){down=w.now;held=false;}
         if(!held && w.now-down>=1000){
             held=true;
+            w.chooseVoice(false);
             board::muteMicrophone(w);
             w.cancelTouch();
             if(!w.blocked())w.change(port::Page::Home);
@@ -90,6 +91,11 @@ extern "C" void app_main(){
         w.hw.codec=initSound(w);
         w.hw.touch=startTouch();
     }
+    // initSound only enables TX. A restored mic remains gated by the
+    // recognizer's readiness and the same privacy checks as a fresh tap.
+    if(!w.hw.codec||!w.hw.touch)w.voice=false;
+    w.hw.mic=w.voice?port::Mic::Starting:port::Mic::Off;
+    ESP_LOGI(tag,"Voice resume=%d, input starts idle",int(w.voice));
     w.pal.seed(esp_random());
     w.advance(nowMs());
     if(!settings)w.message("Settings memory unavailable");
