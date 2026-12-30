@@ -28,7 +28,7 @@ The [LCDwiki example mirror](https://github.com/ydedox/st77922/tree/main/Example
 
 Porthole keeps rotation in software. With USB-C at left and MIC lower right, native `(u,v)` maps to `(479−v,u)`. The other orientation uses `(v,319−u)`. The same formula addresses the framebuffer and interprets touch. If a revision places the picture upside down, press BOOT briefly. Testing either orientation with four taps is the quickest way to catch a physical mismatch.
 
-The touch task accepts status bit 3 at 0x0010 and the active bit in each record from 0x0014, after reading the number of supported slots at 0x0009. It sends the first valid contact and debounces release. Three consecutive empty samples release the last location. Audio and touch use the same I²C controller. Missing codec acknowledgement leaves the screen usable. A touch connection failure is retried.
+The touch task accepts status bit 3 at 0x0010 and the active bit in each record from 0x0014, after reading the number of supported slots at 0x0009. It sends the first valid contact and debounces release. A new touch starts immediately. A lift needs at least four good empty reports spanning 64 ms. A second contact within 28 pixels that starts less than 136 ms after the last finger sample is ignored until lift. A failed read cannot release a finger. Eight consecutive failures cancel the gesture without clicking and require a clean lift on reconnection. Audio and touch use the same I²C controller. Missing codec acknowledgement leaves the screen usable. A touch connection failure is retried.
 
 ## Power and sound
 

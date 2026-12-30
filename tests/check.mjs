@@ -25,6 +25,7 @@ function compile(name,other=[]){
   return out;
 }
 run(compile('panel'),[]);
+run(compile('touch',engine),[]);
 run(compile('engine',engine),[]);
 run(compile('audio'),[]);
 run(compile('ambience'),[]);

@@ -1,4 +1,6 @@
 #include "board.hpp"
+#include "touch_filter.hpp"
+#include "esp_timer.h"
 #include "esp_check.h"
 #include "freertos/queue.h"
 #include <atomic>
@@ -35,26 +37,36 @@ bool scan(Sample &s){
     return true;
 }
 void touchReader(void*){
+    TouchFilter filter;
     Sample previous{};
-    int absent=0,errors=0;
+    unsigned errors=0;
     for(;;){
-        Sample reading{};
         if(!online.load()){
             wait(1000);
             if(!identify())continue;
             online=true;errors=0;
         }
-        bool good=scan(reading);
-        if(!good){
-            if(++errors>=8)online=false;
-        }else errors=0;
-        if(reading.down)absent=0;
-        else if(previous.down && ++absent<3){wait(8);continue;}
-        if(!reading.down){reading.x=previous.x;reading.y=previous.y;}
-        if(reading.down!=previous.down || reading.x!=previous.x || reading.y!=previous.y){
-            // Never drop an edge. Allow redundant drag samples to coalesce.
-            const auto waitTicks=previous.down!=reading.down?portMAX_DELAY:0;
-            if(xQueueSend(messages,&reading,waitTicks)==pdTRUE)previous=reading;
+        Sample raw{};
+        if(!scan(raw)){
+            filter.missed();
+            if(++errors>=8){
+                online=false;
+                filter.disconnect();
+                if(previous.down){
+                    const TouchEvent event{previous,true};
+                    xQueueSend(messages,&event,portMAX_DELAY);
+                    previous.down=false;
+                }
+            }
+        }else{
+            errors=0;
+            const auto p=filter.update(uint32_t(esp_timer_get_time()/1000),raw);
+            const bool edge=p.down!=previous.down;
+            if(edge || (p.down && (p.x!=previous.x || p.y!=previous.y))){
+                const TouchEvent event{p,false};
+                // Keep every edge. Only coalesce moves if the queue fills.
+                if(xQueueSend(messages,&event,edge?portMAX_DELAY:0)==pdTRUE)previous=p;
+            }
         }
         wait(8);
     }
@@ -79,7 +91,7 @@ esp_err_t i2cDevice(uint8_t address,i2c_master_dev_handle_t *device){
 }
 bool startTouch(){
     if(i2cDevice(stTouch,&touch)!=ESP_OK)return false;
-    messages=xQueueCreate(32,sizeof(Sample));
+    messages=xQueueCreate(32,sizeof(TouchEvent));
     if(!messages)return false;
     online=identify();
     if(xTaskCreatePinnedToCore(touchReader,"touch",3456,nullptr,4,nullptr,0)!=pdPASS)online=false;
@@ -87,8 +99,10 @@ bool startTouch(){
 }
 void pollTouch(port::World &world){
     world.hw.touch=online.load();
-    Sample sample;
-    while(messages && xQueueReceive(messages,&sample,0)==pdTRUE){
+    TouchEvent event;
+    while(messages && xQueueReceive(messages,&event,0)==pdTRUE){
+        if(event.cancel){world.cancelTouch();continue;}
+        const auto sample=event.point;
         auto pt=landscape(sample.x,sample.y,world.flip);
         world.touch(sample.down,pt.x,pt.y);
     }

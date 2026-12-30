@@ -1,6 +1,6 @@
 """Run an isolated ESP-IDF test build with missing QEMU peripherals replaced at the API boundary."""
 from pathlib import Path
-from shutil import copy2, copytree, which
+from shutil import copy2, copytree, copyfile, which
 from subprocess import Popen, run, STDOUT
 from time import monotonic, sleep
 import argparse
@@ -19,8 +19,10 @@ BUILD = TEST / "build"
 def prepare():
     # Keep the product build, CMake files, image and installer completely separate.
     # Only the test copy can acquire linker wrappers and a probe after a frame.
-    copytree(ROOT / "core", DEST / "core", dirs_exist_ok=True)
-    copytree(SOURCE / "main", TEST / "main", dirs_exist_ok=True)
+    # A restored file can predate a cached test object. Recompile it even
+    # after swapping between two versions of a driver.
+    copytree(ROOT / "core", DEST / "core", dirs_exist_ok=True, copy_function=copyfile)
+    copytree(SOURCE / "main", TEST / "main", dirs_exist_ok=True, copy_function=copyfile)
     for name in ("CMakeLists.txt", "partitions.csv", "sdkconfig.defaults", "dependencies.lock"):
         copy2(SOURCE / name, TEST / name)
     entry = TEST / "main/main.cpp"

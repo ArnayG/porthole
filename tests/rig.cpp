@@ -92,7 +92,16 @@ extern "C" void observe(port::World &w){
         }
         return;
     }
-    if(w.down){down=true;contact=0;return;}
+    if(w.down){
+        // The original three-poll debounce converted this one touch into
+        // two presses. Keep the I2C reader running while the UI is busy.
+        if(!down && steps[i].check==Flight){
+            const unsigned finger=contact.exchange(0);
+            wait(44);contact=finger;wait(36);
+            printf("RIG injected 44 ms contact dropout over the theme button\n");
+        }
+        down=true;contact=0;return;
+    }
     if(down){
         down=false;
         CHECK(w.view==steps[i].after);

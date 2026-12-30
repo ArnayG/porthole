@@ -61,9 +61,9 @@ The packing script verifies both images and their chip IDs, the single factory p
 | --- | ---: |
 | Flash on the target | 16,777,216 bytes |
 | Factory app partition | 12,582,912 bytes |
-| Application including assets | 5,376,064 bytes |
-| Free space inside app partition | 7,206,848 bytes |
-| Merged install image | 5,441,600 bytes |
+| Application including assets | 5,376,384 bytes |
+| Free space inside app partition | 7,206,528 bytes |
+| Merged install image | 5,441,920 bytes |
 | Graphics and glyph atlas in the app | 5,048,820 bytes |
 | One external RGB565 framebuffer | 307,200 bytes |
 | Two internal QSPI transfer buffers | 20,480 bytes |
@@ -105,7 +105,7 @@ Three cold boots load the checked-in image with a 16 MiB flash file and 8 MiB oc
 With the same ESP-IDF and QEMU environment, run `python tests/rig.py` from the project root. The [test builder](../tests/rig.py) copies the sources to `.build/rig` and links [stand-ins for the unsupported peripherals](../tests/rig.cpp) into that copy. The packaged firmware and production CMake targets stay separate. Never flash this test build.
 
 - The display test inspects all 63 control writes, QSPI flags, address windows, DMA memory and buffer lifetimes. It reconstructs the first displayed frame from 30 big-endian strips and checks its CRC32 against `31b5d598`.
-- The test injects 40 touches into the simulated I²C registers, including contacts outside slot zero. FreeRTOS runs the real touch reader, event queue, game loop and audio mixer. The test checks corners, gesture responses, both scenes and short and long BOOT releases.
+- The test injects 40 gestures into the simulated I²C registers, including contacts outside slot zero and a 44 ms dropout over the theme button. FreeRTOS runs the real touch reader, event queue, game loop and audio mixer. The test checks corners, gesture responses, both scenes and short and long BOOT releases.
 - The speaker test counts continuous I²S samples with cues off and with no USB host. It switches themes, plays a game and checks that turning ambience off yields silence. Only then does it exercise the optional input, the two-channel descriptor, downmix, volume, mute, return to local mode and playback during a game.
 - `python tests/rig.py --power-cuts` additionally kills the emulator during cabin sound, a game on standalone power and wired playback. Each restart uses the same 16 MiB file, compares every byte, verifies fresh state and finishes with a complete run. This complements the interrupted cold boot of the packaged image. Real power quality, USB hosts, audio and mechanical fit require the actual kit.
 

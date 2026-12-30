@@ -1,6 +1,6 @@
 {
   "name": "porthole-es3c35p",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "An illustrated starship window for the LCDwiki ES3C35P.",
   "type": "module",

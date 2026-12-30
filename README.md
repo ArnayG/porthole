@@ -35,7 +35,7 @@ This build targets [ASIN B0H28X8SQ4](https://www.amazon.com/dp/B0H28X8SQ4), matc
 
 The first install saves the board’s previous 16 MiB image in the hidden `.factory` directory. Keep that folder with the installer. In Finder use `⌘⇧.` to see it. Backups never enter Git. To restore, repeat step 2, open **Restore.command** and type `RESTORE`. It checks the identity and backup hash, then writes the entire saved image. If power failed during installation, repeat steps 2–4.
 
-**Both themes, all six games and the sounds use 5,376,064 of 12,582,912 available app bytes** on a 16 MiB board. The installer image is 5,441,600 bytes including the bootloader, partition table and alignment.
+**Both themes, all six games and the sounds use 5,376,384 of 12,582,912 available app bytes** on a 16 MiB board. The installer image is 5,441,920 bytes including the bootloader, partition table and alignment.
 
 **During ordinary use the board only reads flash.** Scores, log entries, settings and sound buffers live in RAM. Unplugging starts a fresh session next time. Keep power connected while installing or restoring. A power cut during either operation may require another pass with the installer.
 
