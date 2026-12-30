@@ -114,7 +114,7 @@ EXPORT(tick) Color *tick(int ms,int still){
     w.advance(ms);hardware();
     if(!w.dirty)return nullptr;
     auto t=w.now;
-    if(still && w.page==P::Home)w.now=0;
+    if(still && w.page==P::Home){w.now=0;w.armTransition.sampled=-1;}
     paint(w,art,pixels);w.now=t;
     return pixels;
 }

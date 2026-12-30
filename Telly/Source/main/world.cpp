@@ -67,6 +67,7 @@ void World::change(P p){
         takes=0;feedback[0]=0;lesson=Lesson::None;eraseQuestion=false;
     }
     if(p==P::Home && page!=P::Home)pal.rest(now);
+    if(p!=P::Home)armTransition.sampled=-1;
     page=p;dirty=true;targets=0;bannerEnd=0;cancelTouch();
 }
 void World::message(const char *str){

@@ -2,6 +2,27 @@
 #include <initializer_list>
 namespace port { namespace motion {
 
+void ArmTransition::apply(Hand (&hands)[2],Story scene,int64_t now){
+    // A response can interrupt a wave or the listening pose mid-reach.
+    // Start at the last actually drawn position, including a partial return.
+    if(sampled<0||now<sampled||now-sampled>320)started=-1;
+    else if(scene!=previous && (scene==Story::Speak||scene==Story::Listen||previous==Story::Listen)){
+        started=now;
+        from[0]=last[0];from[1]=last[1];
+    }
+    if(started>=0 && now-started<260){
+        const float k=ease(float(now-started),0,260);
+        for(int i=0;i<2;i++){
+            auto &a=hands[i];
+            const auto &b=from[i];
+            a.x=lerp(b.x,a.x,k);a.y=lerp(b.y,a.y,k);
+            a.rotation=lerp(b.rotation,a.rotation,k);a.scale=lerp(b.scale,a.scale,k);
+            if(k<.5f)a.open=b.open;
+        }
+    }
+    last[0]=hands[0];last[1]=hands[1];previous=scene;sampled=now;
+}
+
 void Pose::animate(Story scene,int t,int64_t clock,const Companion &pal){
     using S=Story;using E=Eyes;using M=Mouth;
     breath=swing(clock,3210);

@@ -14,6 +14,13 @@ inline int round(float f){return int(f+(f<0?-.5f:.5f));}
 enum class Eyes { Open, Sleepy, Happy, Shut, Tight, Stars };
 enum class Mouth { Smile, Laugh, O, Yawn, Tongue };
 struct Hand { float x,y,rotation=0,scale=1;bool open=false; };
+// Per-home-screen history. Never shared with small cubs on other pages.
+struct ArmTransition {
+    Hand last[2]{},from[2]{};
+    int64_t sampled=-1,started=-1;
+    Story previous=Story::Rest;
+    void apply(Hand (&hands)[2],Story scene,int64_t now);
+};
 struct Pose {
     float x=0,y=0,roll=0,sx=1,sy=1,breath=0,ears=0,brows=0,gaze=0,look=0,squash=1,nose=1,snout=0;
     float cosy=0,steam=0,cream=0,talk=1,flake=0,cap=0;

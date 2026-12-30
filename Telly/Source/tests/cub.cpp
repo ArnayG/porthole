@@ -164,6 +164,51 @@ void speaking(){
     }
     std::puts("PASS every screen animates during replies and responds to changes in speech level");
 }
+// The extra white fur ABOVE each paw used to disappear when the head
+// moved by a couple of pixels. Check the rendered RGB565 pixels, not flags.
+void steadyArms(){
+    reset();
+    auto planted=[](){
+        for(int x:{78,180}){
+            int fur=0;
+            for(int y=185;y<193;++y)for(int i=x-8;i<x+8;++i){
+                const auto c=pixels[y*width+i];
+                if((c>>11)>=28 && ((c>>5)&63)>=51)++fur;
+            }
+            assert(fur>=120); // 128 test pixels, clear of outlines and claw marks
+        }
+    };
+    for(int i=0;i<920;i++){
+        w.now=50LL*i;
+        w.hw.playing=(i%160)>=60;
+        w.hw.speech=w.hw.playing?(i*61)%101:-1;
+        paint(w,atlasBytes.data(),pixels);
+        planted();
+    }
+    // A wave or a listening paw returns smoothly, even when a reply
+    // starts between frames. A page change cannot replay stale hand poses.
+    for(auto s:{S::Hello,S::Listen}){
+        reset();w.armTransition.sampled=-1;w.pal.begin(s,0);w.now=300;
+        if(s==S::Listen)w.hw.mic=Mic::Listening;
+        paint(w,atlasBytes.data(),pixels);
+        int y=w.pal.handY[1];
+        assert(y<180);
+        w.hw.mic=Mic::Waiting;w.hw.speech=85;w.hw.playing=true;
+        for(int i=0;i<=6;i++){
+            show(50);
+            int next=w.pal.handY[1];
+            assert(next>=y && next-y<=34);
+            if(i==0)assert(next==y);
+            y=next;
+        }
+        planted();assert(y==215);
+        w.hw.playing=false;w.hw.speech=-1;w.hw.mic=Mic::Listening;
+        show(20);show(170);
+        w.change(Page::Settings);w.change(Page::Home);
+        w.hw.mic=Mic::Off;show(10);planted();
+    }
+    std::puts("PASS continuous forearm coverage across 920 resting and speaking frames, interrupted wave, listening and return home");
+}
 void everyFrame(){
     reset();
     unsigned total=0;
@@ -194,5 +239,5 @@ void everyFrame(){
 int main(){
     FILE* f=std::fopen("main/art.bin","rb");assert(f);
     assert(std::fread(atlasBytes.data(),1,atlasBytes.size(),f)==atlasBytes.size());std::fclose(f);
-    shuffled();gestures();everyFrame();cadence();training();speaking();
+    shuffled();gestures();steadyArms();everyFrame();cadence();training();speaking();
 }

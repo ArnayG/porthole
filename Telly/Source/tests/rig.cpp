@@ -59,6 +59,9 @@ void observe(port::World &w){
         CHECK(!std::strcmp(w.feedback,"Your phrase matched!"));
         demoWake=-1;w.act(A::KeepWake);go(490);break;
     case 85:
+        // Serialized emulation can stretch a flash commit across frames.
+        // Capture must remain disabled for the entire storage operation.
+        if(w.lesson==port::Lesson::Save){CHECK(!inputOn && w.now-at<3000);return;}
         CHECK(w.lesson==port::Lesson::None&&w.hw.learned&&!inputOn);
         CHECK(countIn>120);
         w.act(A::Back);w.act(A::Disable);w.act(A::Back);w.act(A::Back);
@@ -134,6 +137,7 @@ void observe(port::World &w){
         w.act(A::ForgetWake);CHECK(w.eraseQuestion&&w.hw.learned);
         w.act(A::ForgetWake);go(680);step=87;break;
     case 87:
+        if(w.lesson==port::Lesson::Forget){CHECK(!inputOn && !countIn && w.now-at<3000);return;}
         CHECK(!w.hw.learned && w.lesson==port::Lesson::None && !inputOn && !countIn);
         printf("RIG wake profile survived restart, mic off, explicit erase OK.\n");
         w.act(A::Back);w.act(A::Disable);w.act(A::Back);w.act(A::Back);
@@ -166,6 +170,13 @@ void observe(port::World &w){
         w.act(A::Connect);CHECK(w.page==P::ConfirmNetwork && !w.remember);
         w.act(A::SaveWifi);w.act(A::Connect);go(850);break;
     case 30:
+        // Flash emulation can take longer than the first 850 ms poll.
+        // Only allow the in-flight states more time, never a failure.
+        if(w.hw.net==port::Link::Joining || w.hw.net==port::Link::Clock ||
+           w.hw.net==port::Link::Fetching){
+            CHECK(w.now-at<3000);return;
+        }
+        CHECK(w.hw.net==port::Link::Online);
         CHECK(w.hw.savedWifi && w.hw.online && w.weatherFresh() && !w.password[0]);
         printf("RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.\n");
         fflush(stdout);step=99;break;

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include "words.hpp"
 #include "games.hpp"
-#include "companion.hpp"
+#include "pose.hpp"
 
 namespace port {
 constexpr int width=480,height=320,framePixels=width*height;
@@ -67,6 +67,7 @@ struct World {
  Hardware hw;
  Arcade game;
  Companion pal;
+ motion::ArmTransition armTransition;
  Session session=Session::Ordinary;
  int chapters=0;
  Page fromBreath=Page::Nook;

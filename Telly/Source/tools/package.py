@@ -49,8 +49,8 @@ def checked(data):
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
     version=data[APP+48:APP+54]
-    updated=(version==b"1.3.0\0")
-    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and version in (b"1.1.0\0",b"1.2.0\0",b"1.3.0\0")
+    updated=version in (b"1.3.0\0",b"1.3.1\0")
+    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and (updated or version in (b"1.1.0\0",b"1.2.0\0"))
             and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
                  (b"hitelly" if updated else b"heywillow"),b"willow-audio",b"willow-net",b"willow-words",b"First frame failed"):
@@ -60,6 +60,8 @@ def checked(data):
         require(sha(data)=="5d1a07bbc4bf92c9ce6f6b4b20621d29137331903385448e6855a95ce77acf83","Unrecognized previous release")
     elif version==b"1.2.0\0":
         require(sha(data)=="b62c4b1c47ed5eee3d284f073aa09cda776e00966358b5da2af2b5f128aedf20","Unrecognized previous cub release")
+    elif version==b"1.3.0\0":
+        require(sha(data)=="4c768526019a5694924906c2c75eec8bcbb1e511481dc67da60255af3afaa3ee","Unrecognized previous Telly release")
     else:
         contents=data[APP:APP+app]
         for feature in (b"Hi, Telly",b"Record take 1",b"Study time",b"Breathe in"):
