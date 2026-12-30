@@ -7,8 +7,11 @@ if [ -d /Applications/Xcode.app/Contents/Developer ]; then
  compiler="$(xcrun -find clang++)"
  export SDKROOT="$(xcrun -sdk macosx -show-sdk-path)"
 fi
-"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/paint.cpp tests/native.cpp -o checks/native
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/native.cpp -o checks/native
 checks/native
+
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/cub.cpp -o checks/cub
+checks/cub
 
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/timer_words.cpp -o checks/timer_words
 checks/timer_words

@@ -11,9 +11,14 @@ int main(){
     willow::Mixer mix(bank.data());
     World w{};w.hw.codec=true;
     int16_t pcm[willow::frames*2];
+    int openFrames=0,shutFrames=0;
     auto emit=[&](int n,bool rain=false){
         while(n--){
             mix.mix(pcm,8,rain);
+            assert(mix.expression()>=0&&mix.expression()<=100);
+            if(mix.expression()>40)openFrames++;
+            if(mix.expression()==0)shutFrames++;
+            if(rain&&!mix.playing())assert(mix.expression()==0);
             for(int j=0;j<willow::frames;j++)
                 assert(fwrite(pcm+j*2,2,1,f)==1);
         }
@@ -25,7 +30,7 @@ int main(){
         while(mix.playing())emit(1);
         emit(35);
     };
-    w.act(Action::VoiceTest);say();
+    w.act(Action::VoiceTest);say();assert(openFrames>20&&shutFrames>25);
     w.hw.epoch=1800000000;
     w.hw.weather.ready=w.hw.weather.havePlace=true;
     w.hw.weather.sampled=w.hw.epoch;

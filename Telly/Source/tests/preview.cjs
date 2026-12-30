@@ -20,7 +20,18 @@ function page(p){assert.equal(a.controls()>>9,p)}
 function level(){return (a.controls()>>1)&15}
 a.scene(0);
 assert(draw().equals(read("checks/First-boot.raw")));
-page(0);tap(28,28);page(7);assert.equal(level(),5);
+page(0);
+tap(192,68);assert.equal(a.story(),1);
+const order=new Set([a.story()]);
+for(let j=0;j<9;j++){
+    tap(192,68);
+    order.add(a.story());
+}
+assert.equal(order.size,10);
+a.scene(0);draw();tap(129,124);assert.equal(a.story(),12);
+a.scene(0);draw();a.touch(1,168,217);draw(50);a.touch(1,172,100);draw(50);a.touch(0,172,100);draw();
+assert.equal(a.story(),5);
+a.scene(0);draw();tap(28,28);page(7);assert.equal(level(),5);
 tap(200,97);assert.equal(level(),4);
 tap(270,97);assert.equal(level(),5);
 tap(150,275);page(13);tap(410,30);page(21);
@@ -32,7 +43,14 @@ for(const y of [95,185,270]){
   const first=tap(260,278);page(20);
   if(y===95){
     assert(!first.equals(draw(370)));tap(423,25);
-    assert(draw(70).equals(draw(650)));tap(212,275);
+    // Willow breathes in the pause card. The label and controls stay put.
+    const before=draw(70),after=draw(650);
+    assert(!before.equals(after));
+    for(let row=0;row<320;row++){
+      const offset=(480*row+160)*2;
+      assert(before.subarray(offset,offset+640).equals(after.subarray(offset,offset+640)));
+    }
+    tap(212,275);
     a.touch(1,175,230);draw(220);a.touch(0,174,240);
   }else if(y===185) assert(!first.equals(tap(50,118)));
   else assert(!first.equals(tap(362,188)));
@@ -49,4 +67,4 @@ for(const id of [1,4]){
   }
   assert(max>450 && max<=30000);
 }
-console.log("PASS standalone HTML, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");
+console.log("PASS standalone HTML, ten star surprises, boop, flick, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");

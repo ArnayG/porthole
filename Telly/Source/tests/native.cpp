@@ -32,6 +32,7 @@ static void tap(A a){
     for(int i=0;i<w.targets;i++){
         const auto &b=w.buttons[i];if(b.action!=a)continue;
         int x=b.x+b.w/2,y=b.y+b.h/2;
+        if(a==A::Willow){x=73;y=116;}
         w.touch(true,x,y);w.touch(false,x,y);w.advance(w.now+153);return;
     }
     std::fprintf(stderr,"Missing action %d page %d\n",int(a),int(w.page));std::abort();
@@ -44,7 +45,7 @@ int main(){
     auto f=std::fopen("main/art.bin","rb");assert(f);assert(std::fread(art.data(),1,art.size(),f)==art.size());std::fclose(f);
     w.hw.codec=w.hw.touch=w.hw.store=true;
     w.advance(0);show("First-boot");assert(!w.voice&&!w.hw.online&&w.minutes()<0);
-    tap(A::Cardinal);assert(w.phrase.used && w.phrase.ids[0]==words::ready);w.phrase.used=0;
+    tap(A::Willow);assert(w.phrase.used && w.phrase.ids[0]==words::ready);w.phrase.used=0;
     w.now=2030;show("Blink");
     w.now=2720;w.hw.playing=true;show("Speaking");w.hw.playing=false;
     tap(A::Clock);show("Set-time");tap(A::Hour);tap(A::Ten);tap(A::Half);tap(A::Apply);
@@ -125,11 +126,12 @@ int main(){
     std::strcpy(wx.place,"Seattle, US");
     for(int i=0;i<4;i++){wx.hours[i]=10+3*i;wx.codes[i]=i==0?2:i==1?1:i==2?45:80;wx.upcoming[i]=6-2*i;}
     show("Weather");tap(A::Units);assert(w.celsius);tap(A::Units);tap(A::Back);
-    show("Clock");w.phrase.used=0;tap(A::Cardinal);assert(w.phrase.used==4);w.phrase.used=0;
-    w.hw.mic=Mic::Listening;w.voice=true;show("Listening");tap(A::Cardinal);assert(w.request==Request::VoiceOnce);
+    show("Clock");w.phrase.used=0;tap(A::Willow);assert(w.phrase.used==4);w.phrase.used=0;
+    w.hw.mic=Mic::Listening;w.voice=true;show("Listening");tap(A::Willow);assert(w.request==Request::VoiceOnce);
     w.voice=false;w.hw.mic=Mic::Off;w.request=Request::None;tap(A::Voice);show("Voice-off");tap(A::Enable);assert(w.voice);
     w.hw.mic=Mic::Waiting;w.advance(w.now+3000);show("Voice-on");tap(A::Help);show("Commands");tap(A::Back);tap(A::Back);
-    show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used==5);
+    if(w.page==Page::Settings)tap(A::Back);
+    assert(w.page==Page::Home);show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used==5);
     w.command(Command::Night);show("Night");tap(A::Rain);assert(w.rainEnd);
     w.advance(w.now+901000);assert(!w.rainEnd);tap(A::Close);
     w.hw.epoch+=7201;assert(!w.weatherFresh());tap(A::Weather);show("Stale");

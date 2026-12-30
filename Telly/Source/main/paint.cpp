@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "atlas.hpp"
+#include "pose.hpp"
 #include "registration.hpp"
 #include <cstdio>
 #include <cstring>
@@ -40,8 +41,8 @@ struct Canvas {
     void image(Image which,int x,int y){
         auto &d=atlas::images[which];
         const auto *src=reinterpret_cast<const Color*>(art+d.rgb);
-        if(x==0&&y==0&&!d.mask&&d.width==width&&d.height==height){
-            std::memcpy(out,src,framePixels*2);return;
+        if(x==0&&y>=0&&!d.mask&&d.width==width&&unsigned(y)+d.height<=height){
+            std::memcpy(out+width*y,src,width*d.height*2);return;
         }
         unsigned k=0;
         for(unsigned j=0;j<d.height;j++)for(unsigned i=0;i<d.width;i++,k++)
@@ -96,60 +97,15 @@ struct Canvas {
         text(x-18,y,time,Font::digits,c);
         text(x+total/2+4,y,t<720?"AM":"PM",Font::label,c);
     }
-    void home(){
-        image(Image::day,0,0);
-        // Snow drifts behind the host. Keep the clock and touch areas clear.
-        for(int n=0;n<36;n++){
-            const int y=int((n*103+w.now/(31+n%5*8))%221);
-            const int drift=int((w.now/132+n*13)%54);
-            const int x=(n*83+(drift>27?54-drift:drift))%485;
-            if(x>210&&x<461&&y<60)continue;
-            dot(x,y,0xffff,225);dot(x+1,y,0xffff,200);dot(x,y+1,0xffff,200);
-            if(n%3==1){dot(x+1,y+1,0xffff,255);dot(x+2,y,0xffff,150);dot(x,y-1,0xffff,150);}
-        }
-        box(0,219,480,22,rgb(0xc57648));box(0,218,480,6,rgb(0xfbad63));
-        const int t=int(w.now%6100);
-        Image pose=Image::host;
-        if(w.hw.mic==Mic::Listening)pose=Image::listen;
-        else if(w.hw.playing)pose=(w.now/150%3==0)?Image::host:Image::call;
-        else if(t>=1970 && t<2140)pose=Image::blink;
-        else if((t>=1750 && t<2440)||(t>=4690 && t<5180))pose=Image::nod;
-        box(14,221,182,10,rgb(0x8b4436),5);image(pose,9,19);
-        hit(A::Cardinal,4,60,202,176);
-        box(7,7,49,45,pine,13);image(Image::gear,18,16);hit(A::Settings,0,0,61,58);
-        date(345,36,navy);clock(345,111,navy,w.minutes());
-        if(w.minutes()>=0)hit(A::Clock,209,4,271,124);
-        char textbuf[52]{};
-        if(w.active()){
-            int s=int((w.remaining()+999)/1000);
-            std::snprintf(textbuf,sizeof textbuf,"%s %02d:%02d",w.paused?"Paused":"Timer",s/60,s%60);
-        }else if(w.weatherFresh()){
-            auto &wx=w.hw.weather;std::snprintf(textbuf,sizeof textbuf,"%d %c   %s",displayTemp(wx.temp,w.celsius),w.celsius?'C':'F',condition(wx.code));
-        }else std::snprintf(textbuf,sizeof textbuf,"%s",w.hw.weather.havePlace?"Weather":"Set up weather");
-        button(w.active()?A::Timer:A::Weather,224,128,231,48,textbuf,w.active()?gold:paper,navy,Font::body);
-        const bool mic=w.voice && w.hw.mic!=Mic::Failed;
-        box(243,186,195,45,pine,18);
-        image(Image::mic,255,196);
-        if(!mic)for(int n=0;n<21;n++)box(255+n,197+n,3,3,gold);
-        text(352,215,mic?(w.hw.mic==Mic::Starting?"Starting...":"Hey, Willow"):"Voice off",Font::label,milk);
-        hit(A::Voice,243,186,195,45);
-        static constexpr A nav[]={A::Weather,A::Timer,A::Games,A::Night};
-        static constexpr const char *names[]={"Weather","Timer","Games","Night"};
-        box(0,240,480,80,pine);
-        for(int i=0;i<4;i++){
-            if(i)box(i*120,253,1,52,leaf);
-            image(Image(int(Image::weather)+i),i*120+45,250);
-            text(i*120+60,305,names[i],Font::body,milk);
-            hit(nav[i],120*i,240,120,80);
-        }
-    }
+    #include "cub_paint.inc"
+    #include "window.inc"
     void timer(){
         const bool done=w.page==P::Finished;
         box(0,0,width,height,done?rgb(0xffe1aa):paper);head("Timer");
         const int seconds=w.active()?int((w.remaining()+999)/1000):w.preset;
         char buf[20]{};std::snprintf(buf,sizeof buf,"%02d:%02d",seconds/60,seconds%60);
         if(done){
-            image(Image::small,22,81);text(304,155,"Time's up!",Font::big,navy);
+            cub(Story::Win,int(w.now%2670),93,135,.68f);text(304,155,"Time's up!",Font::big,navy);
             pair(A::Done,w.returnGame?"Back to game":"Done",A::Repeat,"Repeat",orange);return;
         }
         text(240,80,w.paused?"Paused":w.deadline?"Counting down":"Set a timer",Font::body,rust);
@@ -195,19 +151,30 @@ struct Canvas {
         pair(A::Network,"Location",A::Refresh,"Refresh");
     }
     void nightPage(){
-        box(0,0,width,height,night);head("Night shift",gold);
-        box(380,56,53,53,gold,26);box(398,40,53,53,night,26);
-        for(auto p:{Point{50,90},Point{21,190},Point{122,74},Point{440,138},Point{387,190},Point{330,64}})
-            box(p.x,p.y,3,3,gold);
-        clock(240,145,gold,w.minutes());date(240,183,gold);
+        box(0,0,width,height,rgb(0x0b1a30));head("Night shift",gold);
+        // Keep this dim and quiet. Slow breathing follows the same clock as
+        // the dream bubble. No tap here can enable voice.
+        for(int i=0;i<33;i++){
+            const int x=13+i*89%459, y=61+(i*127)%157;
+            if((x>211&&y<191)||(x<174&&y>114))continue;
+            dot(x,y,gold,132);
+            if(!(i%6))layer(Image::spark,{float(x),float(y),0,.29f,.29f},178);
+        }
+        box(126,64,32,32,gold,16);box(136,58,30,30,rgb(0x0b1a30),15);
+        if(w.rainEnd)for(int i=0;i<14;i++){
+            const int y=55+(i*137+int(w.now/26%118))%118,x=22+i*123%176;
+            for(int k=0;k<6;k++)dot(x-(k>>1),y+k,rgb(0x75c8dc),105);
+        }
+        cub(Story::Bed,0,103,120,.81f);
+        layer(Image::quilt,{105,226});
+        clock(350,144,gold,w.minutes());date(351,180,gold);
         char txt[42]{};int n=int(max(0,int((w.rainEnd-w.now)/1000)));
         if(w.rainEnd)std::snprintf(txt,sizeof txt,"Rain   %02d:%02d",n/60,n%60);
-        else std::snprintf(txt,sizeof txt,"Soft rain for 15 minutes");
-        text(240,221,txt,Font::label,orange);
+        else std::snprintf(txt,sizeof txt,"15 minutes of rain");
+        text(348,217,txt,Font::label,orange);
         button(A::Rain,13,251,219,57,w.rainEnd?"Stop rain":"Play rain",dark,gold);
         button(A::Close,242,251,225,57,"Lights on",pine,milk);
     }
-
     void gift(){
         box(0,0,width,height,paper);
         const auto n=w.hw.note;

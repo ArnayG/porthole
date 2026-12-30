@@ -9,6 +9,7 @@
 #include "esp_log.h"
 #include "esp_psram.h"
 #include "esp_timer.h"
+#include "esp_random.h"
 #include "esp_rom_crc.h"
 #include <cinttypes>
 #include "miniz.h"
@@ -88,6 +89,7 @@ extern "C" void app_main(){
         w.hw.codec=initSound(w);
         w.hw.touch=startTouch();
     }
+    w.pal.seed(esp_random());
     w.advance(nowMs());
     if(!settings)w.message("Settings memory unavailable");
     else if(!w.hw.codec)w.message("Sound unavailable");

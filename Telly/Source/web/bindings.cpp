@@ -19,6 +19,7 @@ willow::Mixer mixer(clips);
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
+int recentVoice=0;
 
 void city(){
     auto &wx=w.hw.weather;
@@ -37,9 +38,9 @@ void city(){
 }
 void reset(){
     auto time=w.now;
-    w=World{};w.now=time;
+    w=World{};w.now=time;w.pal.begin(Story::Hello,time);
     w.hw.touch=w.hw.codec=w.hw.store=true;
-    sample=false;listenUntil=0;recordAt=-1;
+    sample=false;listenUntil=0;recordAt=-1;recentVoice=0;
     mixer=willow::Mixer(clips);
 }
 void hardware(){
@@ -96,6 +97,8 @@ void hardware(){
 }
 }
 #define EXPORT(name) extern "C" __attribute__((export_name(#name)))
+EXPORT(story) int story(){return int(w.pal.scene);}
+EXPORT(seed) void seed(unsigned dice){w.pal.seed(dice);}
 EXPORT(artwork) uint8_t *artwork(){return art;}
 EXPORT(voices) uint8_t *voices(){return clips;}
 EXPORT(artBytes) int artBytes(){return sizeof art;}
@@ -115,7 +118,15 @@ EXPORT(touch) void touch(int down,int x,int y){
     hardware();
 }
 EXPORT(samples) int16_t *samples(){
-    for(int i=0;i<10;++i)mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now);
+    // Browser queues audio in 100 ms slices. Delay the envelope one
+    // block to line up with scheduled playback.
+    w.hw.speech=recentVoice;
+    int sum=0;
+    for(int i=0;i<10;++i){
+        mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now);
+        sum+=mixer.expression();
+    }
+    recentVoice=sum/10;
     return audio;
 }
 EXPORT(scene) void scene(int n){

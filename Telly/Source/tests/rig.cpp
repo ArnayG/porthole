@@ -25,6 +25,24 @@ void observe(port::World &w){
         if(!board::voiceReady())return;
         CHECK(duty==628);
         printf("RIG ready. Cold start, mic off, no Wi-Fi\n");fflush(stdout);
+        // Drive the actual I2C filter through the on-screen star. Any
+        // story can be selected. Neither the mic nor speaker should start.
+        contact=w.pal.pinY*480+w.pal.pinX+1;go(195);step=70;break;
+    case 70:
+        CHECK(w.pal.holding() && !countIn);contact=0;go(335);break;
+    case 71:
+        CHECK(!w.pal.holding() && w.pal.scene>=port::Story::Drift && w.pal.scene<=port::Story::Pilot);
+        CHECK(!audible && !countIn && !w.voice);last=frames;
+        contact=210*480+169+1;go(190);break;
+    case 72:
+        CHECK(w.pal.holding());contact=96*480+169+1;go(165);break;
+    case 73:
+        contact=0;go(338);break;
+    case 74:
+        CHECK(w.pal.scene==port::Story::Toss && w.page==P::Home && !w.voice);
+        CHECK(!audible && !countIn && frames>last);
+        printf("RIG cub star and paw flick passed through the touch filter. Quiet audio, mic off.\n");
+        step=0;
         w.act(A::SoundDown);w.act(A::Dim);
         w.act(A::Timer);go(100);break;
     case 1:{

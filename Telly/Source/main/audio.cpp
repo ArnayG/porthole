@@ -37,7 +37,7 @@ uint8_t *workspace=nullptr;
 
 i2s_chan_handle_t tx=nullptr,rx=nullptr;
 i2c_master_dev_handle_t codec=nullptr;
-std::atomic<int> volume{5},peak{0},length{0},duration{0};
+std::atomic<int> volume{5},peak{0},jaw{0},length{0},duration{0};
 std::atomic<bool> live{false},speaker{false},rain{false},rxOn{false},once{false},fault{false};
 std::atomic<Note> note{Note::Idle};
 std::atomic<bool> stopRecord{false},listening{false},audioBusy{false};
@@ -243,6 +243,7 @@ void runSound(void*){
         }
         const bool rainy=rain&&!record;
         mix.mix(outBuf,volume,rainy);
+        jaw=mix.expression();
         const bool audible=(!record && volume>0 && (tail>0||mix.raining()));
         gpio_set_level(amp,audible?0:1);
         speaker=mix.playing()||tail>0;
@@ -351,7 +352,7 @@ void soundLoop(port::World &w){
     }
     if(h.hasNote!=(duration>0)){h.hasNote=duration>0;w.dirty=true;}
     if(h.playing!=speaker){h.playing=speaker;w.dirty=true;}
-    h.recorded=length;h.peak=peak;
+    h.recorded=length;h.peak=peak;h.speech=jaw;
     volume=w.volume;
     rain=w.rainEnd>w.now && w.page==Page::Night;
     // No command recognition on setup, typed text, confirmation screens,

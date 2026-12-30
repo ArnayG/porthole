@@ -1,6 +1,6 @@
 {
   "flash_bytes": 16777216,
-  "used_payload_bytes": 9132913,
+  "used_payload_bytes": 9199825,
   "reserved_two_note_slots": 2097152,
   "sections": [
     {
@@ -18,8 +18,8 @@
     {
       "file": "willow.bin",
       "address": "0x10000",
-      "bytes": 6055504,
-      "sha256": "61920c28cbd048ef37f7dbf74b90ddc359b4f31bf7b58896fbfe33bf90dfb000"
+      "bytes": 6122416,
+      "sha256": "bdbea241dae2f742c719301243b08ba437047eedb04ee82e24c5c1df98a3cb15"
     },
     {
       "file": "srmodels/srmodels.bin",

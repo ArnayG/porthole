@@ -98,7 +98,7 @@ footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-wid
 <button data-id="4">Bedside rain</button>
 <button data-id="5">Stanford Wi-Fi</button>
 </nav>
-<footer>Adjust volume in Settings on the screen. The preview uses sample weather and simulates the microphone and Wi-Fi. Scene shortcuts reset the preview.</footer>
+<footer>Tap a cheek to hear Willow. Flick up from a paw to toss snow. Volume is in Settings. The preview simulates weather, voice input and Wi-Fi.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -107,7 +107,7 @@ const $=s=>document.querySelector(s),canvas=$("canvas"),ctx=canvas.getContext("2
 const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1,lastAudio=0;
-const names=["Tap Willow to hear a greeting, or set the time on screen.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address."];
+const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -155,14 +155,14 @@ async function start(){
  api=res.instance.exports;api._initialize();
  const memory=new Uint8Array(api.memory.buffer);
  memory.set(decode("__ART__"),api.artwork());memory.set(decode("__WORDS__"),api.voices());
- api.scene(0);origin=performance.now();paint();
+ api.scene(0);api.seed(Date.now()>>>0);origin=performance.now();paint();
  canvas.onpointerdown=e=>{if(down!==-1)return;down=e.pointerId;canvas.setPointerCapture(down);event(e,1)};
  canvas.onpointermove=e=>{if(e.pointerId===down)event(e,1)};
  canvas.onpointerup=e=>{if(e.pointerId===down){down=-1;event(e,0)}};
  canvas.onpointercancel=e=>{if(e.pointerId===down){down=-1;event(e,-1)}};
  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
-   const id=Number(b.dataset.id);previous=-1;api.scene(id);paint();
-   if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap Willow to hear the report.";
+   const id=Number(b.dataset.id);previous=-1;api.scene(id);api.seed(Date.now()>>>0);paint();
+   if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap a cheek to hear the report.";
  });
  $("#screen").onclick=()=>{
     const zoom=document.querySelector("main").classList.toggle("screenonly");
@@ -174,7 +174,7 @@ async function start(){
   try{
     audioCtx=new AudioContext();await audioCtx.resume();playing=true;
     $("#audio").setAttribute("aria-pressed","true");$("#audio span").textContent="Sound on";
-    if(previous===0)$("#hint").textContent="Tap Willow to hear the time or a greeting.";
+    if(previous===0)$("#hint").textContent="Tap a cheek for a greeting or the time. Tap the star for a surprise.";
   }catch{stopSound();$("#hint").textContent="Browser sound unavailable."}
  };
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stopSound()});

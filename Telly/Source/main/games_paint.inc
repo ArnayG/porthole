@@ -78,7 +78,8 @@
             }
             title=main;
         }
-        if(end || pause)image(Image::small,25,88);
+        if(end) cub(Story::Win,int(w.now%2670),86,136,.54f);
+        else if(pause) cub(Story::Bed,0,82,132,.54f);
         else if(g.kind==Game::Flight){
             image(Image::glint,84,91);image(Image::fly0,36,124);
             for(int j=0;j<4;j++)box(22+6*j,142+j*3,10,2,leaf);

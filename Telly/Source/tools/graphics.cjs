@@ -17,32 +17,16 @@ function sprite(name,src,w,solid=false){
  drawings.push([name,w,h,start,solid?0:push(alpha)]);
 }
 function shape(svg){return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke="#ffdc84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">${svg}</svg>`}
-const bird=fs.readFileSync('art/willow.svg'),sky=fs.readFileSync('art/day.svg');
-sprite('day',sky,480,true);sprite('host',bird,202);sprite('small',bird,118);
+const sky=fs.readFileSync('art/day.svg');
+sprite('day',sky,480,true);
 sprite('weather',shape('<path d="M14 11a4.5 4.5 0 1 0-8 3M10 2V1M3 5 2 4m15 1 1-1M2 11H1m17-1h2M8 21h10a3.5 3.5 0 1 0-.4-7 4.5 4.5 0 0 0-8.5-.5A3.8 3.8 0 1 0 8 21Z"/>'),29);
 sprite('timer',shape('<circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 4v4l3 2m3-8 2-2"/>'),29);
 sprite('games',shape('<path d="M7 6H17Q21 6 22 14L22 17Q22 22 17 18L15 16H9L6 19Q1 21 2 15L3 10Q4 6 7 6Z"/><path d="M6 11H10 M8 9V13 M15 12H15.2 M18 10H18.2" />'),29);
 sprite('moon',shape('<path d="M20.5 14.3A9 9 0 0 1 9.7 3.5a9 9 0 1 0 10.8 10.8Z"/><path d="M17 3v5m-2.5-2.5h5"/>'),29);
 sprite('gear',shape('<path d="M10 3h4l1 3 3 1 2-1 2 4-2 2v1l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2l-2-2 2-4 3 1 2-1z"/><circle cx="12" cy="12" r="3.3"/>'),26);
 sprite('mic',shape('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 9v2a7 7 0 0 0 14 0V9M12 18v4m-4 0h8"/>'),24);
-// Animate the cardinal itself. The desk, body, microphone and scarf stay fixed.
-// A different pose only changes the head and the moving half of the beak.
-function pose(name, tilt, blink=false, talk=false, listen=false) {
- let src=bird.toString();
- src=src.replace('<!-- Crest -->','<g transform="rotate('+tilt+' 110 137)">')
-        .replace('<!-- Winter scarf -->','</g>');
- if(blink)src=src.replace(/<ellipse cx="137".*?<path d="M120 62/s,
-      '<path d="M124 87Q137 101 150 87" fill="none" stroke="#fff2cc" stroke-width="5"/><path d="M120 62');
- if(talk)src=src.replace('<path d="M158 104L190 107Q181 122 164 123Z" fill="#f38a35"/>',
-      '<path d="M158 103L189 106L178 119L163 122Z" fill="#942940"/><path d="M160 107L187 116Q178 130 163 126Z" fill="#f38a35"/>');
- if(listen)src=src.replace('fill="#b95d38"','fill="#3fe592"').replace('cx="142" cy="91"','cx="139" cy="87"').replace('cx="145" cy="86"','cx="142" cy="82"');
- sprite(name,src,202);
-}
-pose('nod',3);
-pose('blink',3,true);
-pose('call',-3,false,true);
-pose('listen',-5,false,false,true);
 require('./game_art.cjs')(sprite);
+require('./lodge_art.cjs')(sprite);
 async function build(){
  const data=await woff2.decompress(fs.readFileSync('art/bold.woff2'));
  const face=ot.parse(data.buffer.slice(data.byteOffset,data.byteOffset+data.length));

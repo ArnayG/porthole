@@ -42,6 +42,7 @@ class Mixer {
     Playback play{};
     int position=0, word=0, level=0, wet=0, gap=0, bell=0;
     unsigned rainPosition=0;
+    int jaw=0;
     Ima speech{},shower{words::rainSeed,words::rainIndex};
     uint32_t phase=0;
     static int pulse(uint32_t p){
@@ -88,21 +89,29 @@ class Mixer {
 public:
     explicit Mixer(const uint8_t *clips):bank(clips){}
     void replace(const Playback &p){
-        play=p;word=position=gap=0;phase=0;speech={};bell=p.chime?6400:0;
+        play=p;jaw=0;word=position=gap=0;phase=0;speech={};bell=p.chime?6400:0;
         if(!play.pcm)play.size=0;
         if(play.size)play.phrase.used=0;
     }
     bool playing()const{return bell || position<play.size || word<play.phrase.used;}
     bool raining()const{return wet>0;}
+    int expression()const{return jaw;}
     void mix(int16_t *out,int volume,bool rain){
+        int energy=0;
         const int target=port::clamp(volume,0,10)*160;
         for(int i=0;i<frames;i++){
             level+=port::clamp(target-level,-5,5);
             wet+=port::clamp((rain?8192:0)-wet,-1,1);
-            const int s=foreground()+(wet?weather():0);
+            const int dry=foreground();
+            energy+=dry<0?-dry:dry;
+            const int s=dry+(wet?weather():0);
             const int16_t sample=int16_t(port::clamp(s*level/1600,-30000,30000));
             out[2*i]=out[2*i+1]=sample;
         }
+        // Drive Willow from the active phrase before volume and ambient rain.
+        // A fast attack and a slower release keep consonants visible at LCD rates.
+        const int open=play.size?0:port::clamp((energy/frames-130)/42,0,100);
+        jaw=port::max(open,jaw-13);
     }
 };
 

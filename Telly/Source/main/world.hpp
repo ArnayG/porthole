@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "words.hpp"
 #include "games.hpp"
+#include "companion.hpp"
 
 namespace port {
 constexpr int width=480,height=320,framePixels=width*height;
@@ -19,7 +20,7 @@ enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Cloc
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Cardinal,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Cell=500,Key=1000 };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
 enum class Mic { Off,Starting,Waiting,Listening,Failed };
@@ -49,13 +50,14 @@ struct Hardware {
  Link net=Link::Off;
  char station[18]{};
  Weather weather;
- int recorded=0,peak=0;
+ int recorded=0,peak=0,speech=-1;
  int64_t epoch=0;
 };
 struct Target {Action action;int x,y,w,h;};
 struct World {
  Hardware hw;
  Arcade game;
+ Companion pal;
  bool returnGame=false;
  Page page=Page::Home;
  bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
@@ -86,7 +88,7 @@ struct World {
  void change(Page p);
  void message(const char *str);
  void touch(bool pressed,int x,int y);
- void cancelTouch(){armed=Action::None;down=false;}
+ void cancelTouch(){armed=Action::None;down=false;pal.heldAt=-1;}
  void act(Action a);
  void command(Command cmd);
  void sayTime();

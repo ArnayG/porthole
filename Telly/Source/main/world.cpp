@@ -63,6 +63,7 @@ void World::change(P p){
     if((page==P::Network || page==P::Keyboard || page==P::ConfirmNetwork) && p!=P::ConfirmNetwork && p!=P::Keyboard && p!=P::Network && p!=P::Forget)
         std::memset(password,0,sizeof password);
     if(page==P::Keyboard && p!=page){std::memset(entry,0,sizeof(entry));entrySize=0;}
+    if(p==P::Home && page!=P::Home)pal.begin(Story::Glance,now);
     page=p;dirty=true;targets=0;bannerEnd=0;cancelTouch();
 }
 void World::message(const char *str){
@@ -78,11 +79,22 @@ Action World::hit(int x,int y)const{
 void World::touch(bool pressed,int x,int y){
     if(pressed&&!down){
         sx=x;sy=y;started=page;armed=hit(x,y);down=true;
+        if(page==P::Home && armed==A::Willow){pal.startTouch(now,x,y);dirty=true;}
         if(page==P::PlayGame && armed==A::Steer)game.steer(y);
         return;
     }
     if(!down)return;
     if(armed==A::Steer&&page==P::PlayGame){game.steer(y);down=pressed;return;}
+    if(page==P::Home&&armed==A::Willow){
+        pal.move(clamp(x,0,width-1),clamp(y,0,height-1));dirty=true;
+        if(pressed)return;
+        down=false;armed=A::None;
+        if(x<0||y<0||x>=width||y>=height){pal.heldAt=-1;return;}
+        const bool simple=pal.trail<29 && now-pal.heldAt<560;
+        const bool report=pal.finishTouch(now,x,y,sx,sy);
+        if(report || (simple&&hw.playing))act(A::Willow);
+        return;
+    }
     if((x-sx)*(x-sx)+(y-sy)*(y-sy)>24*24)armed=A::None;
     if(pressed)return;
     down=false;
@@ -120,13 +132,20 @@ void World::sayWeather(){
 }
 void World::advance(int64_t ms){
     now=ms;
+    if(page==P::Home)pal.step(ms);
     if(page==P::PlayGame){
         const auto old=game.stage;const int hide=game.hideAt;
         game.update(ms);
         if(old!=game.stage || (hide && !game.hideAt))dirty=true;
     }
     const bool animating=page==P::PlayGame && game.kind==Game::Flight && game.stage==Stage::Play;
-    if(now>=nextPaint){dirty=true;nextPaint=now+(animating?48:page==P::Home?120:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500);}
+    if(now>=nextPaint){
+        const bool mascot=page==P::PlayGame && (game.stage==Stage::End || game.stage==Stage::Pause);
+        const bool moving=page==P::Home && (pal.holding()||pal.scene!=Story::Rest||hw.playing||hw.mic==Mic::Listening);
+        const int period=animating?48:moving?54:page==P::Home?88:page==P::Night?154:
+                         page==P::Finished||mascot?78:page==P::Games?125:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500;
+        dirty=true;nextPaint=now+period;
+    }
     if(bannerEnd && now>=bannerEnd){bannerEnd=0;dirty=true;}
     if(rainEnd && now>=rainEnd){rainEnd=0;dirty=true;}
     if(page==P::Record && hw.note==Note::Review)change(P::Review);
@@ -243,7 +262,7 @@ void World::act(Action a){
                page==P::CityChoice||page==P::ConfirmNetwork||page==P::Forget?P::Network:
                page==P::Network||page==P::Voice||page==P::SetTime?P::Settings:P::Home);
         break;
-    case A::Cardinal:
+    case A::Willow:
         if(hw.playing)doRequest(R::Stop);
         else if(voice)doRequest(R::VoiceOnce);
         else if(minutes()>=0){sayTime();if(weatherFresh())sayWeather();}
