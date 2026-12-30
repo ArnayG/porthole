@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-<title>Willow · Pine TV preview</title>
+<title>Telly · Pine TV preview</title>
 <style>
 @font-face{font-family:Atkinson;src:url(data:font/woff2;base64,__TYPE__) format("woff2");font-weight:700}
 :root{--pine:#10483f;--ink:#143b46;--fog:#e1f0ec;--snow:#fff9ea;--gold:#ffdc84}
@@ -42,7 +42,7 @@ footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-wid
 </style>
 <main>
 <header>
-<h1>Willow</h1>
+<h1>Telly</h1>
 <button id="screen" aria-pressed="false">Screen only</button>
 <button id="audio" aria-pressed="false" title="Toggle browser sound">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -94,11 +94,12 @@ footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-wid
 <button data-id="0">Fresh start</button>
 <button data-id="1">Morning report</button>
 <button data-id="2">5s timer</button>
+<button data-id="6">Cabin</button>
 <button data-id="3">Games</button>
 <button data-id="4">Bedside rain</button>
 <button data-id="5">Stanford Wi-Fi</button>
 </nav>
-<footer>Tap a cheek to hear Willow. Flick up from a paw to toss snow. Volume is in Settings. The preview simulates weather, voice input and Wi-Fi.</footer>
+<footer>Tap a cheek to hear Telly. Flick up from a paw to toss snow. Volume is in Settings. The preview simulates weather, voice input and Wi-Fi.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -106,8 +107,9 @@ footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-wid
 const $=s=>document.querySelector(s),canvas=$("canvas"),ctx=canvas.getContext("2d",{alpha:false});
 const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
-let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1,lastAudio=0;
-const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address."];
+let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1;
+const mouths=[];
+const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -127,22 +129,29 @@ function paint(){
 }
 function stopSound(){
  if(audioCtx)audioCtx.close();
- audioCtx=null;playing=false;scheduled=0;
+ audioCtx=null;playing=false;scheduled=0;mouths.length=0;api.lips(-1);
  $("#audio").setAttribute("aria-pressed","false");$("#audio span").textContent="Sound off";
 }
 function sound(){
- if(!playing||!audioCtx||audioCtx.state!=="running"){
-  if(performance.now()-lastAudio>=98){api.samples();lastAudio=performance.now();}
-  return;
+ const ac=playing&&audioCtx?.state==="running"?audioCtx:null;
+ const t=ac?ac.currentTime:performance.now()/1000;
+ if(scheduled<t-.2||scheduled>t+.5){scheduled=0;mouths.length=0}
+ if(scheduled<t)scheduled=t+(ac ? .015 : 0);
+ while(scheduled<t+(ac ? .085 : .025)){
+   const data=new Int16Array(api.memory.buffer,api.samples(),3200);
+   const levels=new Int8Array(api.memory.buffer,api.shapes(),10).slice();
+   mouths.push({at:scheduled,levels});
+   if(ac){
+     const source=ac.createBufferSource(),b=ac.createBuffer(1,1600,16000),a=b.getChannelData(0);
+     for(let i=0;i<1600;i++)a[i]=data[i*2]/32768;
+     source.buffer=b;source.connect(ac.destination);source.start(scheduled);
+   }
+   scheduled+=.1;
  }
- const ac=audioCtx;
- if(scheduled<ac.currentTime)scheduled=ac.currentTime+.024;
- while(scheduled<ac.currentTime+.16){
-  const source=ac.createBufferSource(),b=ac.createBuffer(1,1600,16000),a=b.getChannelData(0);
-  const pcm=new Int16Array(api.memory.buffer,api.samples(),3200);
-  for(let i=0;i<1600;i++)a[i]=pcm[2*i]/32768;
-  source.buffer=b;source.connect(ac.destination);source.start(scheduled);scheduled+=.1;
- }
+ const audible=t-Math.min(.12,ac?.outputLatency||0);
+ while(mouths.length&&mouths[0].at+.1<=audible)mouths.shift();
+ const q=mouths[0];
+ api.lips(q&&q.at<=audible?q.levels[Math.min(9,Math.floor(100*(audible-q.at)))]:-1);
 }
 function event(e,n){
  if(!api)return;
@@ -161,7 +170,7 @@ async function start(){
  canvas.onpointerup=e=>{if(e.pointerId===down){down=-1;event(e,0)}};
  canvas.onpointercancel=e=>{if(e.pointerId===down){down=-1;event(e,-1)}};
  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
-   const id=Number(b.dataset.id);previous=-1;api.scene(id);api.seed(Date.now()>>>0);paint();
+   const id=Number(b.dataset.id);previous=-1;mouths.length=0;api.scene(id);api.seed(Date.now()>>>0);paint();
    if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap a cheek to hear the report.";
  });
  $("#screen").onclick=()=>{
@@ -172,13 +181,13 @@ async function start(){
  $("#audio").onclick=async()=>{
   if(playing){stopSound();return;}
   try{
-    audioCtx=new AudioContext();await audioCtx.resume();playing=true;
+    audioCtx=new AudioContext();await audioCtx.resume();mouths.length=0;scheduled=0;playing=true;
     $("#audio").setAttribute("aria-pressed","true");$("#audio span").textContent="Sound on";
     if(previous===0)$("#hint").textContent="Tap a cheek for a greeting or the time. Tap the star for a surprise.";
   }catch{stopSound();$("#hint").textContent="Browser sound unavailable."}
  };
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stopSound()});
- setInterval(()=>{if(!document.hidden){paint();sound()}},33);
+ setInterval(()=>{if(!document.hidden){sound();paint()}},33);
 }
 start().catch(()=>{$("#error").hidden=false});
 </script>

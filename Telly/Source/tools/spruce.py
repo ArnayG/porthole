@@ -1,4 +1,4 @@
-"""Render Willow's selected Spruce voice with Kokoro locally on a development Mac.
+"""Render Willow's earlier Spruce voice with Kokoro locally on a development Mac.
 No live inputs. Only the fixed English text in this file reaches the voice model.
 Requires Python 3.12, kokoro-onnx 0.4.9, numpy and scipy.
 """

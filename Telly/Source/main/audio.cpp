@@ -4,6 +4,9 @@
 #include "preferences.hpp"
 #include "storage.hpp"
 #include "voice.hpp"
+#include "wake_pattern.hpp"
+#include "nvs.h"
+#include <new>
 #include "driver/i2s_std.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
@@ -37,7 +40,7 @@ uint8_t *workspace=nullptr;
 
 i2s_chan_handle_t tx=nullptr,rx=nullptr;
 i2c_master_dev_handle_t codec=nullptr;
-std::atomic<int> volume{5},peak{0},jaw{0},length{0},duration{0};
+std::atomic<int> volume{5},peak{0},jaw{-1},length{0},duration{0};
 std::atomic<bool> live{false},speaker{false},rain{false},rxOn{false},once{false},fault{false};
 std::atomic<Note> note{Note::Idle};
 std::atomic<bool> stopRecord{false},listening{false},audioBusy{false};
@@ -116,20 +119,28 @@ bool enableInput(){
 void invalidateVoice(){
     ++session;listening=false;incoming=Command::Invalid;
 }
+#include "wake_service.inc"
 void recognizeTask(void*){
     Input block{};unsigned previous=0;
     for(;;){
-        if(xQueueReceive(spoken,&block,pdMS_TO_TICKS(125))!=pdTRUE){
+        if(wake)wake->sync();
+        if(xQueueReceive(spoken,&block,pdMS_TO_TICKS(45))!=pdTRUE){
             if(previous && (!live||previous!=session)){
                 clearRecognition();previous=0;
+                if(wake)wake->clearStream();
             }
             continue;
         }
         const auto id=block.generation;
         if(live && id==session && voiceReady()){
-            if(id!=previous){clearRecognition();previous=id;}
-            auto c=recognize(block.samples,frames,once.exchange(false));
-            if(live && id==session){
+            if(wake)wake->sync();
+            if(id!=previous){
+                clearRecognition();previous=id;
+                if(wake)wake->clearStream();
+            }
+            const bool tap=once.exchange(false);
+            auto c=wake?wake->process(block,tap):recognize(block.samples,frames,tap);
+            if(live && id==session && (!wake||wake->running())){
                 listening=awaitingCommand();
                 if(c!=Command::Invalid)incoming=c;
             }
@@ -181,7 +192,7 @@ void handleJob(const Job &j,Mixer &mix){
         break;
     default:break;
     }
-    if(j.sentence.used)mix.replace({j.sentence,nullptr,0,j.sentence.ids[0]==words::done});
+    if(j.sentence.used)mix.replace({j.sentence,nullptr,0,j.sentence.rings()});
 }
 
 void runSound(void*){
@@ -243,7 +254,7 @@ void runSound(void*){
         }
         const bool rainy=rain&&!record;
         mix.mix(outBuf,volume,rainy);
-        jaw=mix.expression();
+        jaw=mix.mouth();
         const bool audible=(!record && volume>0 && (tail>0||mix.raining()));
         gpio_set_level(amp,audible?0:1);
         speaker=mix.playing()||tail>0;
@@ -269,6 +280,9 @@ bool captureRunning(){return rxOn.load();}
 bool initSound(port::World &w){
     if(size_t(endClips-clips)!=words::bytes || setupI2S()!=ESP_OK || setupCodec()!=ESP_OK)return false;
     hasArchive=loadArchive();
+    void* scratch=heap_caps_malloc(sizeof(WakeWorker),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(scratch){wake=new(scratch) WakeWorker{};wake->open();}
+    w.hw.learnAvailable=wake&&wake->prefs;
     w.hw.store=hasArchive;w.hw.hasNote=duration>0;
     if(w.wrapped&&w.hw.hasNote)w.change(Page::Unwrap);
     else w.wrapped=false;
@@ -294,6 +308,7 @@ void soundLoop(port::World &w){
     auto r=w.request;
     w.request=Request::None;
     if(!h.codec){w.phrase.used=0;return;}
+    if(wake)wake->control(w);
     if(!w.voice||fault){
         if(live||requestOnce||once)muteMicrophone(w);
         if(fault)w.voice=false;
@@ -303,7 +318,7 @@ void soundLoop(port::World &w){
         w.message("Voice unavailable. Use touch.");
     }
     const auto command=incoming.exchange(Command::Invalid);
-    if(command!=Command::Invalid && r==Request::None && w.voice && live && !w.blocked()){
+    if(command!=Command::Invalid && r==Request::None && w.voice && live && !w.blocked() && w.page!=Page::Teach){
         w.command(command);
         r=w.request;w.request=Request::None;
     }
@@ -354,10 +369,11 @@ void soundLoop(port::World &w){
     if(h.playing!=speaker){h.playing=speaker;w.dirty=true;}
     h.recorded=length;h.peak=peak;h.speech=jaw;
     volume=w.volume;
-    rain=w.rainEnd>w.now && w.page==Page::Night;
+    rain=w.rainEnd>w.now && w.bedside();
     // No command recognition on setup, typed text, confirmation screens,
     // or during private note review, playback or storage.
-    const bool listen=w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
+    const bool captureHere=w.page!=Page::Teach || (wake && port::recording(w.lesson) && w.now-w.lessonSince>=64);
+    const bool listen=captureHere && w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
              w.page!=Page::Network && w.page!=Page::CityChoice && !speaker;
     if(live && !listen){live=false;invalidateVoice();}
     if(listen&&!live)live=true;

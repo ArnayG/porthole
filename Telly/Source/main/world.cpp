@@ -59,11 +59,14 @@ bool World::blocked()const{
 }
 void World::change(P p){
     if(returnGame && p!=P::Finished)returnGame=false;
-    if(page==P::Night && p!=page)rainEnd=0;
+    if(bedside()&&p!=P::Night&&p!=P::Breathe)rainEnd=0;
     if((page==P::Network || page==P::Keyboard || page==P::ConfirmNetwork) && p!=P::ConfirmNetwork && p!=P::Keyboard && p!=P::Network && p!=P::Forget)
         std::memset(password,0,sizeof password);
     if(page==P::Keyboard && p!=page){std::memset(entry,0,sizeof(entry));entrySize=0;}
-    if(p==P::Home && page!=P::Home)pal.begin(Story::Glance,now);
+    if(page==P::Teach||p==P::Teach){
+        takes=0;feedback[0]=0;lesson=Lesson::None;eraseQuestion=false;
+    }
+    if(p==P::Home && page!=P::Home)pal.rest(now);
     page=p;dirty=true;targets=0;bannerEnd=0;cancelTouch();
 }
 void World::message(const char *str){
@@ -104,6 +107,7 @@ void World::touch(bool pressed,int x,int y){
 }
 void World::startTimer(int seconds){
     if(active()){change(P::Timer);phrase.add(words::already);message("A timer is already set");return;}
+    session=Session::Ordinary;
     duration=clamp(seconds,1,99*60);deadline=now+duration*1000;paused=0;
     change(P::Timer);
     if(duration==5)phrase.add(words::fiveSec);
@@ -111,6 +115,14 @@ void World::startTimer(int seconds){
         if(duration>=60)phrase.add(words::Word(int(words::minutes1)+duration/60-1));
         phrase.add(words::startNow);
     }
+}
+void World::nookTimer(bool study){
+    if(active()){change(P::Nook);message("A timer is already set");return;}
+    startTimer(study?25*60:5*60);
+    session=study?Session::Study:Session::Tea;
+    phrase={};phrase.add(study?words::study:words::pauseTea);
+    pageAt=now;sipAt=-8000;
+    change(P::Nook);
 }
 void World::sayTime(){
     const int m=minutes();
@@ -132,7 +144,20 @@ void World::sayWeather(){
 }
 void World::advance(int64_t ms){
     now=ms;
-    if(page==P::Home)pal.step(ms);
+    if(showingReply!=hw.talking()){showingReply=hw.talking();dirty=true;nextPaint=ms;}
+    if(page==P::Home){
+        const bool attending=hw.playing||hw.mic==Mic::Listening;
+        // Give the cub a complete quiet interval after a reply. A deliberate
+        // gesture while stopping speech still gets its immediate reaction.
+        if(attending && !contact)pal.rest(ms);
+        if(contact && !attending && pal.scene==Story::Rest)pal.began=ms;
+        contact=attending;
+        if(!contact)pal.step(ms);
+    }else contact=false;
+    if(page==P::Teach){
+        if(!voice || hw.mic==Mic::Failed)change(P::Voice);
+        else if(recording(lesson) && ms-lessonSince>=5600)finishLesson(Answer::NoSpeech);
+    }
     if(page==P::PlayGame){
         const auto old=game.stage;const int hide=game.hideAt;
         game.update(ms);
@@ -142,7 +167,7 @@ void World::advance(int64_t ms){
     if(now>=nextPaint){
         const bool mascot=page==P::PlayGame && (game.stage==Stage::End || game.stage==Stage::Pause);
         const bool moving=page==P::Home && (pal.holding()||pal.scene!=Story::Rest||hw.playing||hw.mic==Mic::Listening);
-        const int period=animating?48:moving?54:page==P::Home?88:page==P::Night?154:
+        const int period=animating?48:showingReply?45:page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
                          page==P::Finished||mascot?78:page==P::Games?125:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500;
         dirty=true;nextPaint=now+period;
     }
@@ -154,12 +179,13 @@ void World::advance(int64_t ms){
     if(hw.net==Link::Place && (page==P::Network||page==P::Weather))change(P::CityChoice);
     if(deadline && now>=deadline){
         deadline=0;paused=0;
+        if(session==Session::Study&&chapters<999)chapters++;
         alarmPending=true;
         if(blocked()){
             message("Time is up");
             if(hw.note!=Note::Recording&&hw.note!=Note::Opening&&hw.note!=Note::Saving&&
                hw.note!=Note::Erasing&&page!=P::Review){
-                phrase.used=0;phrase.add(words::done);
+                phrase.used=0;phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
                 alarmPending=false;
             }
         }
@@ -167,14 +193,18 @@ void World::advance(int64_t ms){
     if(alarmPending&&!blocked()){
         if(page==P::PlayGame){game.pause();returnGame=true;}
         alarmPending=false;change(P::Finished);
-        phrase.used=0;phrase.add(words::done);
+        phrase.used=0;phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
     }
 }
 void World::command(Command c){
-    if(blocked()||c==C::Invalid)return;
+    if(blocked()||page==P::Teach||c==C::Invalid)return;
     int cmd=int(c);
     if(cmd>int(C::Minutes)&&cmd<=int(C::Minutes)+60){startTimer((cmd-int(C::Minutes))*60);return;}
     switch(c){
+    case C::Study:nookTimer(true);break;
+    case C::Tea:nookTimer(false);break;
+    case C::Nook:change(P::Nook);break;
+    case C::Breathe:act(A::Breathe);break;
     case C::Morning:change(P::Home);phrase.add(words::hello);sayTime();sayWeather();break;
     case C::Time:change(P::Home);sayTime();break;
     case C::Forecast:change(P::Weather);sayWeather();break;
@@ -213,6 +243,25 @@ void World::command(Command c){
     }
     dirty=true;
 }
+void World::finishLesson(Answer a){
+    if(page!=Page::Teach||lesson==Lesson::None)return;
+    const char* result="Try again";
+    if(a==Answer::Good){
+        switch(lesson){
+        case Lesson::First:takes=1;result="Got it. Same phrase once more.";break;
+        case Lesson::Second:takes=2;result="A match! Try it before saving.";break;
+        case Lesson::Save:takes=0;hw.learned=true;result="Saved on this TV.";break;
+        case Lesson::Forget:takes=0;hw.learned=false;result="Personal phrase removed.";break;
+        default:result="I heard you.";break;
+        }
+    }else if(a==Answer::Default)result="Heard Hi, Telly!";
+    else if(a==Answer::Personal)result="Your phrase matched!";
+    else if(a==Answer::Different)result=lesson==Lesson::Second?"Different sounds. Retry take two.":"No match. Try a little closer.";
+    else if(a==Answer::NoSpeech)result="Too quiet. Try a little closer.";
+    else if(a==Answer::Failed)result="Could not save that change.";
+    std::snprintf(feedback,sizeof feedback,"%s",result);
+    lesson=Lesson::None;dirty=true;
+}
 void World::keyboard(Input of){
     field=of;symbols=false;shift=false;
     const char *text=of==Input::City?city:of==Input::SSID?ssid:"";
@@ -249,7 +298,12 @@ void World::act(Action a){
     if(int(a)>=int(A::Cell)){if(page==P::PlayGame)game.press(int(a)-int(A::Cell));return;}
     switch(a){
     case A::Back:
+        if(page==P::Breathe){change(fromBreath);break;}
         if(page==P::PlayGame){change(P::Games);break;}
+        if(page==P::Teach){
+            if(lesson!=Lesson::Save&&lesson!=Lesson::Forget)change(P::Voice);
+            break;
+        }
         if(page==P::Finished && returnGame){change(P::PlayGame);break;}
         if(page==P::Keyboard){leaveKeyboard(false);break;}
         if(page==P::Record||page==P::Review){
@@ -268,6 +322,14 @@ void World::act(Action a){
         else if(minutes()>=0){sayTime();if(weatherFresh())sayWeather();}
         else phrase.add(words::ready);
         break;
+    case A::Nook:change(P::Nook);break;
+    case A::Study:nookTimer(true);break;
+    case A::Tea:nookTimer(false);break;
+    case A::Breathe:
+        if(page!=P::Breathe)fromBreath=page==P::Night?P::Night:page==P::Nook?P::Nook:P::Home;
+        breathAt=now;change(P::Breathe);break;
+    case A::PageTurn:pageAt=now;sipAt=-8000;break;
+    case A::Cocoa:if(now-sipAt>4500)sipAt=now;break;
     case A::Weather:change(P::Weather);break;
     case A::Timer:change(P::Timer);break;
     case A::Gift:change(P::Gift);break;
@@ -284,6 +346,29 @@ void World::act(Action a){
     case A::Steer:break;
     case A::Night:change(P::Night);break;
     case A::Voice:change(P::Voice);break;
+    case A::Sense:if(page==P::Voice)sensitivity=(sensitivity+1)%3;break;
+    case A::Teach:
+        if(page==P::Voice&&voice&&hw.codec)change(P::Teach);
+        break;
+    case A::TryWake:case A::Take:case A::KeepWake:case A::ForgetWake:
+        if(page!=P::Teach||!voice||lesson!=Lesson::None)break;
+        if(hw.mic==Mic::Starting||hw.playing){message("Wait for Telly");break;}
+        if(a==A::ForgetWake){
+            if(!hw.learned)break;
+            if(!eraseQuestion){eraseQuestion=true;break;}
+            eraseQuestion=false;lesson=Lesson::Forget;
+        }
+        else if(a==A::TryWake)lesson=Lesson::Check;
+        else if(!hw.learnAvailable){message("Practice only");break;}
+        else if(a==A::Take && takes<2)lesson=takes?Lesson::Second:Lesson::First;
+        else if(a==A::KeepWake && takes==2)lesson=Lesson::Save;
+        else break;
+        feedback[0]=0;lessonSince=now;break;
+    case A::CancelWake:
+        if(page==P::Teach&&lesson!=Lesson::Save&&lesson!=Lesson::Forget){
+            if(lesson==Lesson::None&&!eraseQuestion)takes=0;
+            lesson=Lesson::None;feedback[0]=0;eraseQuestion=false;
+        }break;
     case A::Settings:change(P::Settings);break;
     case A::Clock:editMinute=minutes()<0?720:minutes();change(P::SetTime);break;
     case A::SoundDown:volume=max(0,volume-1);break;
@@ -318,7 +403,7 @@ void World::act(Action a){
     case A::Minus:preset=max(60,preset-60);break;
     case A::Start:startTimer(preset);break;
     case A::Try:startTimer(5);break;
-    case A::Cancel:paused=deadline=0;change(P::Timer);break;
+    case A::Cancel:paused=deadline=0;session=Session::Ordinary;change(page==P::Nook?P::Nook:P::Timer);break;
     case A::Pause:
         if(deadline){paused=remaining();deadline=0;}
         else if(paused){deadline=now+paused;paused=0;}

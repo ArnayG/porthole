@@ -33,7 +33,7 @@ struct Companion {
         case Story::Avalanche:return 5470;
         case Story::Hat:return 6100;
         case Story::Pilot:return 5700;
-        case Story::Rest:return 2120;
+        case Story::Rest:return 6000;
         case Story::Boop:return 2450;
         case Story::Pet:return 2360;
         case Story::Five:return 1900;
@@ -54,12 +54,15 @@ struct Companion {
         if(!dice)dice=0x7010e7aa;
         return dice;
     }
+    void rest(int64_t now){
+        begin(Story::Rest,now);length=5000+int(random()%2001u);
+    }
     void step(int64_t now){
         if(holding()||now<began+length)return;
         // A short quiet beat separates sketches. Every set has all ten,
         // and the last one of a set may not open the next set.
         if(scene!=Story::Rest){
-            begin(Story::Rest,now);length=1640+int(random()%4650);return;
+            rest(now);return;
         }
         const Story keys[]={Story::Drift,Story::Cocoa,Story::Hide,Story::Doze,Story::Toss,
                          Story::Dazzle,Story::Visit,Story::Avalanche,Story::Hat,Story::Pilot};

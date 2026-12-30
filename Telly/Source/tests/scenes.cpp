@@ -27,9 +27,21 @@ int main(int argc,char**argv){
         assert(std::sscanf(argv[arg],"%d,%d,%d",&id,&t,&n)>=2);
         w.page=Page::Home;w.hw.mic=Mic::Off;w.hw.playing=false;
         if(id==90)w.page=Page::Night;
+        if(id>=100&&id<=104){
+            w.page=Page::Nook;w.pageAt=start-t;w.sipAt=id==103?start-t:-8000;
+            w.deadline=id==101?start+1372000:id==102?start+285000:0;
+            w.duration=id==101?1500:300;
+            w.session=id==101?Session::Study:Session::Tea;
+            w.chapters=id==104?3:0;
+        }
+        if(id==105){w.page=Page::Breathe;w.breathAt=start-t;}
+        if(id==106){w.page=Page::Voice;w.voice=true;w.hw.mic=Mic::Waiting;w.hw.signal=48;}
+        if(id==107){w.page=Page::Teach;w.voice=true;w.hw.mic=Mic::Waiting;w.takes=0;}
+        if(id==108){w.page=Page::Teach;w.lesson=Lesson::First;w.lessonSince=start-t;w.hw.signal=81;}
+        if(id==109){w.page=Page::Settings;w.hw.playing=true;w.hw.speech=84;}
         if(id==91)w.page=Page::Finished;
         if(id==92)w.hw.mic=Mic::Listening;
-        if(id==93)w.hw.playing=true;
+        if(id==93){w.hw.playing=true;w.hw.speech=72;}
         if(id>=90)id=0;
         w.pal.begin(Story(id),start-t);
         for(int k=0;k<n;k++){

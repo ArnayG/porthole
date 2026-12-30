@@ -10,6 +10,7 @@ FLASH=1<<24
 APP=0x10000
 MODEL=0x610000
 NOTES=0xd10000
+TELLY_MODEL="70034f63101e7d20b0fa9d622bf253e0e5e0eee7534b92faead5f534d6c9cc57"
 MODEL_SHA="eab1ceea6688cf2e4904b58163f30b66b570ed348ec7b916bf232e1bc23f5d5d"
 SOURCES={0:"bootloader/bootloader.bin",0x8000:"partition_table/partition-table.bin",
          APP:"willow.bin",MODEL:"srmodels/srmodels.bin"}
@@ -47,16 +48,22 @@ def checked(data):
     require(data[0x8000:APP]==table+b"\xff"*(0x8000-len(table)),"Wrong partitions or preloaded settings")
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
-    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and data[APP+48:APP+54] in (b"1.1.0\0",b"1.2.0\0")
+    version=data[APP+48:APP+54]
+    updated=(version==b"1.3.0\0")
+    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and version in (b"1.1.0\0",b"1.2.0\0",b"1.3.0\0")
             and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
-                 b"heywillow",b"willow-audio",b"willow-net",b"willow-words",b"First frame failed"):
+                 (b"hitelly" if updated else b"heywillow"),b"willow-audio",b"willow-net",b"willow-words",b"First frame failed"):
         require(text in data[APP:APP+app],"A required product feature is missing")
     require(b"RIG " not in data[APP:APP+app],"Emulator build cannot be installed")
     if data[APP+48:APP+54]==b"1.1.0\0":
         require(sha(data)=="5d1a07bbc4bf92c9ce6f6b4b20621d29137331903385448e6855a95ce77acf83","Unrecognized previous release")
+    elif version==b"1.2.0\0":
+        require(sha(data)=="b62c4b1c47ed5eee3d284f073aa09cda776e00966358b5da2af2b5f128aedf20","Unrecognized previous cub release")
     else:
         contents=data[APP:APP+app]
+        for feature in (b"Hi, Telly",b"Record take 1",b"Study time",b"Breathe in"):
+            require(feature in contents,"Missing Telly interaction")
         for text in (b"Star flight",b"Snow pairs",b"Cabin lights",b"Join Stanford",b"time.stanford.edu"):
             require(text in contents,"Missing 1.1 features")
         for asset in ("art.z","words.bin","test_input.bin"):
@@ -64,14 +71,14 @@ def checked(data):
     model=data[MODEL:NOTES]
     require(struct.unpack_from("<I",model)[0]==3,"Missing speech model files")
     at=4;offset=472
-    for expected,count in ((b"mn7_en",4),(b"wn9_heywillow_tts",3),(b"fst",2)):
+    for expected,count in ((b"mn7_en",4),(b"wn9_hitelly_tts" if updated else b"wn9_heywillow_tts",3),(b"fst",2)):
         name,n=struct.unpack_from("<32sI",model,at);at+=36
         require(name.rstrip(b"\0")==expected and n==count,"Unexpected speech model")
         for _ in range(count):
             name,start,size=struct.unpack_from("<32sII",model,at);at+=40
             require(size and start==offset and start+size<=len(model),"Invalid speech model range")
             offset+=size
-    require(at==472 and sha(model[:offset])==MODEL_SHA and model[offset:]==b"\xff"*(len(model)-offset),
+    require(at==472 and sha(model[:offset])==(TELLY_MODEL if updated else MODEL_SHA) and model[offset:]==b"\xff"*(len(model)-offset),
             "Wrong speech model bytes")
     require(data[NOTES:]==b"\xff"*(FLASH-NOTES),"Private storage areas are not empty")
     return {0:boot,0x8000:0xc00,APP:app,MODEL:offset}

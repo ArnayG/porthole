@@ -1,4 +1,4 @@
-"""Encode self-contained Spruce phrases and the 32 s rain loop. No network."""
+"""Encode self-contained Biscuit phrases and the 32 s rain loop. No network."""
 from pathlib import Path
 import argparse, audioop,struct
 import numpy as np
@@ -38,7 +38,7 @@ def write(x,rate,init=None):
     return span
 def clip(name,rate):
     rows.append(write(read(name),rate));names.append(name)
-for label in ("ready welcome hello clock weather noon midnight startNow offline done started fiveSec cancel waiting already none dream noNote muted louder softer clear cloudy wet snow fog thunder minus more").split():
+for label in ("ready welcome hello clock weather noon midnight startNow offline done started fiveSec cancel waiting already none dream noNote muted louder softer clear cloudy wet snow fog thunder minus more study pauseTea studyDone backToIt").split():
     clip(label,16000)
 for i in range(1,13):clip(f"clock{i}",16000)
 for prefix,start,end in [("timeAM",0,60),("timePM",0,60),("minutes",1,100),("seconds",1,60),("degrees",0,111)]:

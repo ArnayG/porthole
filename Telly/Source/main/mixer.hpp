@@ -96,6 +96,8 @@ public:
     bool playing()const{return bell || position<play.size || word<play.phrase.used;}
     bool raining()const{return wet>0;}
     int expression()const{return jaw;}
+    // Never infer a mouth shape from ambient rain, chimes or recorded audio.
+    int mouth()const{return word<play.phrase.used && !bell && !play.size ? jaw : -1;}
     void mix(int16_t *out,int volume,bool rain){
         int energy=0;
         const int target=port::clamp(volume,0,10)*160;
@@ -110,8 +112,8 @@ public:
         }
         // Drive Willow from the active phrase before volume and ambient rain.
         // A fast attack and a slower release keep consonants visible at LCD rates.
-        const int open=play.size?0:port::clamp((energy/frames-130)/42,0,100);
-        jaw=port::max(open,jaw-13);
+        const int open=play.size||bell?0:port::clamp((energy/frames-145)/48,0,100);
+        jaw=port::max(open,jaw-18);
     }
 };
 

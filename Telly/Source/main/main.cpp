@@ -111,7 +111,7 @@ extern "C" void app_main(){
         networkLoop(w);
         soundLoop(w);
         updatePreferences(w);
-        int desired=w.page==port::Page::Night?1:w.brightness;
+        int desired=w.bedside()?1:w.brightness;
         if(w.dirty){
             w.dirty=false;
             port::paint(w,art,frame);

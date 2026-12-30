@@ -19,7 +19,7 @@ willow::Mixer mixer(clips);
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
-int recentVoice=0;
+int8_t shapes[10]{};
 
 void city(){
     auto &wx=w.hw.weather;
@@ -40,7 +40,7 @@ void reset(){
     auto time=w.now;
     w=World{};w.now=time;w.pal.begin(Story::Hello,time);
     w.hw.touch=w.hw.codec=w.hw.store=true;
-    sample=false;listenUntil=0;recordAt=-1;recentVoice=0;
+    sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
     mixer=willow::Mixer(clips);
 }
 void hardware(){
@@ -50,7 +50,13 @@ void hardware(){
     if(w.page==P::Keyboard && w.field!=Input::City){
         w.change(P::Network);w.message("Use the demo network");
     }
-    if(!w.voice)listenUntil=0;
+    if(!w.voice||w.page==P::Teach)listenUntil=0;
+    if(w.page==P::Teach&&w.lesson!=Lesson::None){
+        int t=int(w.now-w.lessonSince);
+        h.signal=recording(w.lesson)&&t>460?16+(t*3/10)%74:0;
+        if(t>(recording(w.lesson)?2100:380))w.finishLesson(w.lesson==Lesson::Check?
+            (w.takes==2||h.learned?Answer::Personal:Answer::Default):Answer::Good);
+    }
     if(listenUntil && w.now>=listenUntil){
         listenUntil=0;w.command(Command::Time);
     }
@@ -87,10 +93,10 @@ void hardware(){
     }
     w.request=R::None;
     if(w.phrase.used){
-        mixer.replace({w.phrase,nullptr,0,w.phrase.ids[0]==words::done});
+        mixer.replace({w.phrase,nullptr,0,w.phrase.rings()});
         w.phrase.used=0;
     }
-    const bool speaking=mixer.playing();
+    const bool speaking=mixer.playing()||h.speech>=0;
     const auto mic=!w.voice?Mic::Off:listenUntil?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
     w.advance(w.now);
@@ -103,7 +109,7 @@ EXPORT(artwork) uint8_t *artwork(){return art;}
 EXPORT(voices) uint8_t *voices(){return clips;}
 EXPORT(artBytes) int artBytes(){return sizeof art;}
 EXPORT(voiceBytes) int voiceBytes(){return sizeof clips;}
-EXPORT(controls) int controls(){return (w.flip?1:0)|(w.volume<<1)|((w.page==P::Night?1:w.brightness)<<5)|(int(w.page)<<9);}
+EXPORT(controls) int controls(){return (w.flip?1:0)|(w.volume<<1)|((w.bedside()?1:w.brightness)<<5)|(int(w.page)<<9);}
 EXPORT(tick) Color *tick(int ms,int still){
     w.advance(ms);hardware();
     if(!w.dirty)return nullptr;
@@ -118,22 +124,22 @@ EXPORT(touch) void touch(int down,int x,int y){
     hardware();
 }
 EXPORT(samples) int16_t *samples(){
-    // Browser queues audio in 100 ms slices. Delay the envelope one
-    // block to line up with scheduled playback.
-    w.hw.speech=recentVoice;
-    int sum=0;
+    // Keep each 10 ms shape aligned with its slice, even if the browser is
+    // rendering or buffering further ahead than the physical audio clock.
     for(int i=0;i<10;++i){
         mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now);
-        sum+=mixer.expression();
+        shapes[i]=int8_t(mixer.mouth());
     }
-    recentVoice=sum/10;
     return audio;
 }
+EXPORT(shapes) int8_t* envelopes(){return shapes;}
+EXPORT(lips) void lips(int value){w.hw.speech=clamp(value,-1,100);}
 EXPORT(scene) void scene(int n){
     reset();
     if(n==1){city();w.command(Command::Morning);}
     if(n==2)w.startTimer(5);
     if(n==3)w.act(A::Games);
+    if(n==6)w.act(A::Nook);
     if(n==5)w.act(A::Campus);
     if(n==4)w.command(Command::Rain);
     hardware();

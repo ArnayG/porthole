@@ -99,17 +99,29 @@ struct Canvas {
     }
     #include "cub_paint.inc"
     #include "window.inc"
+    #include "room.inc"
     void timer(){
         const bool done=w.page==P::Finished;
         box(0,0,width,height,done?rgb(0xffe1aa):paper);head("Timer");
         const int seconds=w.active()?int((w.remaining()+999)/1000):w.preset;
         char buf[20]{};std::snprintf(buf,sizeof buf,"%02d:%02d",seconds/60,seconds%60);
+        if(!done)button(A::Nook,379,8,93,45,"Cabin",dark,milk,Font::label);
         if(done){
-            cub(Story::Win,int(w.now%2670),93,135,.68f);text(304,155,"Time's up!",Font::big,navy);
+            cub(w.hw.talking()?Story::Speak:Story::Win,int(w.now%2670),93,135,.68f);
+            if(w.session!=Session::Ordinary&&!w.returnGame){
+                const bool study=w.session==Session::Study;
+                text(308,131,study?"Good work!":"Break's over",Font::heading,navy,true,292);
+                text(308,166,study?"Time for cocoa?":"One more chapter?",Font::body,rust);
+                pair(A::Done,"Done",study?A::Tea:A::Study,study?"5 min break":"25 min focus",orange);
+                return;
+            }
+            text(304,155,"Time's up!",Font::big,navy);
             pair(A::Done,w.returnGame?"Back to game":"Done",A::Repeat,"Repeat",orange);return;
         }
-        text(240,80,w.paused?"Paused":w.deadline?"Counting down":"Set a timer",Font::body,rust);
-        text(240,157,buf,Font::digits,navy);
+        const bool says=w.hw.talking();
+        if(says)cub(Story::Speak,0,81,97,.54f);
+        text(says?303:240,80,w.paused?"Paused":w.deadline?"Counting down":"Set a timer",Font::body,rust);
+        text(says?303:240,157,buf,Font::digits,navy);
         box(34,174,412,9,orange,4);box(34,174,w.active()?int(w.remaining()*412/(1000*w.duration)):412,9,rust,4);
         if(w.active()){
             pair(A::Cancel,"Cancel",A::Pause,w.paused?"Resume":"Pause",orange);
@@ -125,7 +137,8 @@ struct Canvas {
         auto &wx=w.hw.weather;head("Weather");
         button(A::Units,400,8,71,45,w.celsius?"C / F":"F / C",milk,navy,Font::label);
         if(!w.weatherFresh()){
-            image(Image::small,17,72);
+            if(w.hw.talking())cub(Story::Speak,0,75,110,.57f);
+            else image(Image::small,17,72);
             text(303,97,!w.hw.online?"Wi-Fi needed":wx.havePlace?"Updating weather":"Choose a city",Font::title,navy);
             text(302,135,netText(w.hw.net),Font::body,pine,true,330);
             text(302,167,"City lookup uses Open-Meteo.",Font::label,pine);
@@ -135,9 +148,11 @@ struct Canvas {
             return;
         }
         char temp[48]{};auto deg=[&](int t){return displayTemp(t,w.celsius);};
-        text(240,72,wx.place,Font::label,pine,true,440);
+        const bool says=w.hw.talking();
+        if(says)cub(Story::Speak,0,63,82,.42f);
+        text(says?297:240,72,wx.place,Font::label,pine,true,says?353:440);
         std::snprintf(temp,sizeof temp,"%d %c   %s",deg(wx.temp),w.celsius?'C':'F',condition(wx.code));
-        text(240,120,temp,Font::big,navy);
+        text(says?297:240,120,temp,Font::big,navy,true,says?350:470);
         std::snprintf(temp,sizeof temp,"High %d   Low %d   /   Updated %d min ago",deg(wx.hi),deg(wx.lo),int((w.hw.epoch-wx.sampled)/60));
         text(240,148,temp,Font::label,pine);
         for(int i=0;i<4;i++){
@@ -152,6 +167,7 @@ struct Canvas {
     }
     void nightPage(){
         box(0,0,width,height,rgb(0x0b1a30));head("Night shift",gold);
+        button(A::Breathe,366,8,105,45,"Breathe",dark,milk,Font::label);
         // Keep this dim and quiet. Slow breathing follows the same clock as
         // the dream bubble. No tap here can enable voice.
         for(int i=0;i<33;i++){
@@ -165,7 +181,8 @@ struct Canvas {
             const int y=55+(i*137+int(w.now/26%118))%118,x=22+i*123%176;
             for(int k=0;k<6;k++)dot(x-(k>>1),y+k,rgb(0x75c8dc),105);
         }
-        cub(Story::Bed,0,103,120,.81f);
+        if(w.hw.talking())cub(Story::Speak,0,103,128,.73f);
+        else cub(Story::Bed,0,103,120,.81f);
         layer(Image::quilt,{105,226});
         clock(350,144,gold,w.minutes());date(351,180,gold);
         char txt[42]{};int n=int(max(0,int((w.rainEnd-w.now)/1000)));
@@ -181,7 +198,7 @@ struct Canvas {
         if(w.page==P::Unwrap){
             head("A gift for you",navy,false);image(Image::small,26,82);
             text(306,109,"Merry Christmas!",Font::heading,rust,true,310);
-            text(306,158,"Willow has a message",Font::body,navy);
+            text(306,158,"Telly has a message",Font::body,navy);
             text(306,185,"from home.",Font::body,navy);
             button(A::Play,13,247,454,61,"Open my present",rust,milk);return;
         }
@@ -222,7 +239,8 @@ struct Canvas {
         }
         head("A note from home");
         if(n==Note::Erasing){text(240,153,"Erasing...",Font::heading,rust);return;}
-        image(Image::small,11,75);
+        if(w.hw.talking())cub(Story::Speak,0,75,123,.62f);
+        else image(Image::small,11,75);
         text(303,96,w.hw.hasNote?"Your message":"Christmas special",Font::title,navy);
         text(303,130,w.hw.hasNote?"Wrap it for the next startup.":"Record a surprise for someone.",Font::label,pine);
         button(w.hw.playing?A::Stop:A::Play,151,153,304,56,w.hw.playing?"Stop":w.hw.hasNote?"Play message":"Hear sample",rust,milk);
@@ -233,6 +251,18 @@ struct Canvas {
         }else button(A::Record,13,251,454,57,"Record a message",pine,milk);
     }
     void settings(){
+        if(w.hw.talking()){
+            // Keep volume and a way to end the spoken sample under a finger.
+            button(A::Stop,9,8,68,45,"Back",milk,navy,Font::label);
+            text(240,38,"Sound check",Font::title,navy);
+            cub(Story::Speak,0,125,155,1.02f);
+            char level[24];std::snprintf(level,sizeof level,"Volume   %d",w.volume);
+            text(354,107,level,Font::title,navy);
+            button(A::SoundDown,255,130,94,57,"-",mint,navy,Font::heading);
+            button(A::SoundUp,360,130,94,57,"+",mint,navy,Font::heading);
+            button(A::Stop,255,209,199,58,"Stop",pine,milk);
+            return;
+        }
         head("Settings");
         char txt[48];
         for(int i=0;i<2;i++){
@@ -268,22 +298,15 @@ struct Canvas {
             pair(A::Network,"Wi-Fi",A::Apply,"Set time");
         }
     }
+    #include "teaching.inc"
     void voice(){
         if(w.page==P::Help){
             head("Try a phrase");
-            const char *lines[]={"What time is it?","What's the weather?","Set a three minute timer","How much time is left?","Play my message","Play rain sounds","Turn off the microphone"};
+            const char *lines[]={"What time is it?","What's the weather?","Set a three minute timer","How much time is left?","Study with me","Play rain sounds","Breathe with me"};
             for(int i=0;i<7;i++)text(240,86+i*34,lines[i],Font::body,navy);
             return;
         }
-        head("Hey, Willow");
-        const auto m=w.hw.mic;
-        const char *s=m==Mic::Failed?"Voice unavailable":!w.voice?"Microphone off":m==Mic::Starting?"Starting...":m==Mic::Listening?"Listening...":"Wake phrase on";
-        text(240,94,s,Font::title,navy);
-        text(240,133,w.voice?"Say Hey, Willow. Pause, then ask.":"Enable the mic until power off.",Font::body,pine);
-        text(240,161,"Commands stay on this TV.",Font::body,pine);
-        if(w.voice)button(A::Listen,106,182,268,50,"Listen once",gold);
-        else text(240,205,"Record also turns the mic on briefly.",Font::label,pine);
-        pair(A::Help,"Phrases",w.voice?A::Disable:A::Enable,w.voice?"Turn mic off":"Enable voice");
+        setupVoice();
     }
     void keyboard(){
         const bool secret=w.field==Input::Password;
@@ -363,11 +386,31 @@ struct Canvas {
         }
     }
     #include "games_paint.inc"
+    // A compact talking portrait for pages without a full-size Willow.
+    // Keep the side buttons and all body controls available during speech.
+    void reply(){
+        switch(w.page){
+        case P::Home:case P::Timer:case P::Finished:case P::Weather:case P::Night:
+        case P::Settings:case P::Gift:case P::Nook:case P::Breathe:return;
+        default:break;
+        }
+        if(w.page==P::PlayGame && w.game.stage==Stage::Play){
+            box(89,4,55,46,night,13);
+            cub(Story::Speak,0,117,27,.27f,false,true);return;
+        }
+        const bool keyboard=w.page==P::Keyboard;
+        const int mid=keyboard?25:29;
+        box(90,2,300,keyboard?46:54,navy,15);
+        cub(Story::Speak,0,142,mid+1,keyboard?.31f:.36f,false,true);
+        text(279,mid+7,w.bannerEnd>w.now?w.banner:"Telly",Font::body,milk,true,205);
+    }
     void frame(){
         w.targets=0;
         if(w.page!=P::Home)box(0,0,480,320,blue);
         switch(w.page){
         case P::Home:home();break;
+        case P::Nook:nook();break;
+        case P::Breathe:breathing();break;
         case P::Games:gamesMenu();break;
         case P::PlayGame:gameScreen();break;
         case P::Timer:case P::Finished:timer();break;
@@ -376,11 +419,15 @@ struct Canvas {
         case P::Gift:case P::Unwrap:case P::Record:case P::Review:case P::Erase:gift();break;
         case P::Settings:settings();break;
         case P::Voice:case P::Help:voice();break;
+        case P::Teach:training();break;
         case P::SetTime:setTime();break;
         case P::Keyboard:keyboard();break;
         case P::Network:case P::ConfirmNetwork:case P::Forget:case P::CityChoice:case P::Campus:network();break;
         }
+        if(w.hw.talking())reply();
         if(w.bannerEnd>w.now || w.hw.mic==Mic::Listening){
+            if(w.hw.talking() && w.page!=P::Home && w.page!=P::Night && w.page!=P::Weather &&
+               w.page!=P::Settings && w.page!=P::Timer && w.page!=P::Finished && w.page!=P::Gift)return;
             const char *msg=w.hw.mic==Mic::Listening?"Listening...":w.banner;
             box(83,7,314,46,pine,13);
             text(240,36,msg,Font::body,milk,true,296);

@@ -5,7 +5,7 @@
     void gamesMenu(){
         box(0,0,width,height,paper);head("Games");
         const char *titles[]={"Star flight","Snow pairs","Cabin lights"};
-        const char *captions[]={"Fly with Willow","Find six matching pairs","Light up every window"};
+        const char *captions[]={"Fly with Telly","Find six matching pairs","Light up every window"};
         Color bg[]={rgb(0xadddea),rgb(0xc4e2cf),dark};
         Action game[]={A::Flight,A::Pairs,A::Lights};
         for(int i=0;i<3;i++){
@@ -59,7 +59,7 @@
             first="Tap a window to flip it";
             second="and adjacent windows.";
         }
-        if(pause){title="Paused";first="Take your time.";second="Willow can wait.";}
+        if(pause){title="Paused";first="Take your time.";second="Telly can wait.";}
         if(end){
             if(g.kind==Game::Flight){
                 std::snprintf(main,sizeof main,"%d %s",g.score,g.score==1?"star":"stars");

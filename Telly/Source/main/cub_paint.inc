@@ -58,19 +58,42 @@
             layer(flurry,j.part(dx,dy,(i%2?1:-1)*z*144,size,size),round(255*(1-ease(z,.7f,1))));
         }
     }
-    void cub(Story scene,int age,int x,int y,float scale=1,bool home=false){
+    void cub(Story scene,int age,int x,int y,float scale=1,bool home=false,bool headOnly=false){
         using namespace motion;
         using E=Eyes;using L=Mouth;
         auto &pal=w.pal;
         Pose p;
         p.animate(scene,age,w.now,pal);
+        const bool librarian=w.page==Page::Nook;
+        const bool hotCup=librarian&&scene==Story::Cocoa;
+        float mugX=4,mugScale=1;
+        if(hotCup){
+            const float pick=pulse(age,210,1280,5230,6250);
+            mugX=lerp(109,3,pick);
+            p.fy=lerp(116,80-19*pulse(age,1960,2780,3540,4280),pick)-27*sinf(pick*3.14159265f);
+            mugScale=lerp(.84f,1,pick);
+            p.steam=1;
+            float reach=pulse(age,0,410,5820,6570);
+            p.lift(1,reach,mugX+29,p.fy+3,-21,.81f);
+            if(age<5750)p.lift(-1,pick,-30,p.fy+3,23,.81f);
+        }
+        if(librarian && scene==Story::Rest){
+            const int page=int((w.now-w.pageAt)%17400);
+            float read=ease(page,620,1580)*(1-ease(page,16000,17350));
+            p.gaze=read*(-6+12*ease(float(page%2860),270,2530));
+            p.look=read*8;p.roll+=5*read*swing(page,7200);
+            p.y+=2+6*read;p.ears+=3*read;
+            if(page>230&&page<1170){p.eyes=E::Happy;p.lips=L::Smile;}
+            if(page>10800&&page<13300)p.eyes=E::Sleepy;
+        }
         if(scene==Story::Speak && w.hw.speech>=0){
             float level=w.hw.speech*.01f;
-            p.lips=level<.11f?L::Smile:level<.31f?L::O:L::Laugh;
-            p.talk=.36f+.73f*level;
+            p.lips=level<.09f?L::Smile:level<.36f?L::O:L::Laugh;
+            p.talk=.34f+.84f*level;
+            if(w.page==Page::Night)p.eyes=E::Sleepy;
             p.y-=level*2;p.brows-=level*2;
         }
-        if(home&&pal.holding()&&w.now>=pal.heldAt){
+        if(home&&scene!=Story::Speak&&pal.holding()&&w.now>=pal.heldAt){
             int64_t held=w.now-pal.heldAt;
             const float k=ease(float(held),0,155);
             const float track=bound((pal.px-x)/95.f,-1,1);
@@ -94,9 +117,11 @@
         const Joint torso=base.part(p.x*.42f,84+p.y*.34f,p.roll*.19f,1-.018f*p.breath,1-.025f*p.breath);
         const Joint face=base.part(p.x,p.y,p.roll,p.sx,p.sy);
         const int clip=home?219:height;
-        layer(Image::torso,torso,255,clip);
-        layer(Image::tassel,torso.part(-31,10,4+7*swing(w.now,3400,210)),255,clip);
-        layer(Image::collar,torso.part(0,-24+p.y*.13f,p.roll*.26f),255,clip);
+        if(!headOnly){
+            layer(Image::torso,torso,255,clip);
+            layer(Image::tassel,torso.part(-31,10,4+7*swing(w.now,3400,210)),255,clip);
+            layer(Image::collar,torso.part(0,-24+p.y*.13f,p.roll*.26f),255,clip);
+        }
         const float jitter=3.1f*swing(w.now,2970,212);
         for(int s:{-1,1}){
             layer(Image::ear,face.part(65*s,-48+jitter*.35f+s*.19f*p.ears,(9+p.ears)*s,-s,1));
@@ -121,6 +146,7 @@
                 s*(-14+p.brows),-s*.98f,1));
             layer(eye,face.part(39*s+gaze,4+(looking?p.look:1),0,looking?1.f:float(-s),lid*squint));
         }
+        if(librarian)layer(Image::readers,face.part(0,9,0,.98f,.95f));
         Joint muzzle=face.part(p.gaze*.8f,30+p.snout+p.look*.66f);
         layer(Image::muzzle,muzzle);
         Image mouth=p.lips==L::Laugh?Image::laugh:p.lips==L::Yawn?Image::yawn:p.lips==L::O?Image::oh:
@@ -130,6 +156,7 @@
         else layer(mouth,muzzle.part(0,mouth==Image::yawn?12:9,0,.93f,p.talk));
         Joint sniffer=muzzle.part(0,-14+p.snout*.65f,0,p.nose,p.nose);
         layer(Image::nose,sniffer);
+        if(headOnly)return;
         if(home){pal.noseX=round(sniffer.x);pal.noseY=round(sniffer.y);}
         if(p.cream)layer(Image::milk,muzzle.part(1,1,-3,.91f,p.cream*.84f));
         if(p.cap)layer(Image::smidge,face.part(0,-62,0,1.08f,p.cap));
@@ -155,7 +182,7 @@
             for(int i=0;i<2;++i){
                 const float u=float((age+900*i)%1810)/1810.f;
                 const float size=.53f+.35f*u;
-                if(p.fy>78)layer(Image::puff,base.part(-9+17*i+6*swing(age,1900,i*580),p.fy-25-u*41,0,size,size),round(215*(1-u)));
+                if(p.fy>78)layer(Image::puff,base.part(mugX-13+17*i+6*swing(age,1900,i*580),p.fy-25-u*41,0,size,size),round(215*(1-u)));
             }
         }
         // Draw forearms along the line between the shoulder and each paw.
@@ -171,7 +198,7 @@
                     .93f,(dist+31)/92.f),255,clip);
             }
         }
-        if(p.steam>0)layer(Image::cup,base.part(4,p.fy,-3+4*swing(age,2490)),255,clip+9);
+        if(p.steam>0)layer(Image::cup,base.part(mugX,p.fy,-3+4*swing(age,2490),mugScale,mugScale),255,clip+9);
         if(p.snowball>.04f)layer(Image::mote,base.part(p.fx,p.fy,age*.21f,p.snowball,p.snowball));
         if(p.catching)layer(Image::glint,base.part(p.fx,p.fy,p.spin,.85f,.85f));
         if(p.plane)layer(Image::kite,face.part(p.fx,p.fy,p.spin),round(255*p.plane));

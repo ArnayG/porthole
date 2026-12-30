@@ -11,6 +11,8 @@
 #include "esp_rom_crc.h"
 #include "board.hpp"
 #include "voice.hpp"
+#include "test_input.hpp"
+extern const uint8_t wakeFixture[] asm("_binary_test_input_bin_start");
 
 #include <atomic>
 #include <cerrno>
@@ -177,6 +179,7 @@ esp_err_t __wrap_i2s_channel_init_std_mode(i2s_chan_handle_t,const i2s_std_confi
 }
 std::atomic<bool> inputOn{false};
 std::atomic<int> countIn{0};
+std::atomic<int> demoWake{-1};
 esp_err_t __wrap_i2s_channel_enable(i2s_chan_handle_t h){
     if(uintptr_t(h)==1){clocks=true;return ESP_OK;}
     CHECK(!inputOn && clocks && es[0x14]==0x1a && es[0x17]!=0);
@@ -190,7 +193,14 @@ esp_err_t __wrap_i2s_channel_read(i2s_chan_handle_t h,void *buf,size_t size,size
     CHECK(uintptr_t(h)==2 && inputOn && size==640);
     ++countIn;
     auto *p=static_cast<int16_t*>(buf);
-    for(int i=0;i<160;i++)p[i*2]=p[i*2+1]=((i/16)%2?1600:-1600);
+    if(demoWake>=0){
+        const int offset=demoWake.fetch_add(160)-8400;
+        for(int i=0;i<160;i++){
+            const int u=offset+i;
+            p[i*2]=0;
+            p[i*2+1]=u<0||u>=probes[0].bytes?0:words::decode[wakeFixture[u]]/3;
+        }
+    }else for(int i=0;i<160;i++)p[i*2]=p[i*2+1]=((i/16)%2?1600:-1600);
     *read=size;return ESP_OK;
 }
 esp_err_t __wrap_i2s_channel_write(i2s_chan_handle_t h,const void *buf,size_t size,size_t *written,uint32_t){

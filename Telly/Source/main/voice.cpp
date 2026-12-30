@@ -29,6 +29,16 @@ esp_mn_iface_t *mn=nullptr;
 model_iface_data_t *wakeModel=nullptr,*commandModel=nullptr;
 alignas(16) int16_t chunk[1024];
 int wakeFrame=0,wordFrame=0,used=0;
+int previousStrength=-1;
+void applyStrength(int mode){
+    if(previousStrength==mode||!wn||!wakeModel)return;
+    previousStrength=mode;
+    constexpr float threshold[3]={.625f,.535f,.455f};
+    if(wn->set_det_threshold){
+        const int ok=wn->set_det_threshold(wakeModel,threshold[port::clamp(mode,0,2)],1);
+        if(!ok)ESP_LOGW(tag,"Wake threshold unavailable. Gain adjustment remains active.");
+    }
+}
 bool listening=false;
 int commandSamples=0,quietSamples=0,nextReview=0;
 extern const uint8_t probe[] asm("_binary_test_input_bin_start");
@@ -36,6 +46,10 @@ extern const uint8_t probeEnd[] asm("_binary_test_input_bin_end");
 
 struct Entry {C id;const char *phrase;};
 const Entry fixed[]={
+ {C::Nook,"OPEN THE CABIN"},{C::Nook,"GO TO THE CABIN"},
+ {C::Study,"STUDY WITH ME"},{C::Study,"START A FOCUS TIMER"},
+ {C::Tea,"TAKE A BREAK"},{C::Tea,"START A SHORT BREAK"},
+ {C::Breathe,"BREATHE WITH ME"},{C::Breathe,"START BREATHING"},
  {C::Time,"WHAT TIME IS IT"},{C::Time,"TELL ME THE TIME"},
  {C::Morning,"GOOD MORNING"},{C::Morning,"MORNING REPORT"},
  {C::Forecast,"WHAT IS THE WEATHER"},{C::Forecast,"SHOW THE WEATHER"},
@@ -87,7 +101,7 @@ void reset(bool command){
     used=0;listening=command;
     commandSamples=quietSamples=0;
     nextReview=16000*2;
-    // WakeNet 9's single-channel Willow TTS profile has no matching queue
+    // WakeNet 9's single-channel Telly TTS profile has no matching queue
     // for clean(). Continue streaming across detections as in the SDK sample.
     std::memset(chunk,0,sizeof chunk);
     if(mn&&commandModel&&mn->clean)mn->clean(commandModel);
@@ -142,6 +156,7 @@ void softwareProbe(){
     // Feed only embedded synthetic PCM. Wait past the recognizer endpoint
     // for each command. Nothing here can execute an action or open the mic.
     for(const auto &p:probes){
+        if(!p.command&&woke)continue;
         if(p.start<0 || p.bytes<1 || size_t(p.start)+size_t(p.bytes)>size_t(probeEnd-probe))break;
         reset(p.command!=0);
         int id=0;int n=0;
@@ -165,7 +180,7 @@ void softwareProbe(){
 bool setup(){
     auto *models=esp_srmodel_init("model");
     if(!models)return false;
-    char *wake=esp_srmodel_filter(models,ESP_WN_PREFIX,"heywillow");
+    char *wake=esp_srmodel_filter(models,ESP_WN_PREFIX,"hitelly");
     char *word=esp_srmodel_filter(models,ESP_MN_PREFIX,ESP_MN_ENGLISH);
     if(!wake||!word)return false;
     wn=esp_wn_handle_from_name(wake);mn=esp_mn_handle_from_name(word);
@@ -181,7 +196,8 @@ bool setup(){
     const int n=addCommands();
     auto *err=esp_mn_commands_update();
     ESP_LOGI(tag,"Models %s + %s, %d phrases, errors %d, buffers %d/%d",wake,word,n,err?err->num:0,wakeFrame,wordFrame);
-    if((err&&err->num)||n!=217)return false;
+    if((err&&err->num)||n!=225)return false;
+    applyStrength(1);
     softwareProbe();
     return true;
 }
@@ -210,6 +226,7 @@ bool voiceReady(){return readiness==1;}
 bool voiceFailed(){return readiness==-1;}
 bool awaitingCommand(){return voiceReady()&&listening;}
 void clearRecognition(){if(voiceReady())reset(false);}
+void configureWake(int sensitivity){if(voiceReady())applyStrength(sensitivity);}
 port::Command recognize(const int16_t *data,int n,bool bypass){
     return voiceReady()?step(data,n,bypass):C::Invalid;
 }

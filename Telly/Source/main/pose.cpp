@@ -267,7 +267,7 @@ void Pose::animate(Story scene,int t,int64_t clock,const Companion &pal){
         lift(1,1,84,-4,-26,.96f,true);break;
     case S::Speak:
         y+=2*swing(clock,410);roll+=4*swing(clock,1930);
-        lips=M::Laugh;talk=.68f+.27f*swing(clock,260)+.14f*swing(clock,172);break;
+        lips=M::Smile;break;
     case S::Rest:
         if(t<1050)eyes=E::Sleepy;
         break;

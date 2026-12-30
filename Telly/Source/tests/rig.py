@@ -11,6 +11,9 @@ project = dest / "app"
 build = project / "build"
 def prepare():
     main=project/"main"
+    settings=project/"sdkconfig"
+    if settings.is_file() and 'CONFIG_SR_WN_WN9_HITELLY_TTS=y' not in settings.read_text():
+        settings.replace(project/"sdkconfig.before-telly")
     copytree(root/"main",main,dirs_exist_ok=True)
     for name in ("CMakeLists.txt","partitions.csv","sdkconfig.defaults","dependencies.lock"):
         copyfile(root/name,project/name)
@@ -29,6 +32,9 @@ def prepare():
     voice=main/"voice.cpp"
     assert voice.read_text().count("    softwareProbe();")==1
     voice.write_text(voice.read_text().replace("    softwareProbe();",'    (void)&softwareProbe; ESP_LOGI(tag,"RIG inference skipped");'))
+    # The emulated CPU cannot execute the optimized WakeNet / MultiNet kernels.
+    # The personal matcher runs with unmodified code and fixed synthetic input.
+    voice.write_text(voice.read_text().replace('return voiceReady()?step(data,n,overrideWake):C::Invalid;', 'return C::Invalid;').replace('return voiceReady()?step(data,n,bypass):C::Invalid;', 'return C::Invalid;'))
     for name in ("rig.cpp","s3_io.hpp"):
         copyfile(root/"tests"/name,main/name)
     funcs=sorted(set(re.findall(r"\b__wrap_(\w+)\(",(main/"s3_io.hpp").read_text())))
@@ -53,7 +59,10 @@ def emulate():
         data=(build/path).read_bytes()
         flash[start:start+len(data)]=data
     (dest/"flash.bin").write_bytes(flash)
-    args=[os.environ.get("QEMU","qemu-system-xtensa"),"-M","esp32s3","-m","8M",
+    # The macOS multi-threaded TCG dispatcher can segfault during a
+    # simultaneous flash map and reconnect. Both guest cores still run.
+    args=[os.environ.get("QEMU","qemu-system-xtensa"),"-accel","tcg,thread=single",
+          "-M","esp32s3","-m","8M",
           "-drive","file=flash.bin,if=mtd,format=raw","-nic","none","-nographic",
           "-global","driver=timer.esp32s3.timg,property=wdt_disable,value=true",
           "-global","driver=ssi_psram,property=is_octal,value=true","-serial","mon:stdio","-no-reboot"]
@@ -79,7 +88,7 @@ def exercise(args,number):
             proc.wait(timeout=5)
     s=output.read_text(errors="replace")
     print("\n".join(s.splitlines()[-13:])[:1600])
-    assert "RIG PASS" in s
+    assert "RIG PASS" in s,(number,proc.returncode)
 if __name__=="__main__":
     if "--run-only" not in sys.argv:prepare()
     if "--build-only" not in sys.argv:emulate()

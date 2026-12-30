@@ -21,14 +21,14 @@
         }
         image(Image::sill,0,214);
         auto &pal=w.pal;Story s=pal.scene;
-        if(w.hw.mic==Mic::Listening)s=Story::Listen;
-        else if(w.hw.playing)s=Story::Speak;
+        if(w.hw.talking())s=Story::Speak;
+        else if(w.hw.mic==Mic::Listening)s=Story::Listen;
         cub(s,pal.age(w.now),129,108,1,true);
         box(7,7,46,44,rgb(0x18364a),19);image(Image::gear,17,16);
         hit(A::Settings,0,0,58,56);
         hit(A::Willow,58,0,192,240);
         hit(A::Willow,0,56,58,184);
-        if(!w.hw.epoch&&w.manualAt<0)text(360,38,"Hi, I'm Willow",Font::title,milk);
+        if(!w.hw.epoch&&w.manualAt<0)text(360,38,"Hi, I'm Telly",Font::title,milk);
         else date(360,34,milk);
         clock(360,104,milk,m);
         if(m>=0)hit(A::Clock,250,0,230,110);
@@ -44,8 +44,14 @@
         box(264,174,132,37,navy,18);
         image(Image::mic,273,180);
         if(!mic)for(int n=0;n<20;n++)box(273+n,180+n,3,3,gold);
-        text(342,198,mic?(w.hw.mic==Mic::Starting?"Starting":"Hey, Willow"):"Voice off",Font::label,milk,true,97);
+        text(342,198,mic?(w.hw.mic==Mic::Starting?"Starting":"Hi, Telly"):"Voice off",Font::label,milk,true,97);
         hit(A::Voice,262,165,140,54);
+        // The cabin in the valley opens a room of its own.
+        hit(A::Nook,403,156,77,84);
+        const float warm=.31f+.055f*motion::swing(w.now,3240);
+        layer(Image::halo,{434,182,0,warm,warm},157);
+        box(407,199,62,21,rgb(0x26354b),8);
+        text(438,215,"Cabin",Font::hint,gold);
         static constexpr A nav[]={A::Weather,A::Timer,A::Games,A::Night};
         static constexpr const char *names[]={"Weather","Timer","Games","Night"};
         box(0,240,480,80,rgb(0x143849));

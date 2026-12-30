@@ -27,6 +27,7 @@ sprite('gear',shape('<path d="M10 3h4l1 3 3 1 2-1 2 4-2 2v1l2 2-2 4-3-1-2 1-1 3h
 sprite('mic',shape('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 9v2a7 7 0 0 0 14 0V9M12 18v4m-4 0h8"/>'),24);
 require('./game_art.cjs')(sprite);
 require('./lodge_art.cjs')(sprite);
+require('./room.cjs')(sprite);
 async function build(){
  const data=await woff2.decompress(fs.readFileSync('art/bold.woff2'));
  const face=ot.parse(data.buffer.slice(data.byteOffset,data.byteOffset+data.length));

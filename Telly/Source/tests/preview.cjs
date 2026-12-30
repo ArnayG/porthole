@@ -43,7 +43,7 @@ for(const y of [95,185,270]){
   const first=tap(260,278);page(20);
   if(y===95){
     assert(!first.equals(draw(370)));tap(423,25);
-    // Willow breathes in the pause card. The label and controls stay put.
+    // Telly breathes in the pause card. The label and controls stay put.
     const before=draw(70),after=draw(650);
     assert(!before.equals(after));
     for(let row=0;row<320;row++){
@@ -67,4 +67,26 @@ for(const id of [1,4]){
   }
   assert(max>450 && max<=30000);
 }
+a.scene(0);draw();tap(437,186);page(23);tap(78,272);page(23);
+tap(391,275);page(24);draw(60600);tap(47,27);page(23);
+tap(68,271);draw(1600000);page(23);
+tap(68,271);draw(1600000);page(2);tap(343,283);page(23);
+a.scene(0);draw();tap(330,187);page(8);tap(365,267);tap(80,142);
+tap(296,208);page(22);
+for(let i=0;i<2;i++){tap(240,194);draw(2310);page(22);}
+tap(115,269);draw(2370);tap(255,199);draw(490);page(22);
+tap(333,269);tap(345,273);draw(500);page(22);
+tap(40,26);page(8);tap(333,285);
+a.scene(0);draw();tap(23,31);tap(376,89);page(7);
+let open=0,closed=0,quiet=0;
+for(let j=0;j<45;j++){
+    a.samples();const shapes=new Int8Array(a.memory.buffer,a.shapes(),10);
+    for(let k=0;k<10;k++){
+        const value=shapes[k];assert(value>=-1&&value<=100);
+        if(value>45)open++;else if(!value)closed++;else if(value<0)quiet++;
+        if(k===0||k===5){a.lips(value);draw(50);}
+    }
+}
+assert(open>25&&closed>10&&quiet>5);
+console.log("PASS offline wake demo, talking Biscuit, speech and silence, 25-minute study, break handoff and six breaths.");
 console.log("PASS standalone HTML, ten star surprises, boop, flick, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");

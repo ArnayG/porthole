@@ -14,25 +14,30 @@ struct Point {int x,y;};
 using Color=uint16_t;
 
 enum class Page { Home,Timer,Finished,Weather,Gift,Unwrap,Night,Settings,Voice,SetTime,
-                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus };
+                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus,Teach,Nook,Breathe };
 enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Clock,SoundDown,
  SoundUp,Dim,Bright,Flip,Enable,Disable,Play,Record,ConfirmRecord,StopRecording,Keep,Discard,
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Cell=500,Key=1000 };
+enum class Session : uint8_t { Ordinary, Study, Tea };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
+enum class Lesson : uint8_t { None, First, Second, Check, Save, Forget, Reset, Clear };
+enum class Answer : uint8_t { None, Good, Different, NoSpeech, Failed, Default, Personal };
+inline bool recording(Lesson l){return l==Lesson::First||l==Lesson::Second||l==Lesson::Check;}
 enum class Mic { Off,Starting,Waiting,Listening,Failed };
 enum class Note { Idle,Opening,Recording,Review,Saving,Erasing,Error };
 enum class Request { None, Record, Finish, Keep, Discard, Delete, Pack, Unpack, Play, Demo, Stop,
                       VoiceOnce,Join,CampusJoin,Place,Accept,Refresh,Forget };
 enum class Command : int { Invalid=0,Time=1,Forecast,Timer,Remaining,Pause,Resume,Cancel,Again,Finish,
-  Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,
+  Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,Study,Tea,Breathe,Nook,
   FiveSeconds=99, Minutes=100 };
 struct Phrase {
  words::Word ids[18]{};
  uint8_t used=0;
+ bool rings()const{return used&&(ids[0]==words::done||ids[0]==words::studyDone||ids[0]==words::backToIt);}
  void add(words::Word word){if(used<sizeof(ids)/sizeof(ids[0]))ids[used++]=word;}
 };
 struct Weather {
@@ -44,13 +49,17 @@ struct Weather {
  char place[42]{},candidate[64]{};
 };
 struct Hardware {
+ bool learned=false,learnAvailable=true,practiceOnly=false;
+ int signal=0;
  bool touch=false,codec=false,online=false,store=false,savedWifi=false,hasNote=false,playing=false;
  Mic mic=Mic::Off;
  Note note=Note::Idle;
  Link net=Link::Off;
  char station[18]{};
  Weather weather;
+ // Negative outside Willow's own speech. Silence between syllables is zero.
  int recorded=0,peak=0,speech=-1;
+ bool talking()const{return playing && speech>=0;}
  int64_t epoch=0;
 };
 struct Target {Action action;int x,y,w,h;};
@@ -58,7 +67,20 @@ struct World {
  Hardware hw;
  Arcade game;
  Companion pal;
- bool returnGame=false;
+ Session session=Session::Ordinary;
+ int chapters=0;
+ Page fromBreath=Page::Nook;
+ int64_t breathAt=0,pageAt=-4000,sipAt=-8000;
+ int breathMillis()const{return int(now<breathAt?0:now-breathAt>=60000?60000:now-breathAt);}
+ bool bedside()const{return page==Page::Night||(page==Page::Breathe&&fromBreath==Page::Night);}
+ void nookTimer(bool study);
+ int sensitivity=1,takes=0;
+ Lesson lesson=Lesson::None;
+ bool eraseQuestion=false;
+ int64_t lessonSince=0;
+ char feedback[64]{};
+ void finishLesson(Answer a);
+ bool returnGame=false,contact=false,showingReply=false;
  Page page=Page::Home;
  bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
  int brightness=8,volume=5;

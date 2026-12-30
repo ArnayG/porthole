@@ -7,5 +7,6 @@ bool voiceFailed();
 port::Command recognize(const int16_t *data,int n,bool overrideWake);
 bool awaitingCommand();
 void clearRecognition();
+void configureWake(int sensitivity);
 }
 

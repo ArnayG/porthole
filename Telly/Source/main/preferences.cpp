@@ -15,6 +15,7 @@ struct Controls {
 static_assert(sizeof(Controls)==8);
 Controls stored{},last{};
 int64_t saveAt=0;
+int savedStrength=1,targetStrength=1;
 Controls read(const port::World& w){
     return {1,uint8_t(w.volume),uint8_t(w.brightness),w.flip,w.celsius,w.autoZone,int16_t(w.zone)};
 }
@@ -33,6 +34,9 @@ bool initPreferences(port::World &w){
         w.volume=c.volume;w.brightness=c.light;w.flip=c.rotate;w.autoZone=c.automatic;
         w.celsius=c.metric;w.zone=c.zone;
     }
+    uint8_t strength=1;
+    if(nvs_get_u8(prefs,"wake_level",&strength)==ESP_OK && strength<3)w.sensitivity=strength;
+    targetStrength=savedStrength=w.sensitivity;
     uint8_t wrapped=0;
     w.wrapped=nvs_get_u8(prefs,"wrapped",&wrapped)==ESP_OK && wrapped==1;
     last=stored=read(w);
@@ -43,12 +47,17 @@ bool setWrapped(bool show){
 }
 void updatePreferences(port::World &w){
     if(!prefs)return;
+    if(targetStrength!=w.sensitivity){targetStrength=w.sensitivity;saveAt=w.now+1250;}
     const auto settings=read(w);
     if(std::memcmp(&settings,&last,sizeof(last))!=0){
         last=settings;saveAt=w.now+1250;
     }
     if(!saveAt||w.now<saveAt||w.hw.note==port::Note::Recording)return;
     saveAt=0;
+    if(savedStrength!=targetStrength){
+        if(nvs_set_u8(prefs,"wake_level",uint8_t(targetStrength))==ESP_OK && nvs_commit(prefs)==ESP_OK)savedStrength=targetStrength;
+        else w.message("Could not save sensitivity");
+    }
     if(std::memcmp(&settings,&stored,sizeof(last))==0)return;
     if(nvs_set_blob(prefs,"controls",&settings,sizeof(settings))==ESP_OK&&nvs_commit(prefs)==ESP_OK)stored=settings;
     else w.message("Could not save settings");

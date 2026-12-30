@@ -13,6 +13,9 @@ checks/native
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/cub.cpp -o checks/cub
 checks/cub
 
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/wake.cpp -o checks/wake
+checks/wake
+
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/timer_words.cpp -o checks/timer_words
 checks/timer_words
 

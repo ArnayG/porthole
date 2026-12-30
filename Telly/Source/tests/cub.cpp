@@ -45,7 +45,7 @@ void shuffled(){
             unsigned long long code=0;
             for(int j=0;j<10;++j){
                 c.step(now);assert(c.scene==S::Rest);
-                assert(c.length>=1640 && c.length<=6289);
+                assert(c.length>=5000 && c.length<=7000);
                 now+=c.length;
                 c.step(now);
                 assert(c.scene!=last);
@@ -91,6 +91,79 @@ void gestures(){
     reset();w.voice=true;w.touch(true,77,123);w.touch(false,77,123);assert(w.request==Request::VoiceOnce);
     std::puts("PASS paw, cheek, star, boop, rub, cuddle, wake, throw, cancel, timer interruption and voice shortcut");
 }
+void cadence(){
+    reset();w.pal.seed(776u);
+    w.change(Page::Settings);show(100);w.change(Page::Home);show();
+    assert(w.pal.scene==S::Rest);
+    for(int i=0;i<100000;i++){
+        const auto start=w.pal.began;
+        w.advance(start+4999);
+        assert(w.pal.scene==S::Rest && w.pal.length>=5000&&w.pal.length<=7000);
+        w.advance(start+w.pal.length);
+        assert(w.pal.scene>=S::Drift&&w.pal.scene<=S::Pilot);
+        w.advance(w.now+w.pal.length);
+        assert(w.pal.scene==S::Rest);
+        assert(!w.voice&&w.page==Page::Home&&!w.phrase.used&&w.request==Request::None);
+    }
+    w.hw.playing=true;w.hw.speech=90;show();
+    assert(w.hw.talking());show(11500);
+    w.hw.playing=false;w.hw.speech=-1;show();
+    show(4999);assert(w.pal.scene==S::Rest);
+    tap(w.pal.pinX,w.pal.pinY);assert(w.pal.scene!=S::Rest);
+    std::puts("PASS 100000 uninterrupted 5 to 7 second rests, no accidental microphone activation and no sound requests");
+}
+void training(){
+    reset();
+    const auto click=[](A a){
+        show(55);
+        for(int i=0;i<w.targets;i++)if(w.buttons[i].action==a){
+            auto b=w.buttons[i];
+            int x=b.x+b.w/2,y=b.y+b.h/2;
+            assert(w.hit(x,y)==a);
+            w.touch(true,x,y);show(80);w.touch(false,x,y);show(66);return;
+        }
+        std::fprintf(stderr,"Missing action %d on page %d\n",int(a),int(w.page));assert(false);
+    };
+    click(A::Voice);assert(!w.voice);click(A::Enable);
+    assert(w.voice&&w.sensitivity==1);w.hw.mic=Mic::Waiting;
+    for(int i=0;i<3;i++){click(A::Sense);assert(w.sensitivity==(i+2)%3);}
+    click(A::Teach);assert(w.page==Page::Teach&&w.lesson==Lesson::None);
+    click(A::TryWake);show(5750);assert(w.lesson==Lesson::None&&!w.hw.learned);
+    click(A::Take);assert(w.lesson==Lesson::First);click(A::CancelWake);
+    w.finishLesson(Answer::Good);assert(w.takes==0);
+    click(A::Take);w.finishLesson(Answer::Good);assert(w.takes==1);
+    click(A::Take);w.finishLesson(Answer::Different);assert(w.takes==1);
+    click(A::Take);w.finishLesson(Answer::Good);assert(w.takes==2&&!w.hw.learned);
+    click(A::TryWake);w.finishLesson(Answer::Personal);assert(!w.hw.learned);
+    w.command(Command::Rain);assert(!w.rainEnd&&w.page==Page::Teach);
+    click(A::KeepWake);w.finishLesson(Answer::Good);assert(w.hw.learned);
+    click(A::ForgetWake);assert(w.hw.learned&&w.eraseQuestion);
+    click(A::CancelWake);assert(w.hw.learned&&!w.eraseQuestion);
+    click(A::ForgetWake);click(A::ForgetWake);w.finishLesson(Answer::Good);assert(!w.hw.learned);
+    click(A::Take);w.deadline=w.now+300;show(420);
+    assert(w.page==Page::Finished&&w.lesson==Lesson::None);
+    w.phrase={};click(A::Done);click(A::Voice);click(A::Teach);
+    click(A::Take);w.voice=false;show(70);
+    assert(w.page==Page::Voice&&w.lesson==Lesson::None&&!w.takes);
+    std::puts("PASS wake setup, adjustable sensitivity, failed take, timeout, practice, consent, deletion, mute and cancellation");
+}
+void speaking(){
+    reset();
+    for(int k=0;k<=int(Page::Breathe);++k){
+        w=World{};w.hw.codec=w.hw.touch=w.hw.store=true;
+        w.voice=k==int(Page::Teach);w.page=Page(k);
+        w.hw.playing=true;w.hw.speech=0;
+        w.now=738;
+        paint(w,atlasBytes.data(),pixels);std::vector<Color> old(pixels,pixels+framePixels);
+        w.hw.speech=100;paint(w,atlasBytes.data(),pixels);
+        int n=0;for(int i=0;i<framePixels;i++)n+=pixels[i]!=old[i];
+        if(n<10)std::fprintf(stderr,"Page %d has no speech movement\n",k);
+        assert(n>=10);
+        w.nextPaint=0;w.dirty=false;w.advance(900);
+        assert(w.dirty&&w.nextPaint-w.now<=60);
+    }
+    std::puts("PASS every screen animates during replies and responds to changes in speech level");
+}
 void everyFrame(){
     reset();
     unsigned total=0;
@@ -121,5 +194,5 @@ void everyFrame(){
 int main(){
     FILE* f=std::fopen("main/art.bin","rb");assert(f);
     assert(std::fread(atlasBytes.data(),1,atlasBytes.size(),f)==atlasBytes.size());std::fclose(f);
-    shuffled();gestures();everyFrame();
+    shuffled();gestures();everyFrame();cadence();training();speaking();
 }

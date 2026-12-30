@@ -20,7 +20,9 @@ static void show(const char* name=nullptr){
         assert(w.hit(a.x+a.w/2,a.y+a.h/2)==a.action);
         for(int j=0;j<i;j++){
             const auto &b=w.buttons[j];
-            assert(a.x>=b.x+b.w||b.x>=a.x+a.w||a.y>=b.y+b.h||b.y>=a.y+a.h);
+            bool clear=a.x>=b.x+b.w||b.x>=a.x+a.w||a.y>=b.y+b.h||b.y>=a.y+a.h;
+            if(!clear)std::fprintf(stderr,"Overlapping targets page=%d actions=%d,%d\n",int(w.page),int(a.action),int(b.action));
+            assert(clear);
         }
     }
     if(!name)return;
@@ -131,7 +133,7 @@ int main(){
     w.voice=false;w.hw.mic=Mic::Off;w.request=Request::None;tap(A::Voice);show("Voice-off");tap(A::Enable);assert(w.voice);
     w.hw.mic=Mic::Waiting;w.advance(w.now+3000);show("Voice-on");tap(A::Help);show("Commands");tap(A::Back);tap(A::Back);
     if(w.page==Page::Settings)tap(A::Back);
-    assert(w.page==Page::Home);show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used==5);
+    assert(w.page==Page::Home);show("Willow");show("Telly");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used==5);
     w.command(Command::Night);show("Night");tap(A::Rain);assert(w.rainEnd);
     w.advance(w.now+901000);assert(!w.rainEnd);tap(A::Close);
     w.hw.epoch+=7201;assert(!w.weatherFresh());tap(A::Weather);show("Stale");
@@ -149,10 +151,10 @@ int main(){
     }
     w.hw.epoch=0;w.manualAt=-1;w.change(P::Home);
     w.now=0xffffffffu-100;w.startTimer(60);w.advance(w.now+60001);assert(w.page==P::Finished);
-    for(int i=0;i<=int(P::Campus);i++){w.change(P(i));show();}
+    for(int i=0;i<=int(P::Breathe);i++){w.change(P(i));show();}
     std::mt19937 rng(72981);
     for(int i=0;i<700;i++){
-        if(i%8==0)w.change(P(rng()%(int(P::Campus)+1)));
+        if(i%8==0)w.change(P(rng()%(int(P::Breathe)+1)));
         else if(i%5==0)w.command(Command(rng()%161));
         show();
         int x=int(rng()%480),y=int(rng()%320);
@@ -184,6 +186,46 @@ int main(){
     std::strcpy(w.password,"example-only");w.change(P::Home);assert(!*w.password);
     w.hw.epoch=1800000000;w.hw.weather.havePlace=true;w.hw.weather.offsetSeconds=3600;
     w.act(A::ZoneMinus);assert(w.zone==45);w.act(A::ResetZone);assert(w.localEpoch()==w.hw.epoch+3600);
+    // Every shortcut here is a touch on the actual pixel bounds.
+    w=World{};w.hw.codec=w.hw.store=w.hw.touch=true;show();
+    assert(w.hit(437,181)==A::Nook&&w.hit(346,191)==A::Voice);
+    tap(A::Nook);w.advance(w.now+2300);show("Fireside");assert(!w.active());
+    tap(A::PageTurn);w.advance(w.now+240);show("Turning-page");
+    tap(A::Cocoa);w.advance(w.now+2900);show("Cocoa");w.advance(w.now+7600);
+    tap(A::Study);assert(w.session==Session::Study&&w.duration==1500&&w.phrase.ids[0]==words::study);
+    w.phrase={};w.advance(w.now+109000);show("Study");tap(A::Pause);
+    auto left=w.remaining();tap(A::Breathe);w.advance(w.now+3570);show("Breathe-in");
+    w.advance(w.now+2010);show("Breathe-out");
+    w.advance(w.now+60000);assert(w.breathMillis()==60000&&w.remaining()==left);show("Breathe-done");
+    tap(A::Back);tap(A::Pause);
+    auto due=w.deadline;
+    tap(A::Back);w.command(Command::Tea);assert(w.deadline==due&&w.duration==1500);
+    w.phrase={};w.advance(w.deadline+2);show("Study-done");
+    assert(w.chapters==1&&w.page==P::Finished&&w.phrase.rings()&&w.phrase.ids[0]==words::studyDone);
+    w.phrase={};tap(A::Tea);assert(w.duration==300&&w.session==Session::Tea);
+    w.phrase={};w.advance(w.deadline);assert(w.page==P::Finished&&w.phrase.ids[0]==words::backToIt);
+    assert(w.chapters==1);tap(A::Done);assert(w.page==P::Home);
+    tap(A::Night);tap(A::Rain);auto stop=w.rainEnd;
+    tap(A::Breathe);assert(w.bedside()&&w.rainEnd==stop);
+    tap(A::Back);assert(w.page==P::Night&&w.rainEnd==stop);
+    tap(A::Close);assert(!w.bedside()&&!w.rainEnd);
+    w=World{};w.hw.codec=w.hw.touch=w.hw.store=true;
+    tap(A::Voice);tap(A::Enable);w.hw.mic=Mic::Waiting;
+    tap(A::Teach);show("Teach");tap(A::Take);w.hw.signal=75;w.advance(w.now+840);show("Take-one");
+    w.finishLesson(Answer::Good);show("Take-two");tap(A::Take);w.finishLesson(Answer::Good);show("Save-pattern");
+    tap(A::KeepWake);w.finishLesson(Answer::Good);show("Wake-saved");
+    tap(A::ForgetWake);show("Erase-phrase");tap(A::CancelWake);tap(A::Back);tap(A::Disable);tap(A::Back);
+    assert(w.page==P::Settings);
+    tap(A::VoiceTest);w.hw.playing=true;w.hw.speech=90;show("Biscuit");
+    tap(A::SoundUp);assert(w.volume==6);tap(A::Stop);assert(w.request==Request::Stop);
+    w.request=Request::None;w.hw.playing=false;w.hw.speech=-1;w.phrase={};
+    w.change(P::Home);w.startTimer(10);w.hw.playing=true;w.hw.speech=74;
+    show("Talking-timer");
+    w.change(P::Weather);show("Talking-weather");
+    w.change(P::Night);show("Talking-night");
+    w.change(P::Nook);show("Talking-study");
+    w.change(P::Games);show("Talking-games");
+    std::puts("PASS Fireside taps, focus and break handoff, timer collision, six rounds, night rain, animated speech and wake setup");
     // A split touch on the gear is a single tap. A deliberate return after a real lift still works.
     w=World{};show();
     board::TouchFilter filter;int edges=0;bool previous=false;
@@ -197,5 +239,5 @@ int main(){
     for(unsigned i=512;i<800;i+=8)sample(i,i<580);
     assert(edges==4&&w.page==P::Home);
     std::puts("PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut");
-    std::puts("PASS 22 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
+    std::puts("PASS 25 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
 }

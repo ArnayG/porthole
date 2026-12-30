@@ -14,7 +14,7 @@ void observe(port::World &w){
         CHECK(!inputOn && !countIn && w.wrapped && w.page==P::Unwrap);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady())return;
-        CHECK(w.volume==4 && w.brightness==7);
+        CHECK(w.volume==4 && w.brightness==7 && w.sensitivity==2 && w.hw.learned && !w.voice);
         step=20;
     }
     switch(step){
@@ -42,6 +42,29 @@ void observe(port::World &w){
         CHECK(w.pal.scene==port::Story::Toss && w.page==P::Home && !w.voice);
         CHECK(!audible && !countIn && frames>last);
         printf("RIG cub star and paw flick passed through the touch filter. Quiet audio, mic off.\n");
+        w.act(A::Voice);w.act(A::Enable);w.act(A::Sense);w.act(A::Teach);
+        CHECK(w.voice&&w.page==P::Teach && w.sensitivity==2);
+        step=80;go(210);break;
+    case 81:
+        CHECK(!inputOn && !w.hw.learned && w.hw.learnAvailable);
+        demoWake=0;w.act(A::Take);go(2700);break;
+    case 82:
+        CHECK(w.takes==1 && w.lesson==port::Lesson::None && !inputOn);
+        demoWake=0;w.act(A::Take);go(2700);break;
+    case 83:
+        CHECK(w.takes==2 && w.lesson==port::Lesson::None && !inputOn);
+        demoWake=0;w.act(A::TryWake);go(2700);break;
+    case 84:
+        CHECK(w.lesson==port::Lesson::None && !inputOn && !w.hw.learned && w.takes==2);
+        CHECK(!std::strcmp(w.feedback,"Your phrase matched!"));
+        demoWake=-1;w.act(A::KeepWake);go(490);break;
+    case 85:
+        CHECK(w.lesson==port::Lesson::None&&w.hw.learned&&!inputOn);
+        CHECK(countIn>120);
+        w.act(A::Back);w.act(A::Disable);w.act(A::Back);w.act(A::Back);
+        CHECK(w.page==P::Home && !w.voice);
+        printf("RIG two opt-in synthetic takes, private practice and explicit save OK.\n");
+        countIn=0;
         step=0;
         w.act(A::SoundDown);w.act(A::Dim);
         w.act(A::Timer);go(100);break;
@@ -103,7 +126,18 @@ void observe(port::World &w){
     case 23:
         if(w.hw.note==port::Note::Erasing)return;
         CHECK(!w.hw.hasNote && !countIn && w.hw.note==port::Note::Idle);
-        w.act(A::Back);w.act(A::Night);w.act(A::Rain);last=audible;go(400);break;
+        // Deletion can complete before the final speaker DMA buffers drain.
+        // Teaching is intentionally blocked during this short tail.
+        if(w.hw.playing){CHECK(w.now-at<2400);return;}
+        w.act(A::Back);w.act(A::Voice);w.act(A::Enable);w.act(A::Teach);
+        CHECK(w.voice&&w.page==P::Teach&&w.hw.learned&&!w.hw.playing);
+        w.act(A::ForgetWake);CHECK(w.eraseQuestion&&w.hw.learned);
+        w.act(A::ForgetWake);go(680);step=87;break;
+    case 87:
+        CHECK(!w.hw.learned && w.lesson==port::Lesson::None && !inputOn && !countIn);
+        printf("RIG wake profile survived restart, mic off, explicit erase OK.\n");
+        w.act(A::Back);w.act(A::Disable);w.act(A::Back);w.act(A::Back);
+        step=23;w.act(A::Night);w.act(A::Rain);last=audible;go(400);break;
     case 24:
         CHECK(duty==38 && audible>last && w.rainEnd>w.now && !countIn);
         w.act(A::Close);go(800);break;
@@ -137,13 +171,14 @@ void observe(port::World &w){
         fflush(stdout);step=99;break;
     case 40:
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
-        if(!w.weatherFresh())return;
+        CHECK(!board::voiceFailed());
+        if(!board::voiceReady()||!w.weatherFresh())return;
         CHECK(w.hw.online && w.hw.weather.temp==5 && !w.hw.hasNote);
         w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(900);break;
     case 41:
         CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi);
         CHECK(!w.hw.weather.ready && !w.ssid[0] && !w.password[0] && !w.city[0] && !countIn);
-        CHECK(w.volume==4 && w.brightness==7);
+        CHECK(w.volume==4 && w.brightness==7 && w.sensitivity==2 && !w.hw.learned && !w.voice);
         CHECK(w.hw.station[0] && std::strlen(w.hw.station)==17);
         w.manualAt=w.now;w.manualMinute=667;
         w.act(A::Campus);CHECK(!w.rememberCampus && !*w.password);
@@ -167,7 +202,8 @@ void observe(port::World &w){
         fflush(stdout);step=99;break;
     case 60:
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
-        if(!w.weatherFresh())return;
+        CHECK(!board::voiceFailed());
+        if(!board::voiceReady()||!w.weatherFresh())return;
         CHECK(w.hw.online && !std::strcmp(w.hw.weather.place,"Stanford, CA") && !*w.password);
         w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(1150);break;
     case 61:

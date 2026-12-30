@@ -9,7 +9,7 @@ if [ -d /Applications/Xcode.app/Contents/Developer ]; then
 fi
 "$compiler" -std=c++17 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/listen.cpp main/world.cpp -o checks/listen
 checks/listen
-for file in Spruce Rain joins; do
+for file in Biscuit Rain joins; do
  ffmpeg -nostdin -loglevel error -y -f s16le -ar 16000 -ac 1 -i "checks/$file.pcm" "checks/$file.wav"
 done
 python -I -B - <<'PY'

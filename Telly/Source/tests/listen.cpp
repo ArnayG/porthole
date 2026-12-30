@@ -23,10 +23,10 @@ int main(){
                 assert(fwrite(pcm+j*2,2,1,f)==1);
         }
     };
-    f=fopen("checks/Spruce.pcm","wb");assert(f);
+    f=fopen("checks/Biscuit.pcm","wb");assert(f);
     auto say=[&](){
         assert(w.phrase.used>0);
-        mix.replace({w.phrase,nullptr,0,w.phrase.ids[0]==words::done});w.phrase={};
+        mix.replace({w.phrase,nullptr,0,w.phrase.rings()});w.phrase={};
         while(mix.playing())emit(1);
         emit(35);
     };
@@ -39,6 +39,9 @@ int main(){
     w.command(Command::Morning);say();
     w.command(Command(103));say();
     w.command(Command::Night);say();
+    w=World{};
+    w.command(Command::Study);say();w.advance(w.deadline);say();
+    w.act(Action::Tea);say();w.advance(w.deadline);say();
     fclose(f);
     f=fopen("checks/joins.pcm","wb");assert(f);
     for(int clock:{0,65,720,18*60+14,23*60+59}){
@@ -64,5 +67,5 @@ int main(){
         }
     }
     fclose(f);
-    puts("Rendered Spruce, number joins and full rain loop from the device mix.");
+    puts("Rendered Biscuit, number joins and full rain loop from the device mix.");
 }
