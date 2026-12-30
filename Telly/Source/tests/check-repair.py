@@ -1,5 +1,5 @@
 """Test the personal launcher's data-preserving paths. No USB or backup access.
-Optionally pass the directory of the published, blank 1.2 release as argv[1].
+Optionally pass directories of earlier blank releases to test upgrades.
 """
 from pathlib import Path
 from hashlib import md5
@@ -37,8 +37,12 @@ for bad in ((0,),(0x8000,),(0x8fff,),(APP,MODEL)):exercise(wanted,bad,None)
 for bad,expected in (((),[APP]),((APP,),[APP]),((MODEL+5,),[MODEL])):
     exercise(wanted,bad,expected)
 print("PASS protected settings, note and network pages through reinstall and two partial repairs. Rejected four unknown layouts or payloads.")
-if len(sys.argv)==2:
-    previous,_=load(Path(sys.argv[1]))
-    assert previous[APP+48:APP+54]==b"1.2.0\0"
-    exercise(previous,(),[APP,MODEL])
-    print("PASS 1.2 to 1.3 upgrade including the last byte of the previous wake model.")
+for directory in sys.argv[1:]:
+    previous,_=load(Path(directory))
+    version=previous[APP+48:APP+54]
+    if version==b"1.2.0\0":
+        exercise(previous,(),[APP,MODEL])
+    else:
+        assert version in (b"1.3.0\0",b"1.3.1\0")
+        exercise(previous,(),[APP])
+    print("PASS data-preserving upgrade from",version[:-1].decode())

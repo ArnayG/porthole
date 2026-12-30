@@ -96,8 +96,7 @@ module.exports=(sprite)=>{
  e(-17,-5,4,5.3,charcoal)+e(-7.5,-13,5,5.8,charcoal)+e(5,-14.5,5,5.8,charcoal)+e(16,-7,4.4,5.1,charcoal)+
  line("M-8 6Q-4 2 0 3","#916e76",2.4);
  add('beans',66,64,wave);
- add('arm',54,94,p("M-20 -32Q-18 -45 0 -45Q14 -45 18 -30Q24 9 19 37Q10 47 -6 44Q-19 42 -20 27Q-24 -17 -20 -32Z",shade,3.2)+h("M-17 -29Q-12 -45 4 -42Q18 -41 16 -17L14 30Q9 45 -7 41Q-17 39 -17 -29Z",fur));
- // The cup is intentionally too big. She needs both paws to lift it.
+ // The cup is intentionally too big. Telly needs both paws to lift it.
  const cup=p("M17 -9Q40 -20 40 0Q40 14 18 14L18 6Q34 6 32 -2Q33 -8 18 -1Z",ivory,3.2)+
  p("M-29 -15Q-26 -25 0 -24Q27 -25 29 -14L25 12 Q24 24 2 24Q-22 25 -26 13Z","#b63531",3.5)+
  h("M-27 -10H15L14 14Q13 21 -5 21Q-25 18 -23 10Z","#ed5941")+

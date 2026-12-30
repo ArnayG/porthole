@@ -67,7 +67,7 @@ struct World {
  Hardware hw;
  Arcade game;
  Companion pal;
- motion::ArmTransition armTransition;
+ motion::PawTransition pawTransition;
  Session session=Session::Ordinary;
  int chapters=0;
  Page fromBreath=Page::Nook;

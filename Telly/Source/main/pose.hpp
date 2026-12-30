@@ -15,7 +15,7 @@ enum class Eyes { Open, Sleepy, Happy, Shut, Tight, Stars };
 enum class Mouth { Smile, Laugh, O, Yawn, Tongue };
 struct Hand { float x,y,rotation=0,scale=1;bool open=false; };
 // Per-home-screen history. Never shared with small cubs on other pages.
-struct ArmTransition {
+struct PawTransition {
     Hand last[2]{},from[2]{};
     int64_t sampled=-1,started=-1;
     Story previous=Story::Rest;
@@ -31,9 +31,9 @@ struct Pose {
     int wink=0;
     int burst=-1,hearts=-1,stars=-1;
     bool catching=false,surprised=false;
-    Hand arms[2]={{-45,107,-5},{45,107,5}};
+    Hand paws[2]={{-45,107,-5},{45,107,5}};
     void lift(int dir,float k,float targetX,float targetY,float degrees=0,float grow=1,bool high=false){
-        Hand &a=arms[dir==1];a.x=lerp(a.x,targetX,k);a.y=lerp(a.y,targetY,k);
+        Hand &a=paws[dir==1];a.x=lerp(a.x,targetX,k);a.y=lerp(a.y,targetY,k);
         a.rotation=lerp(a.rotation,degrees,k);a.scale=lerp(1,grow,k);
         a.open=k>.47f && high;
     }

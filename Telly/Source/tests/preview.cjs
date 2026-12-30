@@ -92,7 +92,7 @@ console.log("PASS offline wake demo, talking Biscuit, speech and silence, 25-min
 console.log("PASS standalone HTML, ten star surprises, boop, flick, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");
 
 // Exercise the actual Morning report in the offline preview. Check the
-// two forearms on every sample while the voice drives the mouth.
+// paws and the space above them on every sample while the voice drives the mouth.
 a.scene(1);draw();
 for(let frame=0;frame<180;frame++){
     if(frame%2===0)a.samples();
@@ -100,12 +100,16 @@ for(let frame=0;frame<180;frame++){
     a.lips(levels[(frame%2)*5]);
     const screen=draw(50);
     for(const cx of [78,180]){
-        let fur=0;
-        for(let y=185;y<193;y++)for(let x=cx-8;x<cx+8;x++){
-            const pixel=screen.readUInt16LE((y*480+x)*2);
-            if((pixel>>11)>=28 && ((pixel>>5)&63)>=51)fur++;
-        }
-        assert(fur>=120,"Missing forearm at x="+cx+" frame "+frame);
+        const light=top=>{
+            let fur=0;
+            for(let y=top;y<top+8;y++)for(let x=cx-8;x<cx+8;x++){
+                const pixel=screen.readUInt16LE((y*480+x)*2);
+                if((pixel>>11)>=28 && ((pixel>>5)&63)>=51)fur++;
+            }
+            return fur;
+        };
+        assert(light(185)<64,"Unexpected arm at x="+cx+" frame "+frame);
+        assert(light(205)>=120,"Missing paw at x="+cx+" frame "+frame);
     }
 }
-console.log("PASS both forearms stayed visible over 180 morning report and idle frames.");
+console.log("PASS paws only, no visible forearms over 180 morning report and idle frames.");

@@ -2,7 +2,7 @@
 #include <initializer_list>
 namespace port { namespace motion {
 
-void ArmTransition::apply(Hand (&hands)[2],Story scene,int64_t now){
+void PawTransition::apply(Hand (&hands)[2],Story scene,int64_t now){
     // A response can interrupt a wave or the listening pose mid-reach.
     // Start at the last actually drawn position, including a partial return.
     if(sampled<0||now<sampled||now-sampled>320)started=-1;
@@ -98,7 +98,9 @@ void Pose::animate(Story scene,int t,int64_t clock,const Companion &pal){
         if(t>2080&&t<4160){eyes=E::Shut;lips=M::O;}
         if(t>=3380 && t<6170)cream=pulse(t,3380,3580,5900,6170);
         if(t>4380&&t<5300){eyes=E::Happy;lips=M::Smile;hearts=t-4380;}
-        for(int d:{-1,1})lift(d,pick,d*34,fy+3,-20*d,.84f);
+        // Curl the paws over the rim as the cup rises past the sill.
+        // Their undersides stay clear of the navigation strip.
+        for(int d:{-1,1})lift(d,pick,d*34,107-13*pick-29*sip,-20*d,.84f);
         if(wipe>0){
             lift(-1,wipe,-30+59*ease(t,5760,6150),39,25);
             eyes=E::Shut;
@@ -175,7 +177,7 @@ void Pose::animate(Story scene,int t,int64_t clock,const Companion &pal){
         spin=720*a;catching=t<4240;
         gaze=bound(.065f*fx,-5,5);look=bound(.06f*fy,-5,2);
         if(t>760 && t<3810){eyes=E::Stars;lips=M::O;}
-        lift(1,k,92,57,21,1,true);
+        lift(1,k,86,53,21,1,true);
         if(t>3080){stars=t-3080;wink=1;}
         break;
     }

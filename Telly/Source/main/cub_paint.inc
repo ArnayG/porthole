@@ -74,8 +74,11 @@
             mugScale=lerp(.84f,1,pick);
             p.steam=1;
             float reach=pulse(age,0,410,5820,6570);
-            p.lift(1,reach,mugX+29,p.fy+3,-21,.81f);
-            if(age<5750)p.lift(-1,pick,-30,p.fy+3,23,.81f);
+            // Scoop the near side of the cup and slide it into both paws.
+            // Keep the paw close to the cub, including on the way back.
+            p.lift(1,reach,lerp(74,32,pick),p.fy+3,-21,.81f);
+            const float grip=pick*(1-ease(age,5450,5790));
+            p.lift(-1,grip,-30,p.fy+3,23,.81f);
         }
         if(librarian && scene==Story::Rest){
             const int page=int((w.now-w.pageAt)%17400);
@@ -185,35 +188,23 @@
                 if(p.fy>78)layer(Image::puff,base.part(mugX-13+17*i+6*swing(age,1900,i*580),p.fy-25-u*41,0,size,size),round(215*(1-u)));
             }
         }
-        p.arms[0].x+=5*p.visitor;
-        if(home)w.armTransition.apply(p.arms,scene,w.now);
-        // Paws resting on the sill support the cub. Keep the forearms
-        // planted through head bobs and speech. Let them follow a reach.
-        for(int d:{-1,1}){
-            auto &hand=p.arms[d==1];
-            const float moveX=hand.x-45*d,moveY=hand.y-107;
-            const float reach=ease(moveX*moveX+moveY*moveY,0,18*18);
-            const float ax=52*d+p.x*.3f*reach,ay=88+p.y*.28f*reach;
-            const float dx=hand.x-ax,dy=hand.y-ay;
-            const float dist=sqrtf(dx*dx+dy*dy);
-            // A paw can pass right over its shoulder. Foreshorten the
-            // arm underneath it instead of toggling a whole layer.
-            const float span=(dist+31)/92.f;
-            const float thickness=lerp(span,.93f,ease(dist,2,18));
-            const float angle=dist>0?atan2f(dx,-dy)*57.2957795f:0;
-            layer(Image::arm,base.part(ax+dx*.5f,ay+dy*.5f,angle,thickness,span),255,clip);
-        }
+        p.paws[0].x+=5*p.visitor;
+        if(home)w.pawTransition.apply(p.paws,scene,w.now);
+        // The paws sit directly over the scarf, sill or held prop.
+        // Use their displayed centers for taps, including mid-gesture.
         if(p.steam>0)layer(Image::cup,base.part(mugX,p.fy,-3+4*swing(age,2490),mugScale,mugScale),255,clip+9);
         if(p.snowball>.04f)layer(Image::mote,base.part(p.fx,p.fy,age*.21f,p.snowball,p.snowball));
         if(p.catching)layer(Image::glint,base.part(p.fx,p.fy,p.spin,.85f,.85f));
         if(p.plane)layer(Image::kite,face.part(p.fx,p.fy,p.spin),round(255*p.plane));
         for(int d:{-1,1}){
-            auto &a=p.arms[d==1];
+            auto &a=p.paws[d==1];
             auto point=base.part(a.x,a.y,a.rotation,d*a.scale,a.scale);
             if(home){
                 const int k=d==1;
                 pal.handX[k]=round(point.x);pal.handY[k]=round(point.y);
-                if(point.y>189)shade(pal.handX[k],224,24,4,rgb(0x642834),140);
+                // Lift the contact shadow away with the paw.
+                const float contact=ease(point.y,173,215);
+                if(contact>0)shade(pal.handX[k],224,24,4,rgb(0x642834),round(140*contact));
             }
             layer(a.open?Image::beans:Image::paw,point);
         }

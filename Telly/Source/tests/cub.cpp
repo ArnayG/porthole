@@ -164,19 +164,25 @@ void speaking(){
     }
     std::puts("PASS every screen animates during replies and responds to changes in speech level");
 }
-// The extra white fur ABOVE each paw used to disappear when the head
-// moved by a couple of pixels. Check the rendered RGB565 pixels, not flags.
-void steadyArms(){
+// Check both halves of the silhouette in the actual RGB565 output.
+// The paw is bright. The patch just above it shows scarf and shaded fur.
+void steadyPaws(){
     reset();
     auto planted=[](){
-        for(int x:{78,180}){
+        auto light=[](int x,int top){
             int fur=0;
-            for(int y=185;y<193;++y)for(int i=x-8;i<x+8;++i){
+            for(int y=top;y<top+8;++y)for(int i=x-8;i<x+8;++i){
                 const auto c=pixels[y*width+i];
                 if((c>>11)>=28 && ((c>>5)&63)>=51)++fur;
             }
-            assert(fur>=120); // 128 test pixels, clear of outlines and claw marks
+            return fur;
+        };
+        for(int x:{78,180}){
+            assert(light(x,185)<64);
+            assert(light(x,205)>=120);
         }
+        assert(w.pal.handX[0]==84 && w.pal.handX[1]==174);
+        assert(w.pal.handY[0]==215 && w.pal.handY[1]==215);
     };
     for(int i=0;i<920;i++){
         w.now=50LL*i;
@@ -188,7 +194,7 @@ void steadyArms(){
     // A wave or a listening paw returns smoothly, even when a reply
     // starts between frames. A page change cannot replay stale hand poses.
     for(auto s:{S::Hello,S::Listen}){
-        reset();w.armTransition.sampled=-1;w.pal.begin(s,0);w.now=300;
+        reset();w.pawTransition.sampled=-1;w.pal.begin(s,0);w.now=300;
         if(s==S::Listen)w.hw.mic=Mic::Listening;
         paint(w,atlasBytes.data(),pixels);
         int y=w.pal.handY[1];
@@ -207,7 +213,7 @@ void steadyArms(){
         w.change(Page::Settings);w.change(Page::Home);
         w.hw.mic=Mic::Off;show(10);planted();
     }
-    std::puts("PASS continuous forearm coverage across 920 resting and speaking frames, interrupted wave, listening and return home");
+    std::puts("PASS paws only across 920 resting and speaking frames, interrupted wave, listening and return home");
 }
 void everyFrame(){
     reset();
@@ -225,6 +231,12 @@ void everyFrame(){
         for(int t=0;t<duration;t+=50){
             w.now=t;paint(w,atlasBytes.data(),pixels);hashes.insert(visual());total++;
             if(w.page!=Page::Home)continue;
+            if(s==S::Cocoa){
+                for(int paw=0;paw<2;++paw){
+                    assert(w.pal.handY[paw]<=215);
+                    assert(w.hit(w.pal.handX[paw],w.pal.handY[paw])==A::Willow);
+                }
+            }
             assert(w.hit(w.pal.noseX,w.pal.noseY)==A::Willow);
             assert(w.hit(w.pal.pinX,w.pal.pinY)==A::Willow);
             assert(w.hit(36,25)==A::Settings);
@@ -239,5 +251,5 @@ void everyFrame(){
 int main(){
     FILE* f=std::fopen("main/art.bin","rb");assert(f);
     assert(std::fread(atlasBytes.data(),1,atlasBytes.size(),f)==atlasBytes.size());std::fclose(f);
-    shuffled();gestures();steadyArms();everyFrame();cadence();training();speaking();
+    shuffled();gestures();steadyPaws();everyFrame();cadence();training();speaking();
 }
