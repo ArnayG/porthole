@@ -116,7 +116,7 @@ input:focus-visible,summary:focus-visible{outline:3px solid #bd3b20;outline-offs
  </form>
  <output id="result" aria-live="polite">Try “seven minutes”, “breathe with me” or “Hey Telly, stop radio”. Your microphone stays off.</output>
 </details>
-<footer>Tap a cheek to hear Telly or flick a paw up to toss snow. Turn Sound on and choose Stop by voice to hear a sample command over a local bulletin. Live stations and Wi-Fi are simulated.</footer>
+<footer>Try Radio to browse 60 stations. Your stars survive Restart TV in this tab. Tap a cheek to hear Telly or flick a paw up to toss snow. Turn Sound on and choose Stop by voice to hear a sample command over a local bulletin. Live stations and Wi-Fi are simulated.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -126,7 +126,7 @@ const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.ch
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1;
 const mouths=[];
-const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Tap the digits to edit or try a timer phrase below.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Restart TV remembers your voice setting in this preview. Your browser microphone stays off.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute.","Press Listen, then try a voice command below. Live stations play only on the TV."];
+const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Tap the digits to edit or try a timer phrase below.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Restart TV remembers your voice setting in this preview. Your browser microphone stays off.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute.","Swipe the dial or drag left and right. Tap a star to save, then pick a station in Favorites. Live audio plays only on the TV."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -141,7 +141,7 @@ function paint(){
  canvas.style.filter="brightness("+(.40+.075*((info>>5)&15))+")";
  if(previous!==page){
   previous=page;
-  $("#hint").textContent=page===25&&!api.simOnline()?"Offline. Choose the Radio demo below to try a connected station.":names[page]||"Tap the screen.";
+  $("#hint").textContent=page===25&&!api.simOnline()?"You can browse and save stations offline. Choose Radio below to simulate listening.":names[page]||"Tap the screen.";
   canvas.setAttribute("aria-label","Pine TV touchscreen. "+$("#hint").textContent);
  }
 }

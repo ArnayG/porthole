@@ -58,7 +58,8 @@
             box(254,174,144,37,navy,18);
             box(266,186,13,13,gold,3);
             std::snprintf(label,sizeof label,"Stop %s",w.radio.station().name);
-            text(mic?327:334,198,label,Font::label,milk,true,mic?89:104);
+            int room=mic?89:104;
+            text(mic?327:334,198,size(label,Font::hint)>room?"Stop radio":label,Font::label,milk,true,room);
             if(mic)image(Image::mic,370,180);
             hit(A::AirStop,252,165,149,54);
         }else{

@@ -17,6 +17,22 @@ Controls stored{},last{};
 int64_t saveAt=0;
 int savedStrength=1,targetStrength=1;
 int savedPreset=0,targetPreset=0;
+constexpr char favoriteKey[]="radio_stars";
+uint64_t savedStars=0;
+bool starsReady=false;
+bool saveStars(uint64_t value){
+    if(!prefs||!starsReady)return false;
+    if(savedStars==value)return true;
+    uint64_t check=0;
+    if(nvs_set_u64(prefs,favoriteKey,value)!=ESP_OK)return false;
+    if(nvs_commit(prefs)==ESP_OK && nvs_get_u64(prefs,favoriteKey,&check)==ESP_OK && check==value){
+        savedStars=value;return true;
+    }
+    // An uncertain commit must not leak into a later control/voice commit.
+    if(nvs_set_u64(prefs,favoriteKey,savedStars)!=ESP_OK || nvs_commit(prefs)!=ESP_OK)
+        starsReady=false;
+    return false;
+}
 // This one-byte opt-in is independent of the old controls blob and wake
 // profile. Older firmware never recorded consent to resume listening.
 constexpr char voiceKey[]="voice_auto";
@@ -36,6 +52,7 @@ Controls read(const port::World& w){
 }
 bool initPreferences(port::World &w){
     w.voice=false;w.voiceChanged=false;
+    prefs=0;starsReady=false;savedStars=0;w.radio={};
     // Never erase an existing partition on an initialization error.
     auto status=nvs_flash_init();
     if(status==ESP_OK)status=nvs_open("willow",NVS_READWRITE,&prefs);
@@ -52,8 +69,12 @@ bool initPreferences(port::World &w){
     uint8_t strength=1;
     if(nvs_get_u8(prefs,"wake_level",&strength)==ESP_OK && strength<3)w.sensitivity=strength;
     targetStrength=savedStrength=w.sensitivity;
-    // Only the selected dial position. Playback and sleep never resume
-    // on power-up, and the saved volume is independent of ducking.
+    // The station ID and favorites are independent of voice and volume.
+    // Neither playback nor the sleep timer starts after power-up.
+    uint64_t stars=0;
+    auto starStatus=nvs_get_u64(prefs,favoriteKey,&stars);
+    starsReady=starStatus==ESP_OK||starStatus==ESP_ERR_NVS_NOT_FOUND;
+    if(starStatus==ESP_OK)savedStars=w.radio.favorites=stars&port::favoriteMask;
     uint8_t preset=0;
     if(nvs_get_u8(prefs,"preset",&preset)==ESP_OK && preset<port::stationCount)
         w.radio.selected=preset;
@@ -86,6 +107,15 @@ void updatePreferences(port::World &w){
             if(w.voice)saveVoice(false);
             else if(saveVoice(false))w.hw.voiceSaveFailed=false;
             if(w.hw.voiceSaveFailed)w.message(w.voice?"Voice setting not saved":"Mute not saved. Retry.");
+        }
+    }
+    if(w.radio.changed){
+        // Only deliberate star taps write the 8-byte mask, before painting
+        // success. Scrolling the directory never writes to flash.
+        w.radio.changed=false;
+        if(!saveStars(w.radio.favorites)){
+            w.radio.favorites=savedStars;w.radio.normalize();
+            w.radio.starAt=-1000;w.message("Favorites could not be saved");
         }
     }
     if(!prefs)return;

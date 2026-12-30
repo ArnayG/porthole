@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <string>
 #include <random>
 #include <vector>
 using namespace port;
@@ -198,11 +199,11 @@ int main(){
         w.hw.online=true;w.hw.epoch=1798217220;
         w.change(P::Settings);tap(A::Radio);show("Radio");
         tap(A::AirPlay);assert(w.radio.wanted&&!w.radio.nap);auto run=w.radio.session;
-        tap(A::SecondStation);assert(w.radio.session!=run&&w.radio.selected==1);
+        tap(A::NextStation);assert(w.radio.session!=run&&w.radio.selected==1);
         tap(A::AirNap);w.radio.status=Air::Playing;w.radio.level=62;show("Radio-playing");
         tap(A::Back);tap(A::Back);show("Home-radio");tap(A::Radio);assert(w.page==P::Radio);
         tap(A::AirNap);assert(w.radio.nap==30);w.advance(w.now+1800001);assert(!w.radio.wanted);
-        tap(A::ThirdStation);tap(A::AirPlay);assert(w.radio.wanted&&w.radio.selected==2);
+        tap(A::NextStation);tap(A::AirPlay);assert(w.radio.wanted&&w.radio.selected==2);
         w.startTimer(1);w.advance(w.now+1001);assert(w.page==P::Finished&&!w.radio.wanted);
         tap(A::Done);tap(A::Games);tap(A::Radio);tap(A::AirPlay);
         w.hw.online=false;w.advance(w.now+100);assert(!w.radio.wanted);
@@ -215,7 +216,7 @@ int main(){
         w.request=Request::None;w.command(Command::RadioSleep);
         auto until=w.radio.sleepAt;
         assert(until==w.now+900000&&w.radio.fade(w.now)==256&&w.radio.fade(until-10000)==128&&w.radio.fade(until)==0);
-        w.command(Command::PrevStation);assert(w.radio.selected==2&&w.radio.sleepAt==until);
+        w.command(Command::PrevStation);assert(w.radio.selected==stationCount-1&&w.radio.sleepAt==until);
         w.command(Command::NextStation);assert(w.radio.selected==0);
         w.radio.level=56;w.radio.status=Air::Playing;
         tap(A::Back);assert(w.page==P::Home);w.advance(w.now+3000);show("Home-air-voice");
@@ -233,6 +234,119 @@ int main(){
         std::puts("PASS radio voice opt-in, station wrap, hands-free sleep, quick stop, isolated timer.");
         std::puts("PASS radio presets, home shortcut, sleep countdown, offline, loss of Wi-Fi and timer priority.");
         w=previous;
+    }
+    {
+        auto old=w;
+        w=World{};w.hw.online=w.hw.codec=w.hw.touch=true;w.hw.epoch=1798217220;
+        w.advance(0);tap(A::Radio);auto &r=w.radio;
+        const auto gesture=[](int x,int y,int to,int end){
+            show();w.touch(true,x,y);
+            w.touch(true,(x+to)/2,(y+end)/2);w.advance(w.now+57);
+            w.touch(true,to,end);w.touch(false,to,end);w.advance(w.now+228);
+        };
+        const auto left=[&](){gesture(420,100,105,110);};
+        const auto right=[&](){gesture(80,120,385,109);};
+        tap(A::Genres);assert(r.view==Guide::Genres);tap(A::Back);assert(r.view==Guide::Dial);
+        // Replay portrait reports with short lift gaps and nearby contact
+        // echoes through the actual debounce filter, in both orientations.
+        for(bool flipped:{false,true}){
+            board::TouchFilter filter;int time=0;bool previous=false;
+            auto sample=[&](int x,int y,bool active){
+                int col=flipped?319-y:y,row=flipped?x:479-x;
+                auto p=filter.update(time,{int16_t(col),int16_t(row),active});time+=8;
+                if(p.down||previous){
+                    auto pos=board::landscape(p.x,p.y,flipped);
+                    w.touch(p.down,pos.x,pos.y);
+                }
+                previous=p.down;w.advance(w.now+8);
+            };
+            show();
+            for(int i=0;i<20;i++)sample(420-14*i,97+i/3,i!=4&&i!=5);
+            for(int i=0;i<10;i++)sample(0,0,false);
+            for(int i=0;i<5;i++)sample(157,105,true);
+            for(int i=0;i<20;i++)sample(0,0,false);
+            assert(r.selected==1&&!r.favorites&&!w.voice&&!r.wanted);
+            right();assert(!r.selected);
+        }
+        std::puts("PASS one change per filtered swipe, both panel orientations, contact gap, lift and duplicate tap suppression.");
+        tap(A::Favorites);show("Radio-empty");assert(r.view==Guide::Favorites&&!r.count());
+        tap(A::Back);
+        gesture(421,102,384,97);gesture(421,96,360,235);
+        gesture(418,272,90,275);
+        assert(!r.wanted&&r.favorites==0&&!r.selected);
+        show();w.touch(true,420,100);w.touch(true,203,97);w.cancelTouch();w.touch(false,155,100);
+        assert(!r.selected&&!r.favorites);
+        std::set<std::string> names,urls;
+        for(int i=0;i<stationCount;i++){
+            assert(r.selected==i&&!r.wanted&&!r.favorites);
+            assert(names.insert(r.station().name).second&&urls.insert(r.station().url).second);
+            assert(!std::strncmp(r.station().url,"https://",8));
+            char tmp[96];
+            assert(r.station().address(false,tmp)==r.station().url);
+            std::string next=r.station().address(true,tmp),primary=r.station().url;
+            if(primary.find("https://ice5.somafm.com/")==0)primary[11]='6';
+            assert(next==primary);
+            left();
+        }
+        assert(!r.selected);
+        right();assert(r.selected==stationCount-1);
+        tap(A::Star);assert(r.saved(stationCount-1));
+        left();left();left();left();assert(r.selected==3);tap(A::Star);w.advance(w.now+200);show("Radio-campus");
+        tap(A::AllStations);assert(r.view==Guide::All);
+        show("Radio-stations");
+        tap(A::Genres);show("Radio-genres");assert(r.view==Guide::Genres);
+        tap(A(int(A::Genre)+13));assert(r.sheet==13);
+        tap(A(int(A::Save)+2));assert(r.saved(54)&&r.selected==3&&!r.wanted);
+        w.advance(w.now+220);show("Radio-study");
+        tap(A(int(A::Pick)+2));assert(r.selected==54&&r.view==Guide::Dial&&!r.onlyFavorites);
+        w.advance(w.now+200);show("Radio-music");
+        tap(A::AirPlay);tap(A::AirNap);
+        const auto deadline=r.sleepAt;auto session=r.session;
+        tap(A::AllStations);
+        for(int i=0;i<genreCount;i++){
+            left();assert(r.sheet==(14+i)%genreCount&&r.session==session);
+            for(int k=0;k<perPage;k++)assert(r.row(k)==r.sheet*perPage+k);
+        }
+        assert(r.sheet==13);right();assert(r.sheet==12);
+        tap(A::Favorites);assert(r.row(0)==3&&r.row(1)==54&&r.row(2)==59&&r.row(3)<0);
+        r.status=Air::Playing;r.level=54;show("Radio-favorites");
+        tap(A::Pick);assert(r.view==Guide::Dial&&r.selected==3&&r.onlyFavorites);
+        left();assert(r.selected==54&&r.wanted&&r.session==session+2&&r.sleepAt==deadline);
+        w.advance(w.now+230);r.status=Air::Playing;show("Radio-saved");
+        w.command(Command::NextStation);assert(r.selected==59);
+        w.command(Command::NextStation);assert(r.selected==3);
+        right();assert(r.selected==59&&r.sleepAt==deadline);
+        session=r.session;
+        tap(A::Star);assert(!r.onlyFavorites&&!r.saved(59)&&r.wanted&&session==r.session);
+        tap(A::Favorites);tap(A::Save);assert(r.count()==1&&r.row(0)==54);
+        tap(A::Pick);session=r.session;left();assert(r.onlyFavorites&&r.selected==54&&r.session==session);
+        tap(A::Favorites);tap(A::Save);
+        assert(!r.favorites&&!r.onlyFavorites&&r.view==Guide::Favorites&&r.sheet==0);
+        tap(A::Back);left();assert(r.selected==55&&r.sleepAt==deadline);
+        tap(A::AllStations);tap(A::AirStop);assert(!r.wanted&&!r.sleepAt);
+        for(int i=0;i<genreCount;i++){
+            for(int j=0;j<perPage;j++)tap(A(int(A::Save)+j));
+            left();
+        }
+        assert(r.count()==stationCount);tap(A::Favorites);
+        for(int i=0;i<stationCount;i++){
+            assert(r.pages()>0&&r.sheet<r.pages());
+            tap(A::Save);
+        }
+        assert(!r.count()&&!r.pages()&&!r.sheet);
+        tap(A::Back);r.session=Tuner::maxSession-1;
+        std::set<unsigned> tags;
+        for(int i=0;i<=stationCount;i++){
+            r.start();const auto tag=r.tag();
+            assert(tag&&tags.insert(tag).second&&int(tag&stationMask)==r.selected);
+            assert(((tag<<3)|unsigned(Air::Failed))>>3==tag);
+            if(i==1)assert(r.session==1);
+            left();
+            if(i==0)r.session=Tuner::maxSession;
+        }
+        r.stop();assert(!r.tag());
+        std::puts("PASS all 60 stations and URLs, both swipes, canceled drags, 15 guide pages, high-bit stars, filtered voice and touch wrap, sleep across retunes, 32-bit tag rollover.");
+        w=old;
     }
     {
         World saved=w; w=World{};w.hw.codec=true;w.voice=true;w.hw.mic=Mic::Waiting;

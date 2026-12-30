@@ -5,7 +5,7 @@ idf_component_register(SRCS "main.cpp" "audio.cpp" "preferences.cpp" "broadcast.
     esp_timer esp_rom esp_psram esp_hw_support spi_flash esp_wifi esp_event esp_netif
     esp_http_client nvs_flash mbedtls esp_partition lwip espressif__esp-sr json)
 
-# Leave room for the radio models. Keep the full speed build on the
-# renderer, recognition, audio and MP3 paths.
-set_source_files_properties(net.cpp preferences.cpp weather.cpp world.cpp
+# Size-optimize setup, high-level animation math and control paths.
+# Keep the per-pixel renderer, DSP and decoder at full speed.
+set_source_files_properties(net.cpp preferences.cpp weather.cpp world.cpp main.cpp pose.cpp
     PROPERTIES COMPILE_OPTIONS "-Os")

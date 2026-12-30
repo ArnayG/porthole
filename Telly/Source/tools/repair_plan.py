@@ -10,7 +10,7 @@ def plan(image, sizes, checksum):
         return checksum(at,n)==md5(image[at:at+n]).hexdigest()
     require(matches(0x8000,0x1000) and matches(0,sizes[0]),
             "Unrecognized bootloader or table. Nothing was written.")
-    require(image[APP+48:APP+54]==b"1.5.1\0","Expected the Telly release.")
+    require(image[APP+48:APP+54]==b"1.6.0\0","Expected the Telly release.")
     # Require one intact, current section or an exact known 1.2 pair.
     known_model=matches(MODEL,sizes[MODEL])
     known_app=matches(APP,sizes[APP])

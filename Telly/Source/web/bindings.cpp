@@ -24,9 +24,11 @@ willow::Mixer mixer(clips);
 demo::OnAir station(clips);
 uint8_t example[11994]{};
 bool radioListen=false;
-// A simulated power cycle uses only the choice made on the voice page.
-// Neither a scripted scene nor a typed command grants permission.
+// Simulated nonvolatile memory for this tab only. Neither a scripted
+// scene nor a typed command grants permission for voice to resume.
 bool savedVoice=false;
+uint64_t savedFavorites=0;
+int savedStation=0;
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
@@ -52,6 +54,7 @@ void reset(){
     auto time=w.now;
     pages={};pixels=canvas;prior=buffer;
     w=World{};w.voice=savedVoice;w.now=time;w.pal.begin(Story::Hello,time);
+    w.radio.favorites=savedFavorites;w.radio.selected=savedStation;
     w.hw.touch=w.hw.codec=w.hw.store=true;
     sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
     mixer=willow::Mixer(clips);station.reset();radioListen=false;
@@ -118,6 +121,8 @@ void hardware(){
         w.phrase.used=0;
     }
     if(w.voiceChanged){savedVoice=w.voice;w.voiceChanged=false;}
+    if(w.radio.changed){savedFavorites=w.radio.favorites;w.radio.changed=false;}
+    savedStation=w.radio.selected;
     const bool speaking=mixer.playing()||h.speech>=0;
     const auto mic=!w.voice?Mic::Off:(listenUntil||station.listening())?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
@@ -151,6 +156,9 @@ EXPORT(exampleSize) int exampleSize(){return sizeof example;}
 EXPORT(exampleState) int exampleState(){return station.stopped>=0?2:station.listening()?1:0;}
 EXPORT(voiceEnabled) int voiceEnabled(){return w.voice;}
 EXPORT(simOnline) int simOnline(){return w.hw.online;}
+EXPORT(radioPreset) int radioPreset(){return w.radio.selected+1;}
+EXPORT(savedStations) int savedStations(){return w.radio.count();}
+EXPORT(radioPage) int radioPage(){return w.radio.view==Guide::Dial?0:w.radio.view==Guide::Genres?-1:1+w.radio.sheet;}
 EXPORT(playingRadio) int playingRadio(){return w.radio.wanted?1+w.radio.selected:0;}
 EXPORT(timeLeft) int timeLeft(){return int((w.remaining()+999)/1000);}
 EXPORT(story) int story(){return int(w.pal.scene);}

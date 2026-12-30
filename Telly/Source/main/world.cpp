@@ -4,6 +4,13 @@
 
 namespace port {
 using P=Page; using A=Action; using C=Command; using R=Request;
+const char *Station::address(bool alternate,char (&buffer)[96])const{
+    constexpr char primary[]="https://ice5.somafm.com/";
+    if(!alternate||std::strncmp(url,primary,sizeof(primary)-1)||std::strlen(url)>=sizeof(buffer))return url;
+    std::strcpy(buffer,url);
+    buffer[sizeof("https://ice")-1]='6';
+    return buffer;
+}
 int displayTemp(int c,bool celsius){
     if(celsius)return c;
     return (c*9+(c<0?-2:2))/5+32;
@@ -80,6 +87,7 @@ void World::change(P p){
     }
     if(p==P::Home && page!=P::Home)pal.rest(now);
     if(p!=P::Home)pawTransition.sampled=-1;
+    if(page!=p)radio.view=Guide::Dial;
     page=p;dirty=true;targets=0;bannerEnd=0;cancelTouch();
 }
 void World::message(const char *str){
@@ -115,6 +123,16 @@ void World::touch(bool pressed,int x,int y){
         const bool report=pal.finishTouch(now,x,y,sx,sy);
         if(report || (simple&&hw.playing))act(A::Willow);
         return;
+    }
+    // Decide once at lift, using the touch filter's final contact. A drag
+    // over a star, the cub or a station row must never also press that target.
+    if(!pressed && page==P::Radio && started==page && sy>=57 && sy<245 &&
+       radio.view!=Guide::Genres && unsigned(x)<width && unsigned(y)<height){
+        const int dx=x-sx,dy=y-sy;
+        const int run=dx<0?-dx:dx,drift=dy<0?-dy:dy;
+        if(run>=42 && run>drift*3/2){
+            cancelTouch();act(dx<0?A::NextStation:A::PrevStation);return;
+        }
     }
     if((x-sx)*(x-sx)+(y-sy)*(y-sy)>24*24)armed=A::None;
     if(pressed)return;
@@ -217,7 +235,8 @@ void World::advance(int64_t ms){
     if(now>=nextPaint){
         const bool mascot=page==P::PlayGame && (game.stage==Stage::End || game.stage==Stage::Pause);
         const bool moving=page==P::Home && (pal.holding()||pal.scene!=Story::Rest||hw.playing||hw.mic==Mic::Listening);
-        const int period=animating?48:showingReply?45:page==P::Radio?92:page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
+        const int period=animating?48:showingReply?45:page==P::Radio?
+                         (now-radio.tunedAt<200||now-radio.starAt<220?42:radio.view==Guide::Dial?92:400):page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
                          page==P::Finished||mascot?78:page==P::Games?125:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500;
         dirty=true;nextPaint=now+period;
     }
@@ -311,8 +330,9 @@ void World::command(Command c){
     case C::StopRadio:act(A::AirStop);break;
     case C::NextStation:case C::PrevStation:
         if(radio.wanted){
-            int i=(radio.selected+(c==C::NextStation?1:stationCount-1))%stationCount;
-            act(A(int(A::FirstStation)+i));
+            if(page==P::Radio&&radio.view==Guide::Dial)cancelTouch();
+            radio.step(c==C::NextStation?1:-1,now);
+            dirty=true;nextPaint=now;
             if(page!=P::Radio)message(radio.station().name);
         }
         break;
@@ -409,6 +429,27 @@ void World::leaveKeyboard(bool accept){
 
 void World::act(Action a){
     dirty=true;
+    if(int(a)>=int(A::Pick)&&int(a)<int(A::Digit)){
+        if(page!=P::Radio)return;
+        if(radio.view==Guide::Genres){
+            int i=int(a)-int(A::Genre);
+            if(unsigned(i)>=genreCount)return;
+            radio.view=Guide::All;radio.onlyFavorites=false;radio.sheet=i;
+        }else if(radio.view==Guide::All||radio.view==Guide::Favorites){
+            const bool save=int(a)>=int(A::Save);
+            int i=int(a)-int(save?A::Save:A::Pick);
+            if(unsigned(i)>=perPage)return;
+            int id=radio.row(i);
+            if(!Tuner::bit(id))return;
+            if(save){
+                radio.star(id,now);nextPaint=now;
+            }else{
+                radio.tune(id,radio.view==Guide::Favorites,now,id<radio.selected?-1:1);
+                radio.view=Guide::Dial;
+            }
+        }
+        targets=0;cancelTouch();return;
+    }
     if(int(a)>=int(A::Key)){if(page==P::Keyboard)addKey(int(a)-int(A::Key));return;}
     if(int(a)>=int(A::Cell)){if(page==P::PlayGame)game.press(int(a)-int(A::Cell));return;}
     if(int(a)>=int(A::Digit)&&int(a)<int(A::Digit)+10){
@@ -423,7 +464,14 @@ void World::act(Action a){
     switch(a){
     case A::Back:
         if(timerEditor){change(P::Timer);break;}
-        if(page==P::Radio){change(fromRadio);break;}
+        if(page==P::Radio){
+            if(radio.view==Guide::Dial)change(fromRadio);
+            else{
+                radio.view=radio.view==Guide::Genres&&!radio.genresFromDial?Guide::All:Guide::Dial;
+                targets=0;cancelTouch();bannerEnd=0;
+            }
+            break;
+        }
         if(page==P::Voice){change(fromVoice);break;}
         if(page==P::Breathe){change(fromBreath);break;}
         if(page==P::PlayGame){change(P::Games);break;}
@@ -480,14 +528,24 @@ void World::act(Action a){
     case A::Radio:
         if(page!=P::Radio)fromRadio=page==P::Settings||page==P::Games||page==P::Night?page:P::Home;
         change(P::Radio);break;
-    case A::FirstStation:case A::SecondStation:case A::ThirdStation:{
-        int selected=int(a)-int(A::FirstStation);
-        if(radio.selected!=selected){
-            radio.selected=selected;
-            if(radio.wanted)radio.start();else radio.stop();
+    case A::AllStations:case A::Favorites:
+        if(a==A::AllStations)radio.onlyFavorites=false;
+        radio.browse(a==A::Favorites?Guide::Favorites:Guide::All);
+        bannerEnd=0;targets=0;cancelTouch();break;
+    case A::Genres:
+        radio.genresFromDial=radio.view==Guide::Dial;
+        if(radio.genresFromDial)radio.sheet=radio.selected/perPage;
+        radio.view=Guide::Genres;targets=0;cancelTouch();break;
+    case A::Star:
+        radio.star(radio.selected,now);nextPaint=now;break;
+    case A::PrevStation:case A::NextStation:
+        if(page==P::Radio&&radio.view!=Guide::Dial){
+            radio.turn(a==A::NextStation?1:-1);targets=0;
+        }else{
+            radio.step(a==A::NextStation?1:-1,now);
+            if(radio.onlyFavorites && radio.count()==1)message("One favorite. Tap Stations for all.");
         }
-        break;
-    }
+        nextPaint=now;break;
     case A::AirStop:
         if(radio.wanted){radio.stop();message("Radio off");}
         break;

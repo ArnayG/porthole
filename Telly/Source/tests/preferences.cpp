@@ -9,8 +9,9 @@
 #include <string>
 using namespace port;
 namespace {
-using Store=std::map<std::string,uint8_t>;
+using Store=std::map<std::string,uint64_t>;
 Store pending,flash;
+bool unreadableStars=false;
 bool broken=false, unreadable=false, readback=false;
 int failCommit=0,failSet=0,failErase=0,writes=0;
 int attempt(int &fail){if(!fail)return ESP_OK;--fail;return -1;}
@@ -24,6 +25,16 @@ int nvs_get_u8(nvs_handle_t,const char *name,uint8_t *out){
     auto entry=pending.find(name);
     if(entry==pending.end())return ESP_ERR_NVS_NOT_FOUND;
     *out=entry->second;return ESP_OK;
+}
+int nvs_get_u64(nvs_handle_t,const char *name,uint64_t *out){
+    if(unreadableStars||readback){readback=false;return -1;}
+    auto entry=pending.find(name);
+    if(entry==pending.end())return ESP_ERR_NVS_NOT_FOUND;
+    *out=entry->second;return ESP_OK;
+}
+int nvs_set_u64(nvs_handle_t,const char* name,uint64_t value){
+    if(attempt(failSet))return -1;
+    ++writes;pending[name]=value;return ESP_OK;
 }
 int nvs_set_u8(nvs_handle_t,const char* name,uint8_t value){
     if(attempt(failSet))return -1;
@@ -92,5 +103,41 @@ int main(){
     w.chooseVoice(false);update(w);assert(!boot().voice);
     assert(flash.at("wake_level")==2&&flash.at("preset")==1);
     w=boot();w.hw.codec=false;w.act(Action::Enable);update(w);assert(!w.voice&&!boot().voice);
+    w=boot();w.act(Action::Enable);update(w);
+    assert(w.radio.favorites==0&&w.radio.selected==1);
+    first=writes;
+    w.act(Action::Radio);w.act(Action::AllStations);
+    for(int i=0;i<250;i++){w.act(Action::NextStation);w.now+=1800;update(w);}
+    assert(first==writes);
+    w.act(Action::Back);
+    for(int i=0;i<stationCount;i++){
+        w.radio.tune(i,false,w.now,1);w.act(Action::Star);update(w);
+        assert(w.radio.saved(i));
+    }
+    assert(writes==first+stationCount);
+    w.now+=1400;update(w);
+    w=boot();assert(w.voice&&w.radio.favorites==favoriteMask&&w.radio.selected==stationCount-1);
+    assert(!w.radio.wanted&&!w.radio.sleepAt);
+    first=writes;
+    for(int i=0;i<10000;i++){w.now+=20;update(w);}
+    assert(first==writes);
+    for(int fail=0;fail<3;fail++){
+        w=boot();w.act(Action::Radio);w.act(Action::Star);
+        if(!fail)failSet=1;
+        if(fail==1)failCommit=1;
+        if(fail==2)readback=true;
+        update(w);assert(!w.radio.changed&&w.radio.favorites==favoriteMask);
+        assert(std::strstr(w.banner,"not be saved"));
+        assert(boot().radio.favorites==favoriteMask);
+    }
+    unreadableStars=true;
+    w=boot();assert(w.radio.favorites==0);w.act(Action::Radio);w.act(Action::Star);update(w);
+    unreadableStars=false;w=boot();assert(w.radio.favorites==favoriteMask);
+    w.act(Action::Radio);w.act(Action::Star);update(w);
+    w=boot();assert(!w.radio.saved(stationCount-1)&&w.radio.count()==stationCount-1);
+    flash["radio_stars"]=UINT64_MAX;flash["preset"]=254;
+    w=boot();assert(w.voice&&w.radio.favorites==favoriteMask&&!w.radio.selected);
+    assert(flash.at("wake_level")==2);
+    std::puts("PASS star every station, high bits, reboot, removal, failed writes and zero idle or directory writes.");
     std::puts("PASS stored voice opt-in, 256 byte values, legacy preferences, bad reads, interrupted wrap, save failures, mute retry and 10000 idle updates without writes.");
 }

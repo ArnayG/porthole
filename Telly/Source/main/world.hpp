@@ -22,7 +22,7 @@ enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Cloc
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,FirstStation,SecondStation,ThirdStation,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,AirStop,Digit=400,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,PrevStation,NextStation,Star,AllStations,Favorites,Genres,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,AirStop,Pick=200,Save=210,Genre=220,Digit=400,Cell=500,Key=1000 };
 enum class Session : uint8_t { Ordinary, Study, Tea };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };

@@ -219,6 +219,9 @@ void observe(port::World &w){
     case 91:
         CHECK(!w.radio.wanted&&!inputOn);
         printf("RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK\n");
+        // Leave a low and a high favorite, then stream on the highest ID.
+        w.act(A::Star);w.act(A::PrevStation);w.act(A::Star);
+        CHECK(w.radio.selected==port::stationCount-1&&w.radio.count()==2);
         w.act(A::AirPlay);CHECK(w.radio.wanted);last=audible;go(680);break;
     case 92:
         if(w.radio.status!=port::Air::Playing||audible==last){CHECK(w.now-at<20000);return;}
@@ -235,7 +238,7 @@ void observe(port::World &w){
         CHECK(!w.radio.wanted&&!inputOn&&!w.voice&&es[0x17]==0);
         printf("RIG radio full-duplex opt-in, DMA reference, injected Hey Telly stop radio, mic muted OK\n");
         countIn=0;
-        w.act(A::ThirdStation);
+        CHECK(w.radio.selected==port::stationCount-1&&w.radio.count()==2);
         w.change(P::Network);step=26;w.act(A::City);
         for(const char *c="Frost";*c;c++)w.addKey(*c);
         w.act(A::Next);go(720);break;
@@ -261,10 +264,12 @@ void observe(port::World &w){
         printf("RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.\n");
         fflush(stdout);step=99;break;
     case 40:
-        CHECK(w.radio.selected==2&&!w.radio.wanted&&!w.radio.sleepAt);
+        CHECK(w.radio.selected==port::stationCount-1&&!w.radio.wanted&&!w.radio.sleepAt);
+        CHECK(w.radio.count()==2&&w.radio.saved(0)&&w.radio.saved(port::stationCount-1));
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady()||!w.weatherFresh())return;
+        printf("RIG saved low and high stars, last dial and silent reboot OK\n");
         CHECK(w.hw.online && w.hw.weather.temp==5 && !w.hw.hasNote);
         w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(900);break;
     case 41:
@@ -296,6 +301,7 @@ void observe(port::World &w){
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady()||!w.weatherFresh())return;
+        CHECK(w.radio.count()==2&&!w.radio.wanted);
         CHECK(w.hw.online && !std::strcmp(w.hw.weather.place,"Stanford, CA") && !*w.password);
         w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(1150);break;
     case 61:

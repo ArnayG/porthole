@@ -63,11 +63,13 @@ struct Client {
     int read(uint8_t *buf,int size){return esp_http_client_read(handle,reinterpret_cast<char*>(buf),size);}
 };
 
-bool listen(unsigned tag,Stream *decoder){
-    unsigned n=tag&3;
+bool listen(unsigned tag,Stream *decoder,bool alternate){
+    unsigned n=tag&port::stationMask;
     if(n>=port::stationCount)return false;
     Client connection;
-    if(!connection.connect(port::stations[n].url)||!decoder->icy.configure(connection.interval))return false;
+    char url[96];
+    if(!connection.connect(port::stations[n].address(alternate,url))||wanted!=tag||
+       !decoder->icy.configure(connection.interval))return false;
     status(tag,Air::Buffering);
     auto *fifo=queue.load();
     unsigned sent=0;
@@ -91,6 +93,9 @@ bool listen(unsigned tag,Stream *decoder){
 void receive(void *memory){
     for(;;){
         ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+        // Coalesce a run of quick swipes before starting a TLS handshake.
+        // The mixer already dropped the previous session synchronously.
+        while(wanted.load()&&ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(195))){}
         const unsigned tag=wanted.load();
         if(!tag)continue;
         for(int attempt=0;wanted==tag;){
@@ -100,7 +105,7 @@ void receive(void *memory){
                 if(wanted!=tag)break;
             }else status(tag,Air::Dialing);
             Stream *decoder=new(memory)Stream(tag);
-            bool sustained=listen(tag,decoder);
+            bool sustained=listen(tag,decoder,attempt==1);
             decoder->~Stream();
             if(wanted!=tag)break;
             if(sustained)attempt=0;
@@ -125,7 +130,7 @@ bool prepare(){
 }
 void radioLoop(port::World &w){
     auto &r=w.radio;
-    unsigned tag=r.wanted?(r.session<<2)|unsigned(r.selected):0;
+    unsigned tag=r.tag();
     if(tag&&!prepare()){r.stop(Air::Failed);w.message("Radio needs more memory");tag=0;}
     if(tag!=wanted.load()){
         wanted.store(tag);if(worker)xTaskNotifyGive(worker);

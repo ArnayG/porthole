@@ -65,6 +65,8 @@ struct Slide {
 struct Pages {
     Page last=Page::Home;
     bool edit=false,initialized=false;
+    Guide guide=Guide::Dial;
+    int sheet=0;
     int64_t began=-1;
     int dir=1;
     Slide slide;
@@ -92,10 +94,14 @@ struct Pages {
     // Swap the two buffers only at a page boundary. Reusing the first one
     // immediately handles a second navigation without nesting animations.
     bool render(World &w,const uint8_t *art,Color *&front,Color *&back,bool motion=true){
-        const bool changed=initialized&&(last!=w.page||edit!=w.timerEditor);
+        const bool inGuide=last==Page::Radio&&w.page==last;
+        const bool turn=inGuide && guide==w.radio.view && guide!=Guide::Dial && sheet!=w.radio.sheet;
+        const bool changed=initialized&&(last!=w.page||edit!=w.timerEditor||
+            (inGuide && guide!=w.radio.view)||turn);
         bool start=false;
         if(changed){
             dir=(last==w.page?!w.timerEditor:depth(w.page)<depth(last))?-1:1;
+            if(inGuide)dir=turn?w.radio.dir:w.radio.view==Guide::Dial||guide==Guide::Genres?-1:1;
             cancel();
             if(motion && back && eligible(w.page)&&eligible(last) && !w.hw.talking()){
                 auto *tmp=back;back=front;front=tmp;
@@ -104,7 +110,7 @@ struct Pages {
             w.dirty=true;
         }
         if(!initialized){w.dirty=true;initialized=true;}
-        last=w.page;edit=w.timerEditor;
+        last=w.page;edit=w.timerEditor;guide=w.radio.view;sheet=w.radio.sheet;
         if(active()&&!start){
             const int d=motion&&!w.down?Slide::amount(w.now-began)*dir:0;
             if(d!=0){
