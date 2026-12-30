@@ -42,7 +42,7 @@ class Mixer {
     Playback play{};
     int position=0, word=0, level=0, wet=0, gap=0, bell=0;
     unsigned rainPosition=0;
-    int jaw=0;
+    int jaw=0,radioGain=0;
     Ima speech{},shower{words::rainSeed,words::rainIndex};
     uint32_t phase=0;
     static int pulse(uint32_t p){
@@ -98,15 +98,19 @@ public:
     int expression()const{return jaw;}
     // Never infer a mouth shape from ambient rain, chimes or recorded audio.
     int mouth()const{return word<play.phrase.used && !bell && !play.size ? jaw : -1;}
-    void mix(int16_t *out,int volume,bool rain){
+    void mix(int16_t *out,int volume,bool rain,const int16_t *radio=nullptr,bool listening=false){
         int energy=0;
+        const int aim=radio?(playing()?24:192):0;
         const int target=port::clamp(volume,0,10)*160;
         for(int i=0;i<frames;i++){
             level+=port::clamp(target-level,-5,5);
-            wet+=port::clamp((rain?8192:0)-wet,-1,1);
+            wet+=port::clamp((rain?(listening?820:8192):0)-wet,-6,1);
             const int dry=foreground();
             energy+=dry<0?-dry:dry;
-            const int s=dry+(wet?weather():0);
+            // Attenuate live audio under Telly. The analyser only sees his own speech.
+            radioGain+=port::clamp(aim-radioGain,-2,1);
+            const int air=radio?int(radio[i])*radioGain/256:0;
+            const int s=dry+(wet?weather():0)+air;
             const int16_t sample=int16_t(port::clamp(s*level/1600,-30000,30000));
             out[2*i]=out[2*i+1]=sample;
         }

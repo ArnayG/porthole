@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 (root/"checks").mkdir(exist_ok=True)
 flags=["c++","-target","wasm32-wasi","-std=c++17","-O3","-fno-rtti","-fno-exceptions",
        "-fno-stack-protector","-mexec-model=reactor","-Wl,-z,stack-size=262144",
-       "-Wl,--initial-memory=8388608","-Imain","-Wl,--strip-all","web/bindings.cpp",
+       "-Wl,--initial-memory=9437184","-Imain","-Wl,--strip-all","web/bindings.cpp",
        "main/world.cpp","main/pose.cpp","main/paint.cpp","-o","checks/willow.wasm"]
 subprocess.run([sys.executable,"-m","ziglang",*flags],cwd=root,check=True)
 html=(root/"web/preview.html").read_text()

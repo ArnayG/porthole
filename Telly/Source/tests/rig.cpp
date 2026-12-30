@@ -80,7 +80,15 @@ void observe(port::World &w){
     case 4:
         CHECK(w.page==P::Finished && audible>100 && ampOn && !countIn);
         printf("RIG timer OK\n");fflush(stdout);
-        w.act(A::Done);w.act(A::Games);go(350);step=51;break;
+        w.act(A::Done);
+        w.command(port::timerCommand(3662));
+        CHECK(w.active()&&w.duration==3662);
+        w.command(port::Command::Rain);w.command(port::Command::StopRain);
+        CHECK(!w.rainEnd&&w.active());
+        w.command(port::Command::Breathe);w.command(port::Command::Stop);CHECK(w.active()&&w.page==P::Night);
+        w.command(port::Command::Stop);CHECK(!w.active());
+        w.phrase={};printf("RIG 1h 1m 2s, rain and breathing stop commands OK\n");
+        w.act(A::Games);go(350);step=51;break;
     case 51:
         CHECK(w.page==P::Games);
         w.act(A::Lights);w.act(A::GameStart);go(250);break;
@@ -98,7 +106,18 @@ void observe(port::World &w){
     case 55:
         CHECK(w.page==P::PlayGame && w.game.kind==port::Game::Pairs);
         w.act(A::Cell);CHECK(w.game.first==0);
-        printf("RIG played all three games\n");
+        w.act(A::Back);w.act(A::Fishing);w.act(A::GameStart);go(330);break;
+    case 56:
+        CHECK(w.game.kind==port::Game::Fishing&&w.game.fish>=0);
+        w.act(A(int(A::Cell)+w.game.fish));CHECK(w.game.score==1);
+        w.act(A::Back);w.act(A::Stack);w.act(A::GameStart);go(220);break;
+    case 57:
+        CHECK(w.game.kind==port::Game::Stack);w.act(A::Cell);CHECK(w.game.score==1);
+        w.act(A::Back);w.act(A::Trail);w.act(A::GameStart);go(300);break;
+    case 58:
+        w.act(A::GameHint);CHECK(w.game.kind==port::Game::Trail&&w.game.hint>=0);
+        w.act(A(int(A::Cell)+w.game.hint));CHECK(w.game.steps==1);
+        printf("RIG played all six games\n");
         w.act(A::Back);w.act(A::Back);w.act(A::Settings);w.act(A::Gift);w.act(A::Record);
         go(100);step=5;break;
     case 5:CHECK(!countIn);w.act(A::ConfirmRecord);go(1600);break;
@@ -156,7 +175,20 @@ void observe(port::World &w){
     case 26:
         CHECK(w.hw.online && w.hw.net==port::Link::Online && !w.hw.savedWifi && !w.password[0]);
         CHECK(w.hw.epoch==1800000000 && !w.voice && !countIn);
-        w.act(A::City);
+        w.act(A::Radio);w.act(A::AirPlay);CHECK(w.radio.wanted);last=audible;
+        go(500);step=90;break;
+    case 90:
+        CHECK(!inputOn&&w.radio.wanted);
+        if(w.radio.status!=port::Air::Playing||audible<last+200){
+            CHECK(w.now-at<22000);return;
+        }
+        CHECK(!w.hw.talking()&&w.hw.speech<0&&ampOn);
+        w.act(A::AirNap);CHECK(w.radio.nap==15);w.act(A::AirPlay);
+        go(380);break;
+    case 91:
+        CHECK(!w.radio.wanted&&!inputOn);
+        printf("RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK\n");
+        w.change(P::Network);step=26;w.act(A::City);
         for(const char *c="Frost";*c;c++)w.addKey(*c);
         w.act(A::Next);go(720);break;
     case 27:

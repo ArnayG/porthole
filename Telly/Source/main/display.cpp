@@ -82,14 +82,19 @@ void backlight(int level){
     ledc_update_duty(LEDC_LOW_SPEED_MODE,LEDC_CHANNEL_0);
 }
 
-esp_err_t show(const uint16_t *frame,bool flipped){
+esp_err_t show(const uint16_t *frame,bool flipped,const uint16_t *prior,port::Slide slide){
+    static_assert(port::Slide::strip==strip);
     ESP_RETURN_ON_ERROR(spi_device_acquire_bus(lcd,portMAX_DELAY),tag,"acquire bus");
     spi_transaction_ext_t t{};
     esp_err_t result=ESP_OK;
     for(int i=0;i<rows/strip;i++){
         auto *b=line[i&1];
-        if(flipped)transpose<true>(b,frame,i*strip);
-        else transpose<false>(b,frame,i*strip);
+        int row=i*strip;
+        if(prior&&slide.distance){
+            if(flipped)slide.pack<true>(b,prior,frame,row);
+            else slide.pack<false>(b,prior,frame,row);
+        }else if(flipped)transpose<true>(b,frame,row);
+        else transpose<false>(b,frame,row);
         if(i)result=spi_device_polling_end(lcd,portMAX_DELAY);
         if(result!=ESP_OK)break;
         result=beginPixels(t,i*strip,b);

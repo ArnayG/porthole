@@ -43,6 +43,6 @@ for directory in sys.argv[1:]:
     if version==b"1.2.0\0":
         exercise(previous,(),[APP,MODEL])
     else:
-        assert version in (b"1.3.0\0",b"1.3.1\0")
+        assert version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0")
         exercise(previous,(),[APP])
     print("PASS data-preserving upgrade from",version[:-1].decode())

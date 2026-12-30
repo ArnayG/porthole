@@ -35,17 +35,24 @@
         char label[42]{};
         if(w.active()){
             int secs=int((w.remaining()+999)/1000);
-            std::snprintf(label,sizeof label,"%s %02d:%02d",w.paused?"Paused":"Timer",secs/60,secs%60);
+            char remaining[12];formatTimer(remaining,secs);
+            std::snprintf(label,sizeof label,"%s %s",w.paused?"Paused":"Timer",remaining);
         }else if(w.weatherFresh()){
             auto &wx=w.hw.weather;std::snprintf(label,sizeof label,"%d %c   %s",displayTemp(wx.temp,w.celsius),w.celsius?'C':'F',condition(wx.code));
         }else std::snprintf(label,sizeof label,"%s",w.hw.weather.havePlace?"Weather":"Set up weather");
         button(w.active()?A::Timer:A::Weather,260,112,201,43,label,w.active()?gold:milk,navy,Font::body);
         const bool mic=w.voice && w.hw.mic!=Mic::Failed;
         box(264,174,132,37,navy,18);
-        image(Image::mic,273,180);
-        if(!mic)for(int n=0;n<20;n++)box(273+n,180+n,3,3,gold);
-        text(342,198,mic?(w.hw.mic==Mic::Starting?"Starting":"Hi, Telly"):"Voice off",Font::label,milk,true,97);
-        hit(A::Voice,262,165,140,54);
+        if(w.radio.wanted){
+            levels(274,192,w.radio.level,gold);
+            text(347,198,w.radio.station().name,Font::label,milk);
+            hit(A::Radio,262,165,140,54);
+        }else{
+            image(Image::mic,273,180);
+            if(!mic)for(int n=0;n<20;n++)box(273+n,180+n,3,3,gold);
+            text(342,198,mic?(w.hw.mic==Mic::Starting?"Starting":"Hi, Telly"):"Voice off",Font::label,milk,true,97);
+            hit(A::Voice,262,165,140,54);
+        }
         // The cabin in the valley opens a room of its own.
         hit(A::Nook,403,156,77,84);
         const float warm=.31f+.055f*motion::swing(w.now,3240);

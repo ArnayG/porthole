@@ -10,6 +10,9 @@ fi
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/native.cpp -o checks/native
 checks/native
 
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/slides.cpp -o checks/slides
+checks/slides
+
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain main/world.cpp main/pose.cpp main/paint.cpp tests/cub.cpp -o checks/cub
 checks/cub
 
@@ -18,6 +21,12 @@ checks/wake
 
 "$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/timer_words.cpp -o checks/timer_words
 checks/timer_words
+
+"$compiler" -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/timer_replay.cpp -o checks/timer_replay
+checks/timer_replay
+
+"$compiler" -std=c++17 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/intent.cpp -o checks/intent
+checks/intent
 
 "$compiler" -std=c++17 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Imain tests/power.cpp -o checks/power
 checks/power

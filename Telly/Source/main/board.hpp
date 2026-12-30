@@ -1,5 +1,6 @@
 #pragma once
 #include "panel_math.hpp"
+#include "slide.hpp"
 #include "esp_err.h"
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -16,7 +17,7 @@ constexpr auto mclk=GPIO_NUM_17, bclk=GPIO_NUM_18, ws=GPIO_NUM_21, out=GPIO_NUM_
 constexpr uint8_t stTouch=0x55, es8311=0x18;
 inline void wait(int ms){vTaskDelay(pdMS_TO_TICKS(ms));}
 esp_err_t displayInit();
-esp_err_t show(const uint16_t *frame,bool flipped);
+esp_err_t show(const uint16_t *frame,bool flipped,const uint16_t *prior=nullptr,port::Slide slide={});
 void backlight(int level);
 void errorDisplay();
 esp_err_t busInit();

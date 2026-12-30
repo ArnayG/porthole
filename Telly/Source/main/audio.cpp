@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#include "broadcast.hpp"
 #include "board.hpp"
 #include "mixer.hpp"
 #include "preferences.hpp"
@@ -253,9 +254,11 @@ void runSound(void*){
             }
         }
         const bool rainy=rain&&!record;
-        mix.mix(outBuf,volume,rainy);
+        int16_t radio[frames];
+        const bool stream=radioSlice(radio)&&mode==Quiet&&!record&&!rainy;
+        mix.mix(outBuf,volume,rainy,stream?radio:nullptr,listening);
         jaw=mix.mouth();
-        const bool audible=(!record && volume>0 && (tail>0||mix.raining()));
+        const bool audible=(!record && volume>0 && (tail>0||mix.raining()||stream));
         gpio_set_level(amp,audible?0:1);
         speaker=mix.playing()||tail>0;
         size_t sent=0;
@@ -317,8 +320,12 @@ void soundLoop(port::World &w){
         muteMicrophone(w);
         w.message("Voice unavailable. Use touch.");
     }
+    if(w.dropAnswer){
+        w.dropAnswer=false;requestOnce=false;once=false;
+        invalidateVoice();
+    }
     const auto command=incoming.exchange(Command::Invalid);
-    if(command!=Command::Invalid && r==Request::None && w.voice && live && !w.blocked() && w.page!=Page::Teach){
+    if(command!=Command::Invalid && r==Request::None && w.voice && live && !w.radio.wanted && !w.timerEditor && !w.blocked() && w.page!=Page::Teach){
         w.command(command);
         r=w.request;w.request=Request::None;
     }
@@ -326,7 +333,7 @@ void soundLoop(port::World &w){
         requestOnce=true;onceUntil=w.now+12000;
         r=Request::Stop;
     }
-    if(w.now>=onceUntil)requestOnce=false;
+    if(w.now>=onceUntil||w.timerEditor||w.radio.wanted)requestOnce=false;
     if(r==Request::Pack || r==Request::Unpack){
         const bool wrap=r==Request::Pack;
         if(!setWrapped(wrap)){
@@ -373,12 +380,12 @@ void soundLoop(port::World &w){
     // No command recognition on setup, typed text, confirmation screens,
     // or during private note review, playback or storage.
     const bool captureHere=w.page!=Page::Teach || (wake && port::recording(w.lesson) && w.now-w.lessonSince>=64);
-    const bool listen=captureHere && w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
+    const bool listen=captureHere && !w.radio.wanted && !w.timerEditor && w.voice && voiceReady() && !w.blocked() && !audioBusy && !fault &&
              w.page!=Page::Network && w.page!=Page::CityChoice && !speaker;
     if(live && !listen){live=false;invalidateVoice();}
     if(listen&&!live)live=true;
     if(listen&&requestOnce){once=true;requestOnce=false;}
-    auto mic=fault||voiceFailed()?M::Failed:!w.voice?M::Off:!voiceReady()?M::Starting:
+    auto mic=fault||voiceFailed()?M::Failed:(!w.voice||w.radio.wanted)?M::Off:!voiceReady()?M::Starting:
              listening?M::Listening:M::Waiting;
     if(mic!=h.mic){h.mic=mic;w.dirty=true;}
 }

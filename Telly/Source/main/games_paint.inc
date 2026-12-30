@@ -1,35 +1,8 @@
 // Members of Canvas. All hit boxes use native 480 by 320 coordinates.
+    #include "winter_paint.inc"
     const char *gameTitle(){
-        return w.game.kind==Game::Flight?"Star flight":w.game.kind==Game::Pairs?"Snow pairs":"Cabin lights";
-    }
-    void gamesMenu(){
-        box(0,0,width,height,paper);head("Games");
-        const char *titles[]={"Star flight","Snow pairs","Cabin lights"};
-        const char *captions[]={"Fly with Telly","Find six matching pairs","Light up every window"};
-        Color bg[]={rgb(0xadddea),rgb(0xc4e2cf),dark};
-        Action game[]={A::Flight,A::Pairs,A::Lights};
-        for(int i=0;i<3;i++){
-            int y=66+83*i;
-            box(13,y+3,454,73,rgb(0xd8c9ac),17);
-            box(13,y,454,73,bg[i],17);
-            if(!i){
-                image(Image(int(Image::fly0)+int((w.now/500)%4)),24,y+6);
-            }else if(i==1){
-                box(29,y+11,41,49,pine,8);
-                box(35,y+17,29,37,mint,5);
-                box(53,y+16,44,49,milk,8);
-                image(Image::tileMitten,50,y+14);
-            }else{
-                image(Image::tileHome,39,y+11);
-                box(85,y+13,4,4,gold);
-                dot(35,y+25,milk,255);
-            }
-            const Color c=i==2?milk:navy;
-            text(122,y+32,titles[i],Font::title,c,false,270);
-            text(122,y+57,captions[i],Font::label,c,false,279);
-            for(int j=0;j<11;j++){box(429+j,y+25+j,5,5,c,2);box(429+j,y+45-j,5,5,c,2);}
-            hit(game[i],13,y,454,73);
-        }
+        static const char *const gameNames[]={"Star flight","Snow pairs","Cabin lights","Ice fishing","Snow stack","Ice trail"};
+        return gameNames[int(w.game.kind)];
     }
     void nightSky(){
         box(0,0,480,320,night);
@@ -58,6 +31,18 @@
             title="Light all nine";
             first="Tap a window to flip it";
             second="and adjacent windows.";
+        }else if(g.kind==Game::Fishing){
+            title="Catch lunch";
+            first="Tap fish as they pop up.";
+            second="Leave the mittens alone.";
+        }else if(g.kind==Game::Stack){
+            title="Up to the stars";
+            first="Tap to stack the ice.";
+            second="Line up all 20 blocks.";
+        }else if(g.kind==Game::Trail){
+            title="Skate home";
+            first="Slide until a tree or edge";
+            second="stops you. Find the cabin!";
         }
         if(pause){title="Paused";first="Take your time.";second="Telly can wait.";}
         if(end){
@@ -69,6 +54,20 @@
                 std::snprintf(main,sizeof main,"All six pairs!");
                 std::snprintf(sub,sizeof sub,"%d turns this round",g.steps);
                 std::snprintf(note,sizeof note,"Best round   %d",g.fewest);
+                first=sub;second=note;
+            }else if(g.kind==Game::Fishing){
+                std::snprintf(main,sizeof main,"%d fish",g.score);
+                std::snprintf(sub,sizeof sub,"Best catch   %d",g.bestFish);
+                first=sub;second=g.score?"Lunch for the whole den!":"Watch for orange fins.";
+            }else if(g.kind==Game::Stack){
+                std::snprintf(main,sizeof main,"%s",g.score==Arcade::summit?"At the top!":"Soft landing!");
+                std::snprintf(sub,sizeof sub,"%d blocks    Best %d",g.score,g.bestStack);
+                std::snprintf(note,sizeof note,"%d perfect drops",g.cleanDrops);
+                first=sub;second=note;
+            }else if(g.kind==Game::Trail){
+                std::snprintf(main,sizeof main,"%s",g.round==Arcade::levels?"All trails clear!":"Home at last");
+                std::snprintf(sub,sizeof sub,"Trail %d of %d",g.round,Arcade::levels);
+                std::snprintf(note,sizeof note,"%d moves    Par %d",g.steps,g.lake().par);
                 first=sub;second=note;
             }else{
                 std::snprintf(main,sizeof main,"%s",g.round==8?"All eight lit!":"Lights on!");
@@ -86,6 +85,11 @@
         }else if(g.kind==Game::Pairs){
             box(33,107,58,68,leaf,9);image(Image::tileStar,36,114);
             box(73,134,58,68,mint,9);image(Image::tileStar,77,143);
+        }else if(g.kind==Game::Fishing){
+            box(29,154,110,31,ice,15);trout(88,129);box(39,132,8,9,lagoon,4);
+        }else if(g.kind==Game::Stack){
+            for(int i=0;i<3;i++)glacier(38+i*5,163-i*22,95-i*9,i);
+            layer(Image::glint,{86,99,0,.7f,.7f});
         }else{
             image(Image::tileHome,52,120);
             image(Image::glint,90,96);
@@ -93,9 +97,10 @@
         text(302,122,title,Font::heading,rust,true,301);
         text(302,164,first,Font::body,navy,true,302);
         text(302,193,second,Font::body,navy,true,302);
-        const bool next=end && g.kind==Game::Lights && g.round<8;
+        const bool next=end && ((g.kind==Game::Lights && g.round<8)||
+            (g.kind==Game::Trail&&g.round<Arcade::levels));
         button(pause?A::GameResume:next?A::GameNext:A::GameStart,13,249,454,58,
-               pause?"Resume":next?"Next cabin":end?"Play again":g.kind==Game::Flight?"Fly for 30 seconds":"Play",
+               pause?"Resume":next?(g.kind==Game::Trail?"Next trail":"Next cabin"):end?"Play again":g.kind==Game::Flight?"Fly for 30 seconds":g.kind==Game::Fishing?"Fish for 30 seconds":"Play",
                gold,navy,Font::title);
     }
     void flight(){
@@ -202,5 +207,8 @@
         if(g.stage==Stage::Ready || g.stage==Stage::Pause || g.stage==Stage::End)gameSummary();
         else if(g.kind==Game::Flight)flight();
         else if(g.kind==Game::Pairs)pairs();
+        else if(g.kind==Game::Fishing)fishLake();
+        else if(g.kind==Game::Stack)snowStack();
+        else if(g.kind==Game::Trail)iceTrail();
         else lights();
     }

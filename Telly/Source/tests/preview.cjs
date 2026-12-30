@@ -35,14 +35,19 @@ a.scene(0);draw();tap(28,28);page(7);assert.equal(level(),5);
 tap(200,97);assert.equal(level(),4);
 tap(270,97);assert.equal(level(),5);
 tap(150,275);page(13);tap(410,30);page(21);
-assert(draw().equals(read("checks/Stanford-demo.raw")));
+assert(draw(280).equals(read("checks/Stanford-demo.raw")));
 tap(110,270);tap(312,277);page(13);draw(2800);
-a.scene(0);draw();tap(295,276);page(19);
+a.scene(0);let start=draw();const begin=tap(295,276);page(19);
+const mid=draw(70),finish=draw(180);
+assert(!start.equals(begin)&&!begin.equals(mid)&&!mid.equals(finish));
+tap(34,25);assert(!draw().equals(draw(240)));
+a.scene(0);draw();tap(295,276);page(19);draw(270);
+console.log("PASS preview forward and reverse slide.");
 for(const y of [95,185,270]){
   tap(218,y);page(20);
   const first=tap(260,278);page(20);
   if(y===95){
-    assert(!first.equals(draw(370)));tap(423,25);
+    assert(!first.equals(draw(370)));tap(423,25);draw(260);
     // Telly breathes in the pause card. The label and controls stay put.
     const before=draw(70),after=draw(650);
     assert(!before.equals(after));
@@ -56,6 +61,49 @@ for(const y of [95,185,270]){
   else assert(!first.equals(tap(362,188)));
   tap(38,22);page(19);
 }
+function phrase(line){
+   const bytes=new Uint8Array(a.memory.buffer,a.timerText(),160);
+   bytes.fill(0);bytes.set(Buffer.from(line));
+   const result=a.sayTimer();draw();
+   return result;
+}
+assert(html.includes("Try a voice command"));
+assert(html.includes("requestAnimationFrame(frame)"));
+a.scene(0);draw();
+for(const [cmd, expected] of [["breathe with me",24],["stop",0],["play rain",6],["stop rain",6],["go home",0]]){
+    assert.equal(phrase(cmd),-6);page(expected);
+}
+assert.equal(phrase("ninety seconds"),90);assert.equal(phrase("stop timer"),-6);assert.equal(a.timeLeft(),0);
+console.log("PASS preview breathing, standalone stop, rain and timer stop commands.");
+a.scene(3);draw();page(19);
+for(let y of [96,184,271]){
+    tap(344,y);page(20);tap(230,274);page(20);
+    if(y!==271){assert(!draw().equals(draw(178)));tap(425,25);draw(500);tap(227,275);}
+    else tap(352,286);
+    tap(42,27);page(19);
+}
+tap(424,30);page(25);tap(384,275);page(13);
+a.scene(7);draw();page(25);tap(385,279);assert.equal(a.playingRadio(),1);
+assert.equal(phrase("play rain"),-7);assert.equal(a.playingRadio(),1);
+tap(245,205);assert.equal(a.playingRadio(),2);
+tap(375,205);assert.equal(a.playingRadio(),3);
+tap(222,282);draw(901000);assert.equal(a.playingRadio(),0);
+tap(385,278);tap(32,28);page(0);tap(331,181);page(25);tap(385,278);
+assert.equal(a.playingRadio(),0);
+console.log("PASS six games, offline station controls, simulated network, radio return and automatic sleep.");
+a.scene(0);draw();assert.equal(phrase("set a timer"),-1);page(1);
+for(let i=0;i<22;i++){a.samples();draw(100)}
+assert.equal(phrase("one hour and fifteen minutes"),4500);assert.equal(a.timeLeft(),4500);
+assert.equal(phrase("thirty seconds"),-4);
+tap(60,275);assert.equal(a.timeLeft(),0);
+assert.equal(phrase("two days"),-3);assert.equal(phrase("25 hours"),-2);
+for(const [line,secs] of [["seven minutes",420],["ninety seconds",90],["one minute thirty seconds",90],["2h12m9s",7929],["24 hours",86400]]){
+    assert.equal(phrase(line),secs);assert.equal(a.timeLeft(),secs);page(1);
+    tap(82,279);
+}
+tap(250,120);tap(391,35);tap(363,80);tap(417,145);tap(240,282);
+assert.equal(a.timeLeft(),5);draw(5000);page(2);
+console.log("PASS preview timer phrases, no replacement, follow-up, limit and touch keypad.");
 a.scene(2);draw(20);page(1);draw(5200);page(2);
 for(const id of [1,4]){
   a.scene(id);draw();
@@ -89,7 +137,7 @@ for(let j=0;j<45;j++){
 }
 assert(open>25&&closed>10&&quiet>5);
 console.log("PASS offline wake demo, talking Biscuit, speech and silence, 25-minute study, break handoff and six breaths.");
-console.log("PASS standalone HTML, ten star surprises, boop, flick, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");
+console.log("PASS standalone HTML, ten star surprises, boop, flick, identical RGB565 startup and Stanford registration, touchscreen volume, six games, timer, voice and rain.");
 
 // Exercise the actual Morning report in the offline preview. Check the
 // paws and the space above them on every sample while the voice drives the mouth.

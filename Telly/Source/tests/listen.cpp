@@ -37,7 +37,7 @@ int main(){
     w.manualMinute=8*60+47;w.manualAt=0;
     w.hw.weather.temp=3;w.hw.weather.code=73;
     w.command(Command::Morning);say();
-    w.command(Command(103));say();
+    w.command(timerCommand(180));say();
     w.command(Command::Night);say();
     w=World{};
     w.command(Command::Study);say();w.advance(w.deadline);say();

@@ -3,7 +3,9 @@
 #include <cstdint>
 #include "words.hpp"
 #include "games.hpp"
+#include "stations.hpp"
 #include "pose.hpp"
+#include "timer_words.hpp"
 
 namespace port {
 constexpr int width=480,height=320,framePixels=width*height;
@@ -14,13 +16,13 @@ struct Point {int x,y;};
 using Color=uint16_t;
 
 enum class Page { Home,Timer,Finished,Weather,Gift,Unwrap,Night,Settings,Voice,SetTime,
-                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus,Teach,Nook,Breathe };
+                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus,Teach,Nook,Breathe,Radio };
 enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Clock,SoundDown,
  SoundUp,Dim,Bright,Flip,Enable,Disable,Play,Record,ConfirmRecord,StopRecording,Keep,Discard,
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,FirstStation,SecondStation,ThirdStation,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,Digit=400,Cell=500,Key=1000 };
 enum class Session : uint8_t { Ordinary, Study, Tea };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
@@ -33,7 +35,19 @@ enum class Request { None, Record, Finish, Keep, Discard, Delete, Pack, Unpack, 
                       VoiceOnce,Join,CampusJoin,Place,Accept,Refresh,Forget };
 enum class Command : int { Invalid=0,Time=1,Forecast,Timer,Remaining,Pause,Resume,Cancel,Again,Finish,
   Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,Study,Tea,Breathe,Nook,
-  FiveSeconds=99, Minutes=100 };
+  AskDuration,RetryDuration,TimerLimit,Stop,StopRain=220,StopBreathing,Missed,Duration=1000 };
+constexpr Command timerCommand(int value){
+    using namespace willow::timer_words;
+    return value==ask?Command::AskDuration:
+           value==unclear?Command::RetryDuration:
+           value==tooLong||value>limit?Command::TimerLimit:
+           value>0?Command(int(Command::Duration)+value):Command::Invalid;
+}
+constexpr int requestedSeconds(Command c){
+    return int(c)>int(Command::Duration)&&int(c)<=int(Command::Duration)+willow::timer_words::limit?
+           int(c)-int(Command::Duration):0;
+}
+void formatTimer(char (&text)[12],int seconds);
 struct Phrase {
  words::Word ids[18]{};
  uint8_t used=0;
@@ -66,6 +80,8 @@ struct Target {Action action;int x,y,w,h;};
 struct World {
  Hardware hw;
  Arcade game;
+ Tuner radio;
+ Page fromRadio=Page::Settings;
  Companion pal;
  motion::PawTransition pawTransition;
  Session session=Session::Ordinary;
@@ -86,7 +102,13 @@ struct World {
  bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
  int brightness=8,volume=5;
  int64_t now=0,nextPaint=0,deadline=0,paused=0,rainEnd=0,manualAt=-1;
- int preset=180,duration=180,manualMinute=720,editMinute=720,zone=0;
+ bool timerEditor=false,typing=false;
+ int timerParts[3]{},part=1;
+ int64_t promptAt=-1;
+ bool promptPlayed=false,dropAnswer=false;
+ void dismissPrompt();
+ int64_t retryAt=-60000;
+ int preset=180,duration=0,manualMinute=720,editMinute=720,zone=0;
  bool autoZone=true,alarmPending=false;
  Request request=Request::None;
  Phrase phrase;

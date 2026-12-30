@@ -49,7 +49,7 @@ def checked(data):
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
     version=data[APP+48:APP+54]
-    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0")
+    updated=version in (b"1.3.0\0",b"1.3.1\0",b"1.3.2\0",b"1.3.7\0",b"1.3.8\0",b"1.3.9\0",b"1.4.0\0")
     require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and (updated or version in (b"1.1.0\0",b"1.2.0\0"))
             and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
@@ -64,9 +64,20 @@ def checked(data):
         require(sha(data)=="4c768526019a5694924906c2c75eec8bcbb1e511481dc67da60255af3afaa3ee","Unrecognized previous Telly release")
     elif version==b"1.3.1\0":
         require(sha(data)=="9a087feab8eba37f0bd93c308add6c3c3f839a61231b12c7f59236f0af2559ed","Unrecognized previous Telly update")
+    elif version==b"1.3.2\0":
+        require(sha(data)=="0a1e2eb79a34f704e277b51ff089217f4f66d3b681fd0196df95618a0b608e33","Unrecognized previous Telly release")
+    elif version==b"1.3.7\0":
+        require(sha(data)=="ca0e6de43393a9c6fcaf6013873b12bc465091b478cb997d0141264c5c1dd39b","Unrecognized diagnostic build")
+    elif version==b"1.3.8\0":
+        require(sha(data)=="e742163930ff20bc0e4a30b46b19ab274386f984765d1c703b2433f3502e2338","Unrecognized diagnostic build")
+    elif version==b"1.3.9\0":
+        require(sha(data)=="93e4ecf327483ea6f53bce59bc9d40659ef0b3f9818ae09a61fe9650df6b5a88","Unrecognized diagnostic build")
     else:
         contents=data[APP:APP+app]
-        for feature in (b"Hi, Telly",b"Record take 1",b"Study time",b"Breathe in"):
+        require(b"Synthetic timer bench" not in contents,"Diagnostic firmware cannot be released")
+        for feature in (b"Ice fishing",b"Snow stack",b"Ice trail",b"Pine Radio",b"pine-receiver",b"STOP RAIN"):
+            require(feature in contents,"Missing Telly 1.4 feature")
+        for feature in (b"Hi, Telly",b"Record take 1",b"Study time",b"Breathe in",b"Say a time",b"How long?"):
             require(feature in contents,"Missing Telly interaction")
         for text in (b"Star flight",b"Snow pairs",b"Cabin lights",b"Join Stanford",b"time.stanford.edu"):
             require(text in contents,"Missing 1.1 features")

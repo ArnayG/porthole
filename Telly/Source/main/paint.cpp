@@ -100,11 +100,30 @@ struct Canvas {
     #include "cub_paint.inc"
     #include "window.inc"
     #include "room.inc"
+    void exactTimer(){
+        box(0,0,480,320,paper);head("Set a timer");
+        button(A::ClearTimer,383,8,88,45,"Clear",mint,pine,Font::label);
+        const char *units[]={"hr","min","sec"};
+        for(int i=0;i<3;i++){
+            int x=13+154*i;
+            const bool active=w.part==i;
+            char textValue[18];std::snprintf(textValue,sizeof textValue,"%02d %s",w.timerParts[i],units[i]);
+            button(A(int(A::TimerHours)+i),x,61,146,62,textValue,active?gold:milk,navy,Font::title);
+            if(active)box(x+26,115,94,4,rust,2);
+        }
+        for(int i=0;i<10;i++){
+            int digit=(i+1)%10;
+            char s[]={char('0'+digit),0};
+            button(A(int(A::Digit)+digit),13+(i%5)*92,131+59*(i/5),85,52,s,mint,navy,Font::title);
+        }
+        button(A::ExactStart,13,251,454,57,"Start timer",pine,milk);
+    }
     void timer(){
+        if(w.timerEditor){exactTimer();return;}
         const bool done=w.page==P::Finished;
         box(0,0,width,height,done?rgb(0xffe1aa):paper);head("Timer");
         const int seconds=w.active()?int((w.remaining()+999)/1000):w.preset;
-        char buf[20]{};std::snprintf(buf,sizeof buf,"%02d:%02d",seconds/60,seconds%60);
+        char buf[12]{};formatTimer(buf,seconds);
         if(!done)button(A::Nook,379,8,93,45,"Cabin",dark,milk,Font::label);
         if(done){
             cub(w.hw.talking()?Story::Speak:Story::Win,int(w.now%2670),93,135,.68f);
@@ -119,18 +138,44 @@ struct Canvas {
             pair(A::Done,w.returnGame?"Back to game":"Done",A::Repeat,"Repeat",orange);return;
         }
         const bool says=w.hw.talking();
-        if(says)cub(Story::Speak,0,81,97,.54f);
-        text(says?303:240,80,w.paused?"Paused":w.deadline?"Counting down":"Set a timer",Font::body,rust);
-        text(says?303:240,157,buf,Font::digits,navy);
+        const bool asking=!w.active()&&(w.promptAt>=0||w.hw.mic==Mic::Listening);
+        if(asking){
+            cub(says?Story::Speak:Story::Listen,0,82,105,.54f);
+            text(302,103,"How long?",Font::heading,navy,true,300);
+            text(302,139,"Try seven minutes",Font::body,pine,true,300);
+            box(34,174,412,6,orange,3);
+            text(240,218,"Say the number and the unit",Font::body,pine);
+            button(A::EditTimer,13,251,454,57,"Enter by hand",mint,navy);
+            return;
+        }else{
+            if(says)cub(Story::Speak,0,81,97,.54f);
+            text(says?303:240,80,w.paused?"Paused":w.deadline?"Counting down":"Tap the time to edit",Font::body,rust);
+            const bool small=says&&size(buf,Font::digits)>320;
+            text(says?303:240,small?142:157,buf,small?Font::big:Font::digits,navy,true,says?320:470);
+        }
         box(34,174,412,9,orange,4);box(34,174,w.active()?int(w.remaining()*412/(1000*w.duration)):412,9,rust,4);
         if(w.active()){
+            char label[44];const int d=w.duration;
+            if(d>=3600){
+                int n=std::snprintf(label,sizeof label,"Set for %d hr",d/3600);
+                if(d/60%60)n+=std::snprintf(label+n,sizeof label-n," %d min",d/60%60);
+                if(d%60)std::snprintf(label+n,sizeof label-n," %d sec",d%60);
+            }
+            else if(d%60&&d>=60)std::snprintf(label,sizeof label,"Set for %d min %d sec",d/60,d%60);
+            else if(d>=60)std::snprintf(label,sizeof label,"Set for %d min",d/60);
+            else std::snprintf(label,sizeof label,"Set for %d sec",d);
+            text(240,222,label,Font::body,pine);
             pair(A::Cancel,"Cancel",A::Pause,w.paused?"Resume":"Pause",orange);
         }else{
+            hit(A::EditTimer,44,59,392,118);
             button(A::Minus,13,193,106,48,"-1 min",orange);
             button(A::Plus,128,193,106,48,"+1 min",orange);
             button(A::Five,243,193,106,48,"+5 min",orange);
             button(A::Try,358,193,109,48,"Try 5s",orange);
-            button(A::Start,13,251,454,57,"Start timer",pine,milk);
+            if(w.voice){
+                button(A::Listen,13,251,187,57,"Say a time",gold);
+                button(A::Start,210,251,257,57,"Start timer",pine,milk);
+            }else button(A::Start,13,251,454,57,"Start timer",pine,milk);
         }
     }
     void weather(){
@@ -264,6 +309,7 @@ struct Canvas {
             return;
         }
         head("Settings");
+        button(A::Radio,372,8,99,45,"Radio",gold,navy,Font::label);
         char txt[48];
         for(int i=0;i<2;i++){
             const int y=70+58*i;
@@ -302,8 +348,15 @@ struct Canvas {
     void voice(){
         if(w.page==P::Help){
             head("Try a phrase");
-            const char *lines[]={"What time is it?","What's the weather?","Set a three minute timer","How much time is left?","Study with me","Play rain sounds","Breathe with me"};
-            for(int i=0;i<7;i++)text(240,86+i*34,lines[i],Font::body,navy);
+            box(18,65,444,116,milk,17);
+            text(240,93,"Timers from 1 second to 24 hours",Font::body,pine);
+            text(240,121,"Set a timer for seven minutes",Font::body,navy);
+            text(240,148,"One minute and thirty seconds",Font::body,navy);
+            text(240,171,"An hour and a half",Font::label,rust);
+            text(240,209,"Time left     Pause     Resume     Stop timer",Font::label,navy);
+            text(240,240,"What time is it?     What's the weather?",Font::body,navy);
+            text(240,271,"Study with me     Breathe     Stop",Font::body,navy);
+            text(240,301,"Play rain     Stop rain",Font::body,navy);
             return;
         }
         setupVoice();
@@ -386,12 +439,13 @@ struct Canvas {
         }
     }
     #include "games_paint.inc"
+    #include "radio_paint.inc"
     // A compact talking portrait for pages without a full-size Willow.
     // Keep the side buttons and all body controls available during speech.
     void reply(){
         switch(w.page){
         case P::Home:case P::Timer:case P::Finished:case P::Weather:case P::Night:
-        case P::Settings:case P::Gift:case P::Nook:case P::Breathe:return;
+        case P::Settings:case P::Gift:case P::Nook:case P::Breathe:case P::Radio:return;
         default:break;
         }
         if(w.page==P::PlayGame && w.game.stage==Stage::Play){
@@ -412,6 +466,7 @@ struct Canvas {
         case P::Nook:nook();break;
         case P::Breathe:breathing();break;
         case P::Games:gamesMenu();break;
+        case P::Radio:airScreen();break;
         case P::PlayGame:gameScreen();break;
         case P::Timer:case P::Finished:timer();break;
         case P::Weather:weather();break;
@@ -429,8 +484,11 @@ struct Canvas {
             if(w.hw.talking() && w.page!=P::Home && w.page!=P::Night && w.page!=P::Weather &&
                w.page!=P::Settings && w.page!=P::Timer && w.page!=P::Finished && w.page!=P::Gift)return;
             const char *msg=w.hw.mic==Mic::Listening?"Listening...":w.banner;
-            box(83,7,314,46,pine,13);
-            text(240,36,msg,Font::body,milk,true,296);
+            const bool shorter=w.page==P::Timer||w.page==P::Settings||w.page==P::Games||w.page==P::Radio;
+            box(83,7,shorter?290:314,46,pine,13);
+            const bool listening=w.hw.mic==Mic::Listening;
+            text((shorter?228:240)+(listening?12:0),36,msg,Font::body,milk,true,shorter?277:296);
+            if(listening)levels(shorter?119:131,29,w.hw.signal,gold);
         }
     }
 };

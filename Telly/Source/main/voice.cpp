@@ -1,6 +1,8 @@
 #include "voice.hpp"
+#include "phrases.hpp"
 #include "test_input.hpp"
-#include "timer_words.hpp"
+#include "shortcuts.hpp"
+#include <new>
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_attr.h"
@@ -44,68 +46,44 @@ int commandSamples=0,quietSamples=0,nextReview=0;
 extern const uint8_t probe[] asm("_binary_test_input_bin_start");
 extern const uint8_t probeEnd[] asm("_binary_test_input_bin_end");
 
-struct Entry {C id;const char *phrase;};
-const Entry fixed[]={
- {C::Nook,"OPEN THE CABIN"},{C::Nook,"GO TO THE CABIN"},
- {C::Study,"STUDY WITH ME"},{C::Study,"START A FOCUS TIMER"},
- {C::Tea,"TAKE A BREAK"},{C::Tea,"START A SHORT BREAK"},
- {C::Breathe,"BREATHE WITH ME"},{C::Breathe,"START BREATHING"},
- {C::Time,"WHAT TIME IS IT"},{C::Time,"TELL ME THE TIME"},
- {C::Morning,"GOOD MORNING"},{C::Morning,"MORNING REPORT"},
- {C::Forecast,"WHAT IS THE WEATHER"},{C::Forecast,"SHOW THE WEATHER"},
- {C::Forecast,"WHATS THE WEATHER"},{C::Forecast,"WEATHER REPORT"},
- {C::Forecast,"WHAT IS THE FORECAST"},
- {C::Timer,"SHOW MY TIMER"},{C::Remaining,"HOW MUCH TIME IS LEFT"},
- {C::Remaining,"TIME REMAINING"},{C::Pause,"PAUSE THE TIMER"},{C::Resume,"RESUME THE TIMER"},
- {C::Cancel,"CANCEL THE TIMER"},{C::Cancel,"STOP THE TIMER"},
- {C::Again,"REPEAT THE TIMER"},{C::Finish,"ALL DONE"},
- {C::FiveSeconds,"SET A FIVE SECOND TIMER"},
- {C::Night,"GOOD NIGHT"},{C::Night,"TURN ON NIGHT MODE"},
- {C::Rain,"PLAY RAIN SOUNDS"},{C::Rain,"START RAIN SOUNDS"},
- {C::Silence,"STOP THE RAIN"},{C::Silence,"STOP PLAYING"},
- {C::Message,"PLAY MY MESSAGE"},{C::Message,"PLAY MY CHRISTMAS NOTE"},
- {C::Message,"PLAY MY GIFT"},{C::Home,"GO HOME"},{C::Home,"SHOW THE CLOCK"},
- {C::Louder,"VOLUME UP"},{C::Quieter,"VOLUME DOWN"},
- {C::MuteMic,"TURN OFF THE MICROPHONE"},{C::MuteMic,"MUTE THE MICROPHONE"},
- {C::Dim,"DIM THE SCREEN"},{C::Bright,"BRIGHTEN THE SCREEN"},{C::Help,"WHAT CAN I SAY"}
-};
+using port::phrases::fixed;
+constexpr int phrases=int(sizeof(fixed)/sizeof(fixed[0]))+willow::timer_words::timerPhrases;
+static_assert(phrases<=300 && phrases<=ESP_MN_MAX_PHRASE_NUM);
 int addCommands(){
-    const char *words[]={"ZERO","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT",
-        "NINE","TEN","ELEVEN","TWELVE","THIRTEEN","FOURTEEN","FIFTEEN","SIXTEEN",
-        "SEVENTEEN","EIGHTEEN","NINETEEN"};
-    const char *tens[]={"","","TWENTY","THIRTY","FORTY","FIFTY","SIXTY"};
     int count=0;
     for(auto &item:fixed)if(esp_mn_commands_add(int(item.id),item.phrase)==ESP_OK)count++;
-    for(int i=1;i<=60;i++){
-        char n[32],speech[32],phrase[62],phones[65];
-        if(i<20){
-            std::snprintf(n,sizeof n,"%s",words[i]);
-        }else{
-            std::snprintf(n,sizeof n,"%s%s%s",tens[i/10],i%10?" ":"",i%10?words[i%10]:"");
-        }
-        willow::timer_words::spell(i,speech);
-        std::snprintf(phrase,sizeof phrase,"SET A %s MINUTE TIMER",n);
-        std::snprintf(phones,sizeof phones,"SfT c %s MgNcT TiMk",speech);
-        if(esp_mn_commands_phoneme_add(30+i,phrase,phones)==ESP_OK)count++;
-        std::snprintf(phrase,sizeof phrase,"SET A TIMER FOR %s MINUTE%s",n,i==1?"":"S");
-        std::snprintf(phones,sizeof phones,"SfT c TiMk Fk %s MgNcT%s",speech,i==1?"":"S");
-        if(esp_mn_commands_phoneme_add(30+i,phrase,phones)==ESP_OK)count++;
-        std::snprintf(phrase,sizeof phrase,"%s MINUTE TIMER",n);
-        std::snprintf(phones,sizeof phones,"%s MgNcT TiMk",speech);
-        if(esp_mn_commands_phoneme_add(30+i,phrase,phones)==ESP_OK)count++;
-        vTaskDelay(1);
-    }
-    return count;
+    return count+willow::timer_words::addTimerCommands(
+        [](int id,const char *text,const char *phones){
+            return esp_mn_commands_phoneme_add(id,text,phones)==ESP_OK;
+        },[](){vTaskDelay(1);});
 }
+// Keep timer hypotheses for the whole utterance. A graph hit can occur on
+// "one hour" before "and fifteen minutes" has reached the model.
+willow::Intent intent;
+willow::Shortcuts* shortcuts=nullptr;
+int lastHeard=0,firstHeard=0,peakEnergy=0;
 void reset(bool command){
     used=0;listening=command;
-    commandSamples=quietSamples=0;
-    nextReview=16000*2;
+    commandSamples=quietSamples=lastHeard=0;
+    peakEnergy=firstHeard=0;
+    if(shortcuts)shortcuts->reset();
+    nextReview=8000;
+    intent={};
     // WakeNet 9's single-channel Telly TTS profile has no matching queue
     // for clean(). Continue streaming across detections as in the SDK sample.
     std::memset(chunk,0,sizeof chunk);
     if(mn&&commandModel&&mn->clean)mn->clean(commandModel);
 }
+
+C reviewCommand(const esp_mn_results_t *hit,bool detected,bool end,bool done){
+    const int id=detected&&hit&&hit->num>0?hit->command_id[0]:0;
+    if(hit)intent.observe(id,hit->raw_string,sizeof hit->raw_string);
+    if(!end&&!done)return C::Invalid;
+    auto answer=intent.heard(done||quietSamples>=16000*13/10,firstHeard,lastHeard);
+    if(shortcuts)answer=shortcuts->refine(answer,intent.time.raw,lastHeard);
+    return answer;
+}
+
 C step(const int16_t *data,int n,bool bypass){
     if(bypass)reset(true);
     while(n>0){
@@ -119,30 +97,33 @@ C step(const int16_t *data,int n,bool bypass){
             if(wn->detect(wakeModel,chunk)==WAKENET_DETECTED)reset(true);
         }else{
             commandSamples+=length;
-            int peak=0;
+            int peak=0,energy=0;
             for(int i=0;i<length;++i){
                 int v=chunk[i];if(v<0)v=-v;
                 if(v>peak)peak=v;
+                energy+=v;
             }
-            quietSamples=(peak<700)?quietSamples+length:0;
+            // Use a relative endpoint as well as the quiet-room floor.
+            // Fan noise or the rain loop can otherwise keep the gate open.
+            int average=energy/length;
+            if(average>peakEnergy)peakEnergy=average;
+            if(peak>=650&&average>port::max(62,peakEnergy/7)){
+                lastHeard=commandSamples;if(!firstHeard)firstHeard=commandSamples;
+            }
+            if(shortcuts)shortcuts->observe(chunk,length,commandSamples);
+            quietSamples=commandSamples-lastHeard;
             const auto result=mn->detect(commandModel,chunk);
             const bool detected=result==ESP_MN_STATE_DETECTED;
-            // Bound the listening window even when the model never times out.
-            const bool done=result==ESP_MN_STATE_TIMEOUT || commandSamples>=16000*6;
-            const bool review=commandSamples>=nextReview &&
-                              (quietSamples>=8000 || commandSamples>=16000*4);
-            if(detected || done || review){
-                nextReview=commandSamples+9600;
+            const bool done=result==ESP_MN_STATE_TIMEOUT||commandSamples>=16000*8;
+            const bool end=lastHeard && quietSamples>=16000*4/5;
+            if(detected||done||(lastHeard&&commandSamples>=nextReview)){
+                nextReview=commandSamples+2048;
                 const auto *hit=mn->get_results(commandModel);
-                int id=(detected && hit && hit->num>0)?hit->command_id[0]:0;
-                if(id>=31 && id<=90)id=int(C::Minutes)+id-30;
-                if(!id && hit){
-                    const int minutes=willow::timer_words::minutes(hit->raw_string,sizeof hit->raw_string);
-                    if(minutes)id=int(C::Minutes)+minutes;
-                }
-                if(id || done || detected){
+                C command=reviewCommand(hit,detected,end,done);
+                if(done&&command==C::Invalid&&lastHeard)command=C::Missed;
+                if(command!=C::Invalid||done){
                     reset(false);
-                    return C(id);
+                    return command;
                 }
             }
         }
@@ -160,7 +141,7 @@ void softwareProbe(){
         if(p.start<0 || p.bytes<1 || size_t(p.start)+size_t(p.bytes)>size_t(probeEnd-probe))break;
         reset(p.command!=0);
         int id=0;int n=0;
-        const int until=p.command?97000:p.bytes+33000;
+        const int until=p.command?129000:p.bytes+33000;
         while(n<until){
             for(int i=0;i<256;++i){
                 int k=n+i-9000;
@@ -172,10 +153,10 @@ void softwareProbe(){
             if(c!=C::Invalid || (p.command&&!listening)){id=int(c);break;}
             if(n%4096==0)vTaskDelay(1);
         }
-        if(p.command==103 && id==103)heard=id;
+        if(p.command)heard=port::requestedSeconds(C(id));
     }
     reset(false);
-    ESP_LOGI(tag,"Built-in synthetic test only: wake=%d timer=%d (expected 103), mic off",int(woke),heard);
+    ESP_LOGI(tag,"Built-in synthetic test only: wake=%d seconds=%d (expected 180), mic off",int(woke),heard);
 }
 bool setup(){
     auto *models=esp_srmodel_init("model");
@@ -186,7 +167,7 @@ bool setup(){
     wn=esp_wn_handle_from_name(wake);mn=esp_mn_handle_from_name(word);
     if(!wn||!mn)return false;
     wakeModel=wn->create(wake,DET_MODE_90);
-    commandModel=mn->create(word,5500);
+    commandModel=mn->create(word,7400);
     if(!wakeModel||!commandModel)return false;
     wakeFrame=wn->get_samp_chunksize(wakeModel);
     wordFrame=mn->get_samp_chunksize(commandModel);
@@ -196,7 +177,10 @@ bool setup(){
     const int n=addCommands();
     auto *err=esp_mn_commands_update();
     ESP_LOGI(tag,"Models %s + %s, %d phrases, errors %d, buffers %d/%d",wake,word,n,err?err->num:0,wakeFrame,wordFrame);
-    if((err&&err->num)||n!=225)return false;
+    if((err&&err->num)||n!=phrases)return false;
+    auto *storage=heap_caps_malloc(sizeof(willow::Shortcuts),MALLOC_CAP_8BIT|MALLOC_CAP_SPIRAM);
+    if(storage)shortcuts=new(storage)willow::Shortcuts{};
+    ESP_LOGI(tag,"Short-command matcher ready=%d",int(shortcuts!=nullptr));
     applyStrength(1);
     softwareProbe();
     return true;

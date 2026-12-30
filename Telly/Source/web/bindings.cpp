@@ -1,6 +1,8 @@
 // Local browser harness. Only the device endpoints are simulated.
 // This file is not part of ESP-IDF's main component.
 #include "world.hpp"
+#include "slide.hpp"
+#include "phrases.hpp"
 #include "atlas.hpp"
 #include "mixer.hpp"
 #include <cstring>
@@ -13,13 +15,16 @@ using A=Action;
 World w;
 alignas(4) uint8_t art[atlas::bytes];
 uint8_t clips[words::bytes];
-Color pixels[framePixels]{};
+Color canvas[framePixels]{},buffer[framePixels]{},slidingPixels[framePixels]{};
+Color *pixels=canvas,*prior=buffer;
+Pages pages;
 int16_t audio[willow::frames*2*10]{};
 willow::Mixer mixer(clips);
 int64_t recordAt=-1,listenUntil=0;
 bool sample=false;
 int64_t sampleAt=0;
 int8_t shapes[10]{};
+char timerInput[160]{};
 
 void city(){
     auto &wx=w.hw.weather;
@@ -38,6 +43,7 @@ void city(){
 }
 void reset(){
     auto time=w.now;
+    pages={};pixels=canvas;prior=buffer;
     w=World{};w.now=time;w.pal.begin(Story::Hello,time);
     w.hw.touch=w.hw.codec=w.hw.store=true;
     sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
@@ -50,7 +56,12 @@ void hardware(){
     if(w.page==P::Keyboard && w.field!=Input::City){
         w.change(P::Network);w.message("Use the demo network");
     }
-    if(!w.voice||w.page==P::Teach)listenUntil=0;
+    if(w.radio.wanted){
+        w.radio.status=Air::Playing;
+        w.radio.level=15+int(w.now/97*13%65);
+    }
+    if(!w.voice||w.page==P::Teach||w.timerEditor||w.radio.wanted||w.dropAnswer)listenUntil=0;
+    w.dropAnswer=false;
     if(w.page==P::Teach&&w.lesson!=Lesson::None){
         int t=int(w.now-w.lessonSince);
         h.signal=recording(w.lesson)&&t>460?16+(t*3/10)%74:0;
@@ -58,7 +69,7 @@ void hardware(){
             (w.takes==2||h.learned?Answer::Personal:Answer::Default):Answer::Good);
     }
     if(listenUntil && w.now>=listenUntil){
-        listenUntil=0;w.command(Command::Time);
+        listenUntil=0;if(w.page!=P::Timer)w.command(Command::Time);
     }
     if(recordAt>=0){
         int t=int(w.now-recordAt);
@@ -80,7 +91,7 @@ void hardware(){
         break;
     }
     case R::Forget:h.savedWifi=false;h.online=false;h.net=Link::Off;h.weather={};h.epoch=0;sample=false;break;
-    case R::VoiceOnce:if(w.voice)listenUntil=w.now+1700;break;
+    case R::VoiceOnce:if(w.voice)listenUntil=w.now+(w.page==P::Timer?7400:1700);break;
     case R::Record:recordAt=w.now;h.note=Note::Recording;mixer.replace({});break;
     case R::Finish:recordAt=-1;h.note=Note::Review;break;
     case R::Keep:h.hasNote=true;h.note=Note::Idle;mixer.replace({});break;
@@ -97,12 +108,35 @@ void hardware(){
         w.phrase.used=0;
     }
     const bool speaking=mixer.playing()||h.speech>=0;
-    const auto mic=!w.voice?Mic::Off:listenUntil?Mic::Listening:Mic::Waiting;
+    const auto mic=(!w.voice||w.radio.wanted)?Mic::Off:listenUntil?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
     w.advance(w.now);
 }
 }
 #define EXPORT(name) extern "C" __attribute__((export_name(#name)))
+EXPORT(timerText) char *timerText(){return timerInput;}
+EXPORT(sayTimer) int sayTimer(){
+    using namespace willow::timer_words;
+    int secs=english(timerInput,sizeof timerInput);
+    timerInput[sizeof timerInput-1]=0;
+    const auto action=phrases::typed(timerInput);
+    std::memset(timerInput,0,sizeof timerInput);
+    if(w.radio.wanted)return -7;
+    if(w.blocked()||w.page==Page::Teach||w.timerEditor)return -5;
+    if(action!=Command::Invalid&&action!=Command::AskDuration){
+        listenUntil=0;w.voice=true;
+        w.command(action);hardware();return -6;
+    }
+    if(w.active())return -4;
+    if(secs==unknown||secs==unclear)return unclear;
+    listenUntil=0;
+    w.voice=true; // This harness never opens the browser microphone.
+    w.command(timerCommand(secs));
+    hardware();
+    return secs;
+}
+EXPORT(playingRadio) int playingRadio(){return w.radio.wanted?1+w.radio.selected:0;}
+EXPORT(timeLeft) int timeLeft(){return int((w.remaining()+999)/1000);}
 EXPORT(story) int story(){return int(w.pal.scene);}
 EXPORT(seed) void seed(unsigned dice){w.pal.seed(dice);}
 EXPORT(artwork) uint8_t *artwork(){return art;}
@@ -112,11 +146,13 @@ EXPORT(voiceBytes) int voiceBytes(){return sizeof clips;}
 EXPORT(controls) int controls(){return (w.flip?1:0)|(w.volume<<1)|((w.bedside()?1:w.brightness)<<5)|(int(w.page)<<9);}
 EXPORT(tick) Color *tick(int ms,int still){
     w.advance(ms);hardware();
-    if(!w.dirty)return nullptr;
+    if(!w.dirty&&!pages.active())return nullptr;
     auto t=w.now;
     if(still && w.page==P::Home){w.now=0;w.pawTransition.sampled=-1;}
-    paint(w,art,pixels);w.now=t;
-    return pixels;
+    bool drawn=pages.render(w,art,pixels,prior,!still);w.now=t;
+    if(!drawn)return nullptr;
+    if(!pages.active())return pixels;
+    pages.slide.compose(slidingPixels,prior,pixels);return slidingPixels;
 }
 EXPORT(touch) void touch(int down,int x,int y){
     if(down<0){w.cancelTouch();return;}
@@ -127,7 +163,7 @@ EXPORT(samples) int16_t *samples(){
     // Keep each 10 ms shape aligned with its slice, even if the browser is
     // rendering or buffering further ahead than the physical audio clock.
     for(int i=0;i<10;++i){
-        mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now);
+        mixer.mix(audio+2*willow::frames*i,w.volume,w.rainEnd>w.now,nullptr,w.hw.mic==Mic::Listening);
         shapes[i]=int8_t(mixer.mouth());
     }
     return audio;
@@ -141,6 +177,8 @@ EXPORT(scene) void scene(int n){
     if(n==3)w.act(A::Games);
     if(n==6)w.act(A::Nook);
     if(n==5)w.act(A::Campus);
+    if(n==7){city();w.act(A::Radio);}
+
     if(n==4)w.command(Command::Rain);
     hardware();
 }

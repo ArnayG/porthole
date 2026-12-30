@@ -10,7 +10,7 @@ def plan(image, sizes, checksum):
         return checksum(at,n)==md5(image[at:at+n]).hexdigest()
     require(matches(0x8000,0x1000) and matches(0,sizes[0]),
             "Unrecognized bootloader or table. Nothing was written.")
-    require(image[APP+48:APP+54]==b"1.3.2\0","Expected the Telly release.")
+    require(image[APP+48:APP+54]==b"1.4.0\0","Expected the Telly release.")
     # Require one intact, current section or an exact known 1.2 pair.
     known_model=matches(MODEL,sizes[MODEL])
     known_app=matches(APP,sizes[APP])
@@ -20,7 +20,9 @@ def plan(image, sizes, checksum):
                 "Unknown current firmware. Nothing was written.")
     chunks=[]
     if not known_app or known_model:
-        chunks.append((APP,image[APP:APP+sizes[APP]]))
+        # A previous diagnostic app may be longer than this release.
+        # Clear its tail as well, stopping exactly at the model boundary.
+        chunks.append((APP,image[APP:MODEL]))
     if not known_model:
         # The older model had one more byte at its tail.
         chunks.append((MODEL,image[MODEL:MODEL+max(3052129,sizes[MODEL])]))

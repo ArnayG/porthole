@@ -1,6 +1,7 @@
 #include "board.hpp"
 #include "atlas.hpp"
 #include "audio.hpp"
+#include "broadcast.hpp"
 #include "voice.hpp"
 #include "preferences.hpp"
 #include "net.hpp"
@@ -93,9 +94,16 @@ extern "C" void app_main(){
     w.advance(nowMs());
     if(!settings)w.message("Settings memory unavailable");
     else if(!w.hw.codec)w.message("Sound unavailable");
-    port::paint(w,art,frame);
+    auto *prior=static_cast<port::Color*>(heap_caps_malloc(port::framePixels*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    port::Pages pages;
+    const auto started=esp_timer_get_time();
+    pages.render(w,art,frame,prior);
+    const auto drawn=esp_timer_get_time();
     uint32_t crc=esp_rom_crc32_le(0,reinterpret_cast<uint8_t*>(frame),port::framePixels*2);
+    const auto sending=esp_timer_get_time();
     if(show(frame,w.flip)!=ESP_OK){ESP_LOGE(tag,"First frame failed");errorDisplay();return;}
+    ESP_LOGI(tag,"Page slides=%d. First paint %d us, panel transfer %d us",
+             int(prior!=nullptr),int(drawn-started),int(esp_timer_get_time()-sending));
     backlight(w.brightness);
     int light=w.brightness;
     ESP_LOGI(tag,"Panel OK first frame %08" PRIx32 " 480x320 settings=%d touch=%d codec=%d notes=%d",
@@ -110,12 +118,14 @@ extern "C" void app_main(){
         key(w);
         networkLoop(w);
         soundLoop(w);
+        radioLoop(w);
         updatePreferences(w);
         int desired=w.bedside()?1:w.brightness;
-        if(w.dirty){
-            w.dirty=false;
-            port::paint(w,art,frame);
-            if(show(frame,w.flip)==ESP_OK){
+        if(pages.render(w,art,frame,prior)){
+            // Count motion from the first visible frame. A complex initial
+            // paint or a busy network loop must not shorten the transition.
+            if(pages.began==w.now)pages.began=nowMs();
+            if(show(frame,w.flip,prior,pages.slide)==ESP_OK){
                 ++frames;
                 if(light!=desired){backlight(desired);light=desired;}
             }else{ESP_LOGE(tag,"Frame transfer failed");wait(150);w.dirty=true;}
@@ -124,6 +134,6 @@ extern "C" void app_main(){
             report(w,frames);
             nextLog=w.now+(w.now<32000?5000:60000);
         }
-        wait(10);
+        wait(pages.active()?1:8);
     }
 }

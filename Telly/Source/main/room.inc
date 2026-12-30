@@ -44,10 +44,8 @@
         const int x=353;
         if(w.active()){
             text(x,63,w.paused?"Paused":study?"Study time":tea?"Cocoa break":"Timer",Font::body,gold);
-            char s[24];
-            int n=int((w.remaining()+999)/1000);
-            std::snprintf(s,sizeof s,"%02d:%02d",n/60,n%60);
-            text(x,112,s,Font::big,milk);
+            char s[12]{};formatTimer(s,int((w.remaining()+999)/1000));
+            text(x,112,s,Font::big,milk,true,218);
             box(277,124,152,5,rgb(0x82514b),2);
             box(277,124,152-int(w.remaining()*152/(1000*w.duration)),5,gold,2);
         }else{

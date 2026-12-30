@@ -57,7 +57,7 @@ int main(){
     assert(w.page==P::Finished&&!w.active());show("Finished");
     tap(A::Repeat);tap(A::Pause);assert(w.paused>0);auto r=w.remaining();
     w.advance(w.now+355000);assert(r==w.remaining());tap(A::Pause);tap(A::Cancel);
-    w.phrase.used=0;w.command(Command(103));assert(w.duration==180&&w.active());show("Timer");
+    w.phrase.used=0;w.command(timerCommand(180));assert(w.duration==180&&w.active());show("Timer");
     w.command(Command::Pause);assert(w.paused);w.command(Command::Resume);assert(w.deadline);
     w.command(Command::Cancel);assert(!w.active());tap(A::Back);
     tap(A::Games);show("Games");
@@ -99,7 +99,60 @@ int main(){
         assert(w.game.stage==Stage::End);
         if(i<8)tap(A::GameNext);
     }
-    show("Cabins-score");tap(A::Back);tap(A::Back);
+    show("Cabins-score");tap(A::Back);
+    tap(A::Fishing);show("Ice-fishing");tap(A::GameStart);tap(card(w.game.fish));assert(w.game.score==1);
+    int good=1;
+    while(w.game.stage==Stage::Play){
+        w.advance(w.now+82);
+        if(w.game.fish>=0 && w.game.elapsed-w.game.surface>180){
+            if(w.game.elapsed>2800&&w.game.mitten>=0 && good==7){
+                show("Fishing");int prior=w.game.score;tap(card(w.game.mitten));assert(w.game.score==prior-1);++good;
+            }else{tap(card(w.game.fish));++good;}
+        }
+        if(good==3){tap(A::GamePause);int t=w.game.elapsed;w.advance(w.now+3000);
+            assert(t==w.game.elapsed);tap(A::GameResume);++good;}
+    }
+    assert(w.game.score>20&&w.game.bestFish==w.game.score);
+    w.advance(w.now+900);show("Fishing-score");tap(A::Back);
+    tap(A::Stack);show("Snow-stack");tap(A::GameStart);
+    tap(A::Cell);assert(w.game.score==1);w.advance(w.now+180);tap(A::Cell);assert(w.game.stage==Stage::Reward);w.advance(w.now+900);assert(w.game.stage==Stage::End);
+    tap(A::GameStart);
+    for(int layer=0;layer<Arcade::summit;layer++){
+        int tries=0;
+        while(std::abs(w.game.blockX()-w.game.shelves[w.game.score].x)>(layer==2?32:10)){
+            assert(++tries<180);w.advance(w.now+25);
+        }
+        tap(A::Cell);
+        if(layer==7){w.advance(w.now+290);show("Stacking");}
+        assert(w.game.score==layer+1);
+    }
+    assert(w.game.shelves[20].width>=138 && w.game.cleanDrops==19 && w.game.bestStack==20);
+    w.advance(w.now+900);show("Stack-score");tap(A::Back);
+    tap(A::Trail);show("Ice-trail");tap(A::GameStart);
+    for(int i=1;i<=Arcade::levels;i++){
+        auto &g=w.game;
+        assert(g.round==i);
+        if(i==4){tap(A::GameHint);tap(card(g.hint));tap(A::GameReset);assert(g.bear==g.lake().origin&&g.steps==0);}
+        for(int origin=0;origin<25;origin++){
+            if((g.lake().trees>>origin)&1u)continue;
+            Arcade proof=g;proof.bear=origin;
+            for(int j=0;proof.bear!=proof.lake().cabin;++j){
+                assert(j<25);int dir=proof.route();assert(dir>=0);
+                proof.bear=proof.glide(proof.bear,dir);
+            }
+        }
+        for(int j=0;j<g.lake().par;j++){
+            tap(A::GameHint);assert(g.hint>=0&&g.hint<4);
+            if(i==4&&j==0)show("Trail-hint");
+            if(i==5&&j==2)show("Skating");
+            tap(card(g.hint));w.advance(w.now+260);
+        }
+        assert(g.bear==g.lake().cabin&&g.steps==g.lake().par);
+        w.advance(w.now+750);assert(g.stage==Stage::End);
+        if(i<Arcade::levels)tap(A::GameNext);
+    }
+    show("Trail-score");tap(A::Back);tap(A::Back);
+    std::puts("PASS fishing catches and mitten, stack misses and all 20 shelves, 12 ice trails from every ice tile, shortest hints and reset.");
     assert(w.page==P::Home);w.request=Request::None;
     tap(A::Settings);tap(A::Gift);show("Gift");tap(A::Record);show("Record");tap(A::ConfirmRecord);
     assert(w.request==Request::Record);w.hw.note=Note::Recording;w.hw.recorded=89134;w.hw.peak=8700;show("Recording");
@@ -138,23 +191,104 @@ int main(){
     w.advance(w.now+901000);assert(!w.rainEnd);tap(A::Close);
     w.hw.epoch+=7201;assert(!w.weatherFresh());tap(A::Weather);show("Stale");
     tap(A::Network);tap(A::Forget);tap(A::ConfirmForget);assert(!*w.ssid&&!*w.password&&!*w.city&&!w.remember);
+    {
+        World previous=w;
+        w=World{};w.hw.touch=w.hw.codec=true;w.advance(0);
+        tap(A::Games);tap(A::Radio);show("Radio-offline");tap(A::AirPlay);assert(w.page==P::Network);
+        w.hw.online=true;w.hw.epoch=1798217220;
+        w.change(P::Settings);tap(A::Radio);show("Radio");
+        tap(A::AirPlay);assert(w.radio.wanted&&!w.radio.nap);auto run=w.radio.session;
+        tap(A::SecondStation);assert(w.radio.session!=run&&w.radio.selected==1);
+        tap(A::AirNap);w.radio.status=Air::Playing;w.radio.level=62;show("Radio-playing");
+        tap(A::Back);tap(A::Back);show("Home-radio");tap(A::Radio);assert(w.page==P::Radio);
+        tap(A::AirNap);assert(w.radio.nap==30);w.advance(w.now+1800001);assert(!w.radio.wanted);
+        tap(A::ThirdStation);tap(A::AirPlay);assert(w.radio.wanted&&w.radio.selected==2);
+        w.startTimer(1);w.advance(w.now+1001);assert(w.page==P::Finished&&!w.radio.wanted);
+        tap(A::Done);tap(A::Games);tap(A::Radio);tap(A::AirPlay);
+        w.hw.online=false;w.advance(w.now+100);assert(!w.radio.wanted);
+        std::puts("PASS radio presets, home shortcut, sleep countdown, offline, loss of Wi-Fi and timer priority.");
+        w=previous;
+    }
+    {
+        World saved=w; w=World{};w.hw.codec=true;w.voice=true;w.hw.mic=Mic::Waiting;
+        w.command(timerCommand(62));w.command(Command::Rain);w.advance(510);
+        assert(w.rainEnd>0&&w.active());
+        w.command(Command::Cancel);assert(!w.active()&&w.rainEnd>0&&w.page==P::Night);
+        w.command(timerCommand(62));w.command(Command::Rain);
+        w.command(Command::StopRain);assert(!w.rainEnd&&w.active());
+        w.command(Command::Breathe);assert(w.page==P::Breathe);
+        w.command(Command::Stop);assert(w.page==P::Night&&w.active());
+        w.command(Command::Breathe);w.command(Command::StopBreathing);
+        assert(w.page==P::Night&&w.active());
+        w.command(Command::Stop);assert(!w.active());
+        w.command(Command::AskDuration);assert(w.promptAt>=0);w.command(Command::Stop);
+        assert(w.promptAt<0&&w.page==P::Home);
+        w.request=Request::None;w.dropAnswer=false;w.phrase={};
+        w.command(Command::AskDuration);w.hw.playing=true;w.advance(w.now+180);
+        w.hw.playing=false;w.advance(w.now+910);assert(w.request==Request::VoiceOnce);
+        w.act(A::Back);assert(w.page==P::Home&&w.dropAnswer&&w.request==Request::None);
+        w.phrase={};w.command(Command::AskDuration);w.command(Command::Cancel);
+        assert(w.page==P::Home&&w.promptAt<0&&!w.active());
+        w.command(timerCommand(10));w.advance(w.now+10100);assert(w.page==P::Finished);
+        w.command(Command::Cancel);assert(w.request==Request::Stop&&w.page==P::Home);
+        std::puts("PASS targeted and general stops, timer prompt cancellation, late answers discarded, alarm dismissal.");
+        w=saved;
+    }
     std::set<int> codes{' '};
     for(int mode=0;mode<3;mode++)for(int i=0;i<4;i++){
         const auto *row=keyRow(mode==2,mode==1,i);
         assert(std::strlen(row)==10);for(int n=0;n<10;n++)codes.insert(int(row[n]));
     }
     for(int i=32;i<=126;i++)assert(codes.count(i));
-    for(int i=1;i<=60;i++){
-        w.phrase.used=0;w.command(Command(i+100));assert(w.duration==i*60&&w.active());
-        w.command(Command::Remaining);w.command(Command::Cancel);
-        assert(!w.active()&&w.phrase.used<=18);
+    w=World{};
+    w.hw.touch=w.hw.codec=true;w.voice=true;w.hw.mic=Mic::Waiting;
+    w.command(Command::Again);
+    assert(w.promptAt>=0&&w.phrase.ids[0]==words::howLong&&!w.active());
+    w.advance(100);assert(w.request==Request::None);
+    w.hw.playing=true;w.hw.speech=90;w.advance(320);show("Timer-asking");
+    assert(w.request==Request::None);
+    w.hw.playing=false;w.hw.speech=-1;w.advance(1020);assert(w.request==Request::VoiceOnce);
+    w.request=Request::None;w.hw.mic=Mic::Listening;w.advance(1260);show("Timer-listening");
+    w.hw.mic=Mic::Waiting;w.phrase={};w.command(timerCommand(4501));show("Timer-hours");
+    assert(w.phrase.used==4&&w.phrase.ids[0]==words::hours1&&w.phrase.ids[1]==words::minutes15&&w.phrase.ids[2]==words::seconds1);
+    w.hw.playing=true;w.hw.speech=75;w.advance(1580);show("Timer-readback");
+    w.hw.playing=false;w.hw.speech=-1;
+    w.command(Command::Pause);auto remaining=w.remaining();assert(remaining>4500000);
+    w.command(timerCommand(90));w.advance(4000);assert(w.remaining()==remaining);
+    w.command(Command::Resume);w.command(timerCommand(15));assert(w.remaining()==remaining);
+    w.command(Command::Cancel);assert(!w.active());
+    w.command(Command::Again);assert(w.active()&&w.duration==4501);
+    w.advance(w.now+4501000);assert(w.page==P::Finished);
+    w.command(Command::Finish);assert(!w.active());
+    w.command(timerCommand(86401));assert(!w.active());
+    w.command(Command::AskDuration);w.hw.playing=true;w.advance(w.now+150);
+    w.change(P::Home);w.hw.playing=false;w.advance(w.now+900);assert(w.request==Request::None);
+    w.command(Command::AskDuration);w.hw.playing=true;w.advance(w.now+150);
+    w.voice=false;w.hw.playing=false;w.advance(w.now+900);assert(w.request==Request::None&&w.promptAt<0);
+    w.voice=true;w.phrase={};w.now+=5000;show("Timer-custom");tap(A::Listen);
+    assert(w.request==Request::VoiceOnce);w.request=Request::None;
+    tap(A::EditTimer);tap(A::ClearTimer);tap(A::ExactStart);
+    assert(w.timerEditor&&!w.active());
+    tap(A::TimerHours);auto digit=[](int n){tap(A(int(A::Digit)+n));};
+    digit(2);digit(4);digit(0);digit(0);digit(0);digit(1);
+    tap(A::ExactStart);assert(w.timerEditor&&!w.active());
+    tap(A::ClearTimer);tap(A::TimerHours);digit(0);digit(1);digit(1);digit(2);digit(0);digit(9);show("Timer-keypad");
+    tap(A::ExactStart);assert(w.duration==4329&&w.active()&&!w.timerEditor);tap(A::Cancel);
+    tap(A::EditTimer);tap(A::Back);assert(!w.active()&&!w.timerEditor);
+    for(int i=1;i<=86400;i++){
+        w.phrase={};w.command(timerCommand(i));assert(w.duration==i&&w.active()&&w.remaining()==1000LL*i);
+        w.phrase={};w.command(Command::Remaining);
+        assert(w.phrase.used==int(i>=3600)+int((i/60)%60!=0)+int(i%60!=0));
+        w.command(Command::Cancel);assert(!w.active()&&w.phrase.used<=18);
     }
+    w.command(timerCommand(86400));show("Timer-day");w.command(Command::Cancel);
+    w=World{};
     w.hw.epoch=0;w.manualAt=-1;w.change(P::Home);
     w.now=0xffffffffu-100;w.startTimer(60);w.advance(w.now+60001);assert(w.page==P::Finished);
-    for(int i=0;i<=int(P::Breathe);i++){w.change(P(i));show();}
+    for(int i=0;i<=int(P::Radio);i++){w.change(P(i));show();}
     std::mt19937 rng(72981);
     for(int i=0;i<700;i++){
-        if(i%8==0)w.change(P(rng()%(int(P::Breathe)+1)));
+        if(i%8==0)w.change(P(rng()%(int(P::Radio)+1)));
         else if(i%5==0)w.command(Command(rng()%161));
         show();
         int x=int(rng()%480),y=int(rng()%320);
@@ -239,5 +373,5 @@ int main(){
     for(unsigned i=512;i<800;i+=8)sample(i,i<580);
     assert(edges==4&&w.page==P::Home);
     std::puts("PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut");
-    std::puts("PASS 25 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
+    std::puts("PASS 26 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 86,400 timer durations, two-step listening, pause/expiry, uptime rollover, 700 random gestures.");
 }

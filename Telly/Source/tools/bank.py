@@ -38,10 +38,10 @@ def write(x,rate,init=None):
     return span
 def clip(name,rate):
     rows.append(write(read(name),rate));names.append(name)
-for label in ("ready welcome hello clock weather noon midnight startNow offline done started fiveSec cancel waiting already none dream noNote muted louder softer clear cloudy wet snow fog thunder minus more study pauseTea studyDone backToIt").split():
+for label in ("ready welcome hello clock weather noon midnight startNow offline done started fiveSec cancel waiting already none dream noNote muted louder softer clear cloudy wet snow fog thunder minus more study pauseTea studyDone backToIt howLong repeatTime tooLong").split():
     clip(label,16000)
 for i in range(1,13):clip(f"clock{i}",16000)
-for prefix,start,end in [("timeAM",0,60),("timePM",0,60),("minutes",1,100),("seconds",1,60),("degrees",0,111)]:
+for prefix,start,end in [("timeAM",0,60),("timePM",0,60),("hours",1,25),("minutes",1,60),("seconds",1,60),("degrees",0,111)]:
     before=len(bank)
     for i in range(start,end):clip(f"{prefix}{i}",R)
     print(prefix,len(bank)-before)

@@ -36,6 +36,13 @@ nav button:active{background:var(--gold)}
 nav button:first-child{background:var(--pine);color:var(--snow)}
 p{margin:0 0 15px;text-align:center}
 footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-width:620px;line-height:1.5}
+details{width:min(91vw,474px);margin-top:15px;font-size:15px;text-align:center;color:var(--pine)}
+summary{cursor:pointer;font-weight:700}
+form{display:flex;gap:9px;justify-content:center;margin:10px 0 6px}
+form button{background:var(--pine);color:var(--snow);padding:11px 19px}
+form button:hover{background:#286455}
+input{flex:1;min-width:0;padding:11px 13px;color:var(--ink);background:#ffffffcf;font:inherit;font-size:16px;border:1px solid #84aea5;border-radius:11px}
+input:focus-visible,summary:focus-visible{outline:3px solid #bd3b20;outline-offset:3px}
 #error{background:#ffe8bd;color:#74190d;padding:18px}
 @media(max-width:620px){main{width:100%}header{margin-bottom:18px;width:94%}.cabinet{width:96%;margin-bottom:24px}nav{max-width:430px;gap:7px}nav button{font-size:15px;padding:9px 11px}footer,p{margin-left:5vw;margin-right:5vw;font-size:14px}header button{font-size:14px;padding:8px}#screen{margin-right:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -96,10 +103,19 @@ footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-wid
 <button data-id="2">5s timer</button>
 <button data-id="6">Cabin</button>
 <button data-id="3">Games</button>
+<button data-id="7">Radio</button>
 <button data-id="4">Bedside rain</button>
 <button data-id="5">Stanford Wi-Fi</button>
 </nav>
-<footer>Tap a cheek to hear Telly. Flick up from a paw to toss snow. Volume is in Settings. The preview simulates weather, voice input and Wi-Fi.</footer>
+<details id="timers">
+ <summary>Try a voice command</summary>
+ <form id="timerForm" autocomplete="off">
+  <input aria-label="Voice command" id="phrase" placeholder="One minute and thirty seconds" maxlength="151" required>
+  <button type="submit">Try it</button>
+ </form>
+ <output id="result" aria-live="polite">Try “seven minutes”, “breathe with me” or “stop rain”. Your microphone stays off.</output>
+</details>
+<footer>Tap a cheek to hear Telly. Flick up from a paw to toss snow. Volume is in Settings. The preview simulates weather, speech input, radio and Wi-Fi.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -109,7 +125,7 @@ const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.ch
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1;
 const mouths=[];
-const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute."];
+const names=["Tap the star for a surprise. Try a nose boop or a head rub.","Tap the digits to edit or try a timer phrase below.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address.","Demo only. Recording and recognition are simulated. Your browser microphone stays off.","Try the book or the mug, or settle in for a study session.","Follow the lantern at your own pace. Six quiet rounds take one minute.","The radio controls are simulated. Live stations play on the real TV over Wi-Fi."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -173,6 +189,21 @@ async function start(){
    const id=Number(b.dataset.id);previous=-1;mouths.length=0;api.scene(id);api.seed(Date.now()>>>0);paint();
    if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap a cheek to hear the report.";
  });
+ $("#timerForm").onsubmit=e=>{
+    e.preventDefault();
+    const bytes=new TextEncoder().encode($("#phrase").value.trim().toLowerCase().replace(/[.?!]+$/g,"").replace(/[’\x27]/g,"").replace(/\s+/g," "));
+    const input=new Uint8Array(api.memory.buffer,api.timerText(),160);
+    input.fill(0);
+    if(bytes.length<input.length)input.set(bytes);
+    const secs=api.sayTimer();
+    $("#result").textContent=secs>0?"Timer started. Tap Cancel on the TV to try another time.":
+        secs===-1?"Now type a duration, like seven minutes.":
+        secs===-2?"The longest timer is 24 hours.":secs===-4?"A timer is already set. Cancel it first.":
+        secs===-7?"Tap Stop in Radio first. Voice pauses during playback.":
+        secs===-5?"Return home to try a command.":secs===-6?"Sent to the demo. Try another command.":"Try “breathe”, “play rain” or “45 seconds”.";
+    if(secs===-1)$("#phrase").select();
+    paint();
+ };
  $("#screen").onclick=()=>{
     const zoom=document.querySelector("main").classList.toggle("screenonly");
     $("#screen").setAttribute("aria-pressed",String(zoom));
@@ -187,7 +218,13 @@ async function start(){
   }catch{stopSound();$("#hint").textContent="Browser sound unavailable."}
  };
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stopSound()});
- setInterval(()=>{if(!document.hidden){sound();paint()}},33);
+ // Match the display's refresh cadence. The renderer returns no pixels
+ // on idle frames so a still screen needs no canvas copies.
+ const frame=()=>{
+   if(!document.hidden){sound();paint()}
+   requestAnimationFrame(frame);
+ };
+ requestAnimationFrame(frame);
 }
 start().catch(()=>{$("#error").hidden=false});
 </script>

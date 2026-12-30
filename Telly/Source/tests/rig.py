@@ -19,6 +19,17 @@ def prepare():
         copyfile(root/name,project/name)
     from mock_net import patch
     patch(main/"net.cpp")
+    fixture=root/"checks"/"Biscuit.pcm"
+    if not fixture.exists():run(["/bin/sh","tests/listen.sh"],cwd=root,check=True)
+    run(["ffmpeg","-v","error","-nostdin","-y","-f","s16le","-ar","16000","-ac","1","-i",str(fixture),
+        "-t","2.6","-f","mp3","-ar","44100","-ac","2","-codec:a","libmp3lame","-b:a","96k",
+        "-write_xing","0","-id3v2_version","0",str(main/"talk.mp3")],check=True)
+    cast=main/"broadcast.cpp"
+    code=cast.read_text()
+    cast.write_text(code[:code.index("struct Client {")]+(root/"tests"/"mock_station.inc").read_text()+
+                    code[code.index("bool listen(unsigned"):])
+    component=main/"CMakeLists.txt"
+    component.write_text(component.read_text().replace("EMBED_FILES ", 'EMBED_FILES "talk.mp3" '))
     entry=main/"main.cpp"
     src=entry.read_text()
     assert src.count("soundLoop(w);")==1

@@ -39,6 +39,9 @@ stock={
     "waiting":"Your timer is paused.",
     "already":"You already have a timer running.",
     "none":"You don't have a timer running.",
+    "howLong":"How long?",
+    "repeatTime":"Could you say the time again?",
+    "tooLong":"I can count up to twenty four hours.",
     "dream":"Good night. Sleep well.",
     "noNote":"You can record a message in settings.",
     "muted":"Microphone off.",
@@ -60,7 +63,9 @@ def inventory():
         for i in range(60):
             minute="o'clock" if i==0 else ("oh " if i<10 else "")+num(i)
             yield f"time{suffix}{i}",minute+" "+suffix+"."
-    for i in range(1,100):
+    for i in range(1,25):
+        yield f"hours{i}",num(i)+(" hour." if i==1 else " hours.")
+    for i in range(1,60):
         yield f"minutes{i}",num(i)+(" minute." if i==1 else " minutes.")
     for i in range(1,60):
         yield f"seconds{i}",num(i)+(" second." if i==1 else " seconds.")

@@ -2,7 +2,7 @@
 #include <cstdint>
 namespace port {
 // All games run on monotonic time. Scores live in RAM for the session.
-enum class Game { Flight, Pairs, Lights };
+enum class Game { Flight, Pairs, Lights, Fishing, Stack, Trail };
 enum class Stage { Ready, Play, Pause, Reward, End };
 struct Arcade {
     Game kind=Game::Flight;
@@ -43,9 +43,10 @@ struct Arcade {
             for(int i=0;i<9;i++)if(mask&(1u<<i))return i;
         return -1;
     }
+    #include "winter_games.inc"
     void select(Game g){kind=g;stage=Stage::Ready;round=1;steps=score=0;}
     void begin(int64_t now,bool next=false){
-        stage=Stage::Play;elapsed=steps=0;last=now;effectUntil=0;latest=0;
+        stage=Stage::Play;elapsed=steps=0;last=now;effectUntil=0;latest=hideAt=0;
         random^=uint32_t(now);if(!random)random=0x171213;
         if(kind==Game::Flight){
             score=launched=spawn=slot=0;goal=181;altitude=181;velocity=0;
@@ -56,6 +57,12 @@ struct Arcade {
             for(int i=11;i>0;--i){
                 int j=int(choose(i+1));auto a=cards[i];cards[i]=cards[j];cards[j]=a;
             }
+        }else if(kind==Game::Fishing){
+            score=streak=0;fish=mitten=hitIce=-1;surfaceFish();
+        }else if(kind==Game::Stack){
+            score=placedAt=offcut=slideSide=cleanDrops=0;shelves[0]={155,170};
+        }else if(kind==Game::Trail){
+            round=next&&round<levels?round+1:1;resetTrail();
         }else{
             round=next && round<8?round+1:1;
             unsigned flips=0;
@@ -71,6 +78,8 @@ struct Arcade {
     void resume(int64_t now){if(stage==Stage::Pause){stage=Stage::Play;last=now;}}
     void finish(){
         stage=Stage::Reward;effectUntil=elapsed+750;
+        if(kind==Game::Fishing && score>bestFish)bestFish=score;
+        if(kind==Game::Stack && score>bestStack)bestStack=score;
         if(kind==Game::Flight && score>bestFlight)bestFlight=score;
         if(kind==Game::Pairs && (!fewest || steps<fewest))fewest=steps;
         if(kind==Game::Lights && round>furthest)furthest=round;
@@ -107,7 +116,10 @@ struct Arcade {
     }
     void press(int i){
         if(stage!=Stage::Play || i<0)return;
-        if(kind==Game::Pairs && i<12){
+        if(kind==Game::Trail&&i<8)slide(i%4);
+        else if(kind==Game::Fishing)catchFish(i);
+        else if(kind==Game::Stack&&i==0)dropBlock();
+        else if(kind==Game::Pairs && i<12){
             if(hideAt || first==i || matched&(1<<i))return;
             if(first<0){first=i;return;}
             ++steps;second=i;
@@ -138,6 +150,24 @@ struct Arcade {
             while(dt>0 && stage==Stage::Play){
                 const int sub=dt>12?12:dt;
                 elapsed+=sub;flight(sub);dt-=sub;
+            }
+        }else if(kind==Game::Trail){
+            if(sliding){
+                if(elapsedSince>=sliding-elapsed){sliding=elapsed=0;oldBear=bear;}
+                else elapsed+=int(elapsedSince);
+            }
+        }else if(kind==Game::Fishing||kind==Game::Stack){
+            if(elapsedSince>750){pause();return;}
+            elapsed+=int(elapsedSince);
+            if(kind==Game::Fishing){
+                if(elapsed>=length)finish();
+                else if(elapsed>=dive){
+                    if(fish>=0)streak=0;
+                    surfaceFish();
+                }
+            }else if(elapsed-placedAt>50000){
+                // An idle stack can wait indefinitely without overflowing the math.
+                pause();elapsed=placedAt;
             }
         }else if(hideAt){
             if(elapsedSince>=hideAt-elapsed){
