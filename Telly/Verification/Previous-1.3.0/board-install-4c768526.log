@@ -1,0 +1,17 @@
+I (1405) app_init: App version:      1.3.0
+I (14) willow: Willow local start. Flash 16 MiB RAM 8 MiB. Mic off.
+I (740) touch: 0x55 reports 320x480, 5 slots
+I (811) willow: Panel OK first frame ed1e518a 480x320 settings=1 touch=1 codec=1 notes=1
+I (3182) willow: Health up=0s frames=2 touch=1 codec=1 store=1 voice=0 rx=0 wifi=0 heap=103635/4510804 stack=10280
+I (5957) voice: Models wn9_hitelly_tts + mn7_en, 225 phrases, errors 0, buffers 512/512
+I (7420) voice: Built-in synthetic test only: wake=1 timer=103 (expected 103), mic off
+I (7421) voice: Speech ready=1. Free RAM 70495 internal, 1056600 external. Stack spare 13676
+I (8127) willow: Health up=5s frames=64 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87515/1056600 stack=10216
+I (13213) willow: Health up=10s frames=123 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=81055/1019048 stack=10216
+W (17091) esp-tls: Failed to open new connection in specified timeout
+E (17091) transport_base: Failed to open a new connection
+I (18274) willow: Health up=15s frames=203 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87043/1054528 stack=10216
+I (23293) willow: Health up=20s frames=283 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87043/1056436 stack=10216
+I (28280) willow: Health up=26s frames=353 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87043/1056436 stack=10216
+I (33409) willow: Health up=31s frames=415 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87043/1056436 stack=10216
+I (38396) willow: Health up=36s frames=485 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=87043/1056436 stack=10216

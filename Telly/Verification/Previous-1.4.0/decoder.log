@@ -1,0 +1,10 @@
+PASS MP3 16000 Hz, 1 channel(s), 84000 samples, 97.6 dB vs FFmpeg, ICY and fragmented input.
+PASS prefill, backpressure, immediate retune, stop, underrun, rollover, mixer output, silent mouth, mute and rejection of nonaudio.
+PASS MP3 22050 Hz, 1 channel(s), 88480 samples, 98.6 dB vs FFmpeg, ICY and fragmented input.
+PASS prefill, backpressure, immediate retune, stop, underrun, rollover, mixer output, silent mouth, mute and rejection of nonaudio.
+PASS MP3 24000 Hz, 1 channel(s), 88640 samples, 99.2 dB vs FFmpeg, ICY and fragmented input.
+PASS prefill, backpressure, immediate retune, stop, underrun, rollover, mixer output, silent mouth, mute and rejection of nonaudio.
+PASS MP3 44100 Hz, 2 channel(s), 99040 samples, 72.2 dB vs FFmpeg, ICY and fragmented input.
+PASS prefill, backpressure, immediate retune, stop, underrun, rollover, mixer output, silent mouth, mute and rejection of nonaudio.
+PASS MP3 48000 Hz, 2 channel(s), 100480 samples, 72.1 dB vs FFmpeg, ICY and fragmented input.
+PASS prefill, backpressure, immediate retune, stop, underrun, rollover, mixer output, silent mouth, mute and rejection of nonaudio.

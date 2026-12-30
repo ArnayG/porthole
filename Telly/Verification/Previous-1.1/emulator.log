@@ -1,0 +1,17 @@
+I (2036) voice: Models wn9_heywillow_tts + mn7_en, 217 phrases, errors 0, buffers 512/512
+I (2036) voice: RIG inference skipped
+RIG ready. Cold start, mic off, no Wi-Fi
+RIG timer OK
+RIG played all three games
+RIG PASS synthetic recording, playback, save and wrap. 80 frames.
+I (2066) voice: Models wn9_heywillow_tts + mn7_en, 217 phrases, errors 0, buffers 512/512
+I (2067) voice: RIG inference skipped
+RIG cold boot, settings, opening present, playback, erase, night and rain.
+RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.
+I (2019) voice: Models wn9_heywillow_tts + mn7_en, 217 phrases, errors 0, buffers 512/512
+I (2020) voice: RIG inference skipped
+RIG manual clock survived failed registration and switched to Pacific after retry.
+RIG PASS campus test without password, session only, opt-in persistence and CA preset.
+I (2132) voice: Models wn9_heywillow_tts + mn7_en, 217 phrases, errors 0, buffers 512/512
+I (2132) voice: RIG inference skipped
+RIG PASS simulated campus reconnect and full erasure of dedicated network flash pages on Forget.

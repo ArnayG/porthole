@@ -81,6 +81,9 @@ def emulate():
           "-global","driver=ssi_psram,property=is_octal,value=true","-serial","mon:stdio","-no-reboot"]
     for runNumber in range(1,11):
         exercise(args,runNumber)
+        log=("uart.log","reboot.log","wifi-test.log","campus.log")[runNumber-1] if runNumber<=4 else f"voice-{runNumber}.log"
+        seen=(dest/log).read_text(errors="replace").count("RIG Christmas greeting and tutorial")
+        assert seen==int(runNumber in (1,3)), (runNumber,seen)
         after=(dest/"flash.bin").read_bytes()
         for start,end in [(0,0x9000),(0xf000,0xd10000),(0xf16000,0x1000000)]:
             assert flash[start:end]==after[start:end],"Writes outside settings and note slots"

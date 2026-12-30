@@ -22,6 +22,18 @@ function tap(x,y){a.touch(1,x,y);draw(20);a.touch(0,x,y);return draw(55)}
 function page(p){assert.equal(a.controls()>>9,p)}
 function level(){return (a.controls()>>1)&15}
 a.scene(0);
+assert(draw().equals(read("checks/Gift-first.raw")));page(26);
+draw(2140);let festive=0;
+for(let j=0;j<24;++j){
+    a.samples();
+    for(const v of new Int8Array(a.memory.buffer,a.shapes(),10))if(v>8)festive++;
+    draw(100);
+}
+assert(festive>18&&festive<135);
+draw(1800);draw(260);page(26);
+a.scene(0);draw();page(26); // still wrapped if unplugged during the tour
+draw(6250);draw(260);tap(210,278);draw(265);page(0);
+a.tick(0,0);t=0;a.scene(0);
 assert(draw().equals(read("checks/First-boot.raw")));
 page(0);
 tap(192,68);assert.equal(a.story(),1);
@@ -238,3 +250,14 @@ tap(236,114);draw(265);tap(370,270);draw(300);
 assert.equal(a.playingRadio(),0);assert.equal(credit(a.trackTitle()),"");assert.equal(credit(a.trackArtist()),"");
 a.scene(0);draw();assert.equal(credit(a.trackTitle()),"");
 console.log("PASS sample credits, on-air changes, clock shortcut, enlarge, retune, stop and restart.");
+const before=[a.savedStations(),a.radioPreset(),a.voiceEnabled()];
+tap(28,28);draw(245);page(7);
+const volume=level();tap(200,97);assert.equal(level(),volume-1);
+tap(382,209);a.scene(0);draw();page(26);
+draw(6200);draw(270);
+for(let i=0;i<3;i++){tap(360,279);draw(250);page(26);}
+tap(391,276);draw(265);page(0);a.scene(0);draw();page(0);
+assert.equal(level(),volume-1);
+assert.deepEqual([a.savedStations(),a.radioPreset(),a.voiceEnabled()],before);
+a.scene(10);draw();page(26);draw(6220);draw(250);tap(216,280);page(0);
+console.log("PASS Christmas speech, interrupted and completed tour, Settings replay, one-shot restart, controls, voice and favorites retained.");

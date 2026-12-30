@@ -1,6 +1,7 @@
 // Local browser harness. Only the device endpoints are simulated.
 // This file is not part of ESP-IDF's main component.
 #include "world.hpp"
+#include "region.hpp"
 #include "slide.hpp"
 #include "phrases.hpp"
 #include "atlas.hpp"
@@ -26,7 +27,9 @@ uint8_t example[11994]{};
 bool radioListen=false;
 // Simulated nonvolatile memory for this tab only. Neither a scripted
 // scene nor a typed command grants permission for voice to resume.
-bool savedVoice=false;
+bool savedVoice=false,savedGift=true;
+int savedVolume=5,savedLight=8;
+bool savedFlip=false;
 uint64_t savedFavorites=0;
 int savedStation=0;
 int64_t recordAt=-1,listenUntil=0;
@@ -35,9 +38,9 @@ int64_t sampleAt=0;
 int8_t shapes[10]{};
 char timerInput[160]{};
 
-void city(){
+void city(const char *label=homeCity){
     auto &wx=w.hw.weather;
-    std::strcpy(wx.place,"Seattle, US");
+    std::strcpy(wx.place,label);
     wx.ready=wx.havePlace=true;
     wx.temp=3;wx.code=73;wx.hi=6;wx.lo=-2;wx.offsetSeconds=-28800;
     for(int i=0;i<4;i++){
@@ -53,7 +56,8 @@ void city(){
 void reset(){
     auto time=w.now;
     pages={};pixels=canvas;prior=buffer;
-    w=World{};w.voice=savedVoice;w.now=time;w.pal.begin(Story::Hello,time);
+    w=World{};w.voice=savedVoice;w.giftQueued=savedGift;w.now=time;
+    w.volume=savedVolume;w.brightness=savedLight;w.flip=savedFlip;w.pal.begin(Story::Hello,time);
     w.radio.favorites=savedFavorites;w.radio.selected=savedStation;
     w.hw.touch=w.hw.codec=w.hw.store=true;
     sample=false;listenUntil=0;recordAt=-1;w.hw.practiceOnly=true;
@@ -100,14 +104,13 @@ void hardware(){
     switch(w.request){
     case R::CampusJoin:
         std::strcpy(w.ssid,"Stanford");w.remember=w.rememberCampus;w.knownNetwork=true;
-        h.savedWifi=w.remember;city();std::strcpy(h.weather.place,"Stanford, CA");
+        h.savedWifi=w.remember;city();
         w.message("Demo only. Use the real TV.");break;
-    case R::Join:h.savedWifi=w.remember;w.knownNetwork=true;h.online=true;h.net=Link::Online;w.message("Simulated network");break;
+    case R::Join:h.savedWifi=w.remember;w.knownNetwork=true;city();w.message("Simulated network");break;
     case R::Place:h.net=Link::Place;std::strcpy(h.weather.candidate,"Seattle, Washington, US");break;
-    case R::Accept:city();break;
+    case R::Accept:city("Seattle, US");break;
     case R::Refresh:{
-        const bool campus=!std::strcmp(h.weather.place,"Stanford, CA");
-        city();if(campus)std::strcpy(h.weather.place,"Stanford, CA");
+        city(!std::strcmp(h.weather.place,"Seattle, US")?"Seattle, US":homeCity);
         break;
     }
     case R::Forget:h.savedWifi=false;h.online=false;h.net=Link::Off;h.weather={};h.epoch=0;sample=false;break;
@@ -128,13 +131,18 @@ void hardware(){
     w.request=R::None;
     if(w.phrase.used){
         mixer.replace({w.phrase,nullptr,0,w.phrase.rings()});
-        w.phrase.used=0;
+        w.phrase={};
     }
+    if(w.giftChanged){
+        savedGift=w.giftQueued;w.giftChanged=false;
+        if(w.page==P::Settings)w.message(savedGift?"Gift on next startup":"Gift mode off");
+    }
+    savedVolume=w.volume;savedLight=w.brightness;savedFlip=w.flip;
     if(w.voiceChanged){savedVoice=w.voice;w.voiceChanged=false;}
     if(w.radio.changed){savedFavorites=w.radio.favorites;w.radio.changed=false;}
     savedStation=w.radio.selected;
     const bool speaking=mixer.playing()||h.speech>=0;
-    const auto mic=!w.voice?Mic::Off:(listenUntil||station.listening())?Mic::Listening:Mic::Waiting;
+    const auto mic=(!w.voice||w.blocked())?Mic::Off:(listenUntil||station.listening())?Mic::Listening:Mic::Waiting;
     if(speaking!=h.playing||mic!=h.mic){h.playing=speaking;h.mic=mic;w.dirty=true;}
     w.advance(w.now);
 }
@@ -208,6 +216,7 @@ EXPORT(shapes) int8_t* envelopes(){return shapes;}
 EXPORT(lips) void lips(int value){w.hw.speech=clamp(value,-1,100);}
 EXPORT(scene) void scene(int n){
     reset();
+    if(n==10 || (n==0&&w.giftQueued)){w.giftQueued=true;w.welcome();}
     if(n==1){city();w.command(Command::Morning);}
     if(n==2)w.startTimer(5);
     if(n==3)w.act(A::Games);

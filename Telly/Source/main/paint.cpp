@@ -87,7 +87,7 @@ struct Canvas {
         time_t epoch=w.localEpoch();
         std::tm d{};gmtime_r(&epoch,&d);
         char buf[28]{};std::strftime(buf,sizeof buf,"%a, %b %d",&d);
-        if(w.autoZone&&!w.hw.weather.havePlace)std::strcat(buf," UTC");
+        if(w.autoZone&&!w.hw.weather.havePlace)std::strcat(buf," PT");
         text(x,y,buf,Font::body,c);
     }
     void clock(int x,int y,Color c,int t){
@@ -319,8 +319,9 @@ struct Canvas {
             button(i?A::Bright:A::SoundUp,233,y,66,48,"+");
             button(i?A::Flip:A::VoiceTest,310,y,157,48,i?"Flip screen":"Test sound",gold);
         }
-        button(A::Voice,13,190,219,53,w.voice?"Voice on":"Voice off",leaf,milk);
-        button(A::Clock,242,190,225,53,"Set time",leaf,milk);
+        button(A::Voice,13,190,143,53,w.voice?"Voice on":"Voice off",leaf,milk);
+        button(A::Clock,163,190,136,53,"Set time",leaf,milk);
+        button(A::GiftMode,306,190,161,53,w.giftQueued?"Gift on":"Gift Mode",w.giftQueued?gold:rust,w.giftQueued?navy:milk);
         button(A::Network,13,251,239,57,"Wi-Fi and location",pine,milk);
         button(A::Gift,262,251,205,57,"Message",gold,navy);
     }
@@ -332,7 +333,7 @@ struct Canvas {
         button(A::Minute,241,137,105,47,"+1 min");
         button(A::Half,355,137,112,47,"AM / PM");
         if(w.hw.epoch){
-            char t[33]{};const int offset=w.autoZone?(w.hw.weather.havePlace?w.hw.weather.offsetSeconds/60:0):w.zone;
+            char t[33]{};const int offset=w.autoZone?w.automaticOffset()/60:w.zone;
             int a=offset<0?-offset:offset;
             std::snprintf(t,sizeof t,"%s UTC%c%02d:%02d",w.autoZone?"Auto":"Set",offset>=0?'+':'-',a/60,a%60);
             button(A::ZoneMinus,13,192,98,45,"-15 min",orange,navy,Font::label);
@@ -398,7 +399,7 @@ struct Canvas {
             text(311,109,"rnt.stanford.edu",Font::title,pine,true,308);
             text(311,142,"TV Wi-Fi address",Font::label,navy);
             text(311,173,w.hw.station[0]?w.hw.station:"See address on TV",Font::title,navy,true,311);
-            text(240,216,"Open network. Stanford, CA time and weather.",Font::label,pine,true,458);
+            text(240,216,"Open network. Palo Alto, CA by default.",Font::label,pine,true,458);
             text(240,238,w.hw.savedWifi?"Joining replaces your saved Wi-Fi.":"Sign in on your phone or computer.",Font::hint,rust);
             button(A::CampusRemember,12,252,199,56,w.rememberCampus?"[x] Remember":"[ ] Remember",w.rememberCampus?gold:milk,navy,Font::label);
             button(A::CampusConnect,222,252,246,56,"Join Stanford",pine,milk);
@@ -434,18 +435,19 @@ struct Canvas {
             button(A::EnterPass,301,96,167,51,campus?"Registration":w.password[0]?"Password set":w.knownNetwork?"Change key":"Password",milk,navy,Font::label);
             button(A::Connect,12,158,279,50,w.hw.online?"Reconnect":"Connect",pine,milk);
             button(A::Forget,301,158,167,50,"Forget",orange,rust);
-            text(240,236,"City searches go to Open-Meteo.",Font::label,pine);
+            text(240,236,w.hw.weather.havePlace?w.hw.weather.place:"Palo Alto, CA   /   Pacific time",Font::label,pine);
             button(w.hw.online?A::City:A::Back,12,251,456,57,w.hw.online?"Find city or ZIP":(w.hw.savedWifi||w.hw.net==Link::Joining)?"Back to settings":"Use offline",w.hw.online?leaf:mint,w.hw.online?milk:navy);
         }
     }
     #include "games_paint.inc"
     #include "radio_paint.inc"
+    #include "welcome.inc"
     // A compact talking portrait for pages without a full-size Willow.
     // Keep the side buttons and all body controls available during speech.
     void reply(){
         switch(w.page){
         case P::Home:case P::Timer:case P::Finished:case P::Weather:case P::Night:
-        case P::Settings:case P::Gift:case P::Nook:case P::Breathe:case P::Radio:return;
+        case P::Settings:case P::Gift:case P::Nook:case P::Breathe:case P::Radio:case P::Welcome:return;
         default:break;
         }
         if(w.page==P::PlayGame && w.game.stage==Stage::Play){
@@ -467,6 +469,7 @@ struct Canvas {
         case P::Breathe:breathing();break;
         case P::Games:gamesMenu();break;
         case P::Radio:airScreen();break;
+        case P::Welcome:welcome();break;
         case P::PlayGame:gameScreen();break;
         case P::Timer:case P::Finished:timer();break;
         case P::Weather:weather();break;

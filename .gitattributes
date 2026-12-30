@@ -13,3 +13,13 @@ core/pictures.hpp linguist-generated=true
 *.mp4 binary
 *.icns binary
 docs/notices/* -whitespace
+
+*.mp3 binary
+*.gif binary
+*.wav binary
+*.ima binary
+*.z binary
+Telly/**/Preview*.html binary linguist-generated=true
+Telly/Source/main/atlas.hpp linguist-generated=true
+Telly/Source/main/words.hpp linguist-generated=true
+Telly/Source/Notices/** -whitespace

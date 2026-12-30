@@ -1,0 +1,21 @@
+PASS flight steering and pause, timer interruption and resume, all six pairs, all 511 non-winning boards and all eight cabins
+PASS Fireside taps, focus and break handoff, timer collision, six rounds, night rain, animated speech and wake setup
+PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut
+PASS 25 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.
+PASS 1000000 random events, all ten sketches per shuffle, 1000 distinct opening orders, no adjacent repeats
+PASS paw, cheek, star, boop, rub, cuddle, wake, throw, cancel, timer interruption and voice shortcut
+PASS paws only across 920 resting and speaking frames, interrupted wave, listening and return home
+PASS 2107 frames across all 22 idle, gesture, speaking, listening, timer and bedside poses
+PASS 100000 uninterrupted 5 to 7 second rests, no accidental microphone activation and no sound requests
+PASS wake setup, adjustable sensitivity, failed take, timeout, practice, consent, deletion, mute and cancellation
+PASS every screen animates during replies and responds to changes in speech level
+PASS personal phrase, 9 pace and level variations. 0 false matches across 433 other Telly clips
+PASS quiet speech boost, abrupt loud signal, no wraparound
+PASS silent and open mouth frames. Speech animation excludes chimes, rain and personal audio
+PASS timer grammar, 60 durations in both word orders, 15,000 bounded malformed inputs
+PASS 1024 interrupted deletions, no previous note became current
+PASS 414 interrupted replacements, 8 checksum corruptions, complete save/reload and erase
+PASS all 434 speech clips, stereo output, 20 s playback, local rain, mute and synthetic channel tests
+PASS Stanford time at both 2026 DST changes without a forecast
+PASS weather validation, URL escaping, truncated responses, stale forecasts, midnight crossing
+PASS real Open-Meteo example for location, time zone, current, daily and hourly forecasts

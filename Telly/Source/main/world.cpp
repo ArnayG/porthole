@@ -45,9 +45,15 @@ const char* keyRow(bool special,bool caps,int row){
     static const char *sym[]={"!@#$%^&*()","~`_-+=[]{}","|\\:;\"'<>,.","?/*+!#$%&@"};
     return special?sym[row]:caps?upper[row]:normal[row];
 }
+int World::automaticOffset()const{
+    const auto &wx=hw.weather;
+    if(!wx.havePlace||!std::strcmp(wx.place,homeCity)||!std::strcmp(wx.place,"Stanford, CA"))
+        return pacificOffset(hw.epoch);
+    return wx.offsetSeconds;
+}
 int64_t World::localEpoch()const{
     if(!hw.epoch)return 0;
-    int off=autoZone?(hw.weather.havePlace?hw.weather.offsetSeconds:0):zone*60;
+    int off=autoZone?automaticOffset():zone*60;
     return hw.epoch+off;
 }
 int World::minutes()const{
@@ -60,7 +66,7 @@ bool World::weatherFresh()const{
            hw.epoch-hw.weather.sampled<7200;
 }
 bool World::blocked()const{
-    return page==P::Campus || page==P::Keyboard || page==P::Record || page==P::Review || page==P::Erase ||
+    return page==P::Welcome || page==P::Campus || page==P::Keyboard || page==P::Record || page==P::Review || page==P::Erase ||
            page==P::ConfirmNetwork || page==P::Forget || page==P::Unwrap ||
            hw.note==Note::Saving || hw.note==Note::Erasing;
 }
@@ -199,8 +205,35 @@ void World::sayWeather(){
     const int magnitude=deg<0?-deg:deg;
     phrase.add(magnitude>110?words::more:words::Word(int(words::degrees0)+magnitude));
 }
+void World::welcome(int part){
+    if(page!=P::Welcome)change(P::Welcome);
+    tour=part;tourAt=now;greeted=false;
+    pal.begin(Story::Hello,now);
+    targets=0;cancelTouch();dirty=true;nextPaint=now;
+}
+void World::tourAction(A a){
+    if(a==A::Willow&&tour==1){pal.surprise(now);return;}
+    if(a==A::TourNext&&tour<4){welcome(tour+1);return;}
+    if(a==A::TourBack&&tour>0){welcome(tour-1);return;}
+    if(a!=A::Skip&&a!=A::Network&&a!=A::Clock)return;
+    // Keep the optional voice message and all other preferences separate.
+    giftQueued=false;giftChanged=true;phrase={};
+    if(wrapped&&hw.hasNote){change(P::Unwrap);return;}
+    change(P::Home);
+    if(a==A::Network||a==A::Clock)act(a);
+}
 void World::advance(int64_t ms){
     now=ms;
+    if(page==P::Welcome){
+        if(!tour){
+            const int age=tourAge();
+            if(age>=6100)welcome(1);
+            else if(!greeted && age>=1980){
+                greeted=true;
+                if(age<3650&&hw.codec){phrase={};phrase.holiday=true;phrase.add(words::welcome);}
+            }
+        }else if(tour==1)pal.step(now);
+    }
     // Wait until the question has finished, including the speaker tail,
     // before accepting one answer. Leaving this screen cancels the prompt.
     if(promptAt>=0){
@@ -242,7 +275,7 @@ void World::advance(int64_t ms){
         const bool moving=page==P::Home && (pal.holding()||pal.scene!=Story::Rest||hw.playing||hw.mic==Mic::Listening);
         const bool scrolling=radio.onAir()&&(page==P::Home||(page==P::Radio&&radio.player()))&&
             (std::strlen(radio.track.title)>16||std::strlen(radio.track.artist)>19);
-        const int period=animating?48:showingReply?45:scrolling?55:page==P::Radio?
+        const int period=page==P::Welcome?(!tour?44:tour==1?69:145):animating?48:showingReply?45:scrolling?55:page==P::Radio?
                          (now-radio.tunedAt<200||now-radio.starAt<220?42:radio.player()?92:400):page==P::Breathe?65:page==P::Nook?76:page==P::Teach||page==P::Voice?82:moving?54:page==P::Home?88:page==P::Night?154:
                          page==P::Finished||mascot?78:page==P::Games?125:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500;
         dirty=true;nextPaint=now+period;
@@ -261,7 +294,7 @@ void World::advance(int64_t ms){
             message("Time is up");
             if(hw.note!=Note::Recording&&hw.note!=Note::Opening&&hw.note!=Note::Saving&&
                hw.note!=Note::Erasing&&page!=P::Review){
-                phrase.used=0;phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
+                phrase={};phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
                 alarmPending=false;
             }
         }
@@ -269,7 +302,7 @@ void World::advance(int64_t ms){
     if(alarmPending&&!blocked()){
         if(page==P::PlayGame){game.pause();returnGame=true;}
         alarmPending=false;change(P::Finished);
-        phrase.used=0;phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
+        phrase={};phrase.add(session==Session::Study?words::studyDone:session==Session::Tea?words::backToIt:words::done);
     }
 }
 void World::command(Command c){
@@ -436,6 +469,7 @@ void World::leaveKeyboard(bool accept){
 
 void World::act(Action a){
     dirty=true;
+    if(page==P::Welcome){tourAction(a);return;}
     if(int(a)>=int(A::Pick)&&int(a)<int(A::Digit)){
         if(page!=P::Radio)return;
         if(radio.view==Guide::Genres){
@@ -515,6 +549,9 @@ void World::act(Action a){
     case A::Cocoa:if(now-sipAt>4500)sipAt=now;break;
     case A::Weather:change(P::Weather);break;
     case A::Timer:change(P::Timer);break;
+    case A::GiftMode:
+        if(page==P::Settings){giftQueued=!giftQueued;giftChanged=true;}
+        break;
     case A::Gift:change(P::Gift);break;
     case A::Games:change(P::Games);break;
     case A::Fishing:case A::Stack:case A::Trail:
@@ -551,7 +588,7 @@ void World::act(Action a){
         radio.browse(a==A::Favorites?Guide::Favorites:Guide::All);
         bannerEnd=0;targets=0;cancelTouch();break;
     case A::Genres:
-        radio.genresFromDial=radio.view==Guide::Dial;
+        radio.genresFromDial=radio.player();
         if(radio.genresFromDial)radio.sheet=radio.selected/perPage;
         radio.view=Guide::Genres;targets=0;cancelTouch();break;
     case A::Star:
@@ -672,7 +709,7 @@ void World::act(Action a){
     case A::Apply:manualAt=now;manualMinute=editMinute;change(P::Home);break;
     case A::Manual:manualAt=-1;change(P::Home);break;
     case A::ZoneMinus:case A::ZonePlus:
-        if(autoZone)zone=hw.weather.havePlace?hw.weather.offsetSeconds/60:0;
+        if(autoZone)zone=automaticOffset()/60;
         zone=clamp(zone+(a==A::ZonePlus?15:-15),-720,840);autoZone=false;break;
     case A::ResetZone:autoZone=true;break;
     case A::Network:

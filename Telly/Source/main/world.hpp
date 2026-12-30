@@ -4,6 +4,7 @@
 #include "words.hpp"
 #include "games.hpp"
 #include "stations.hpp"
+#include "region.hpp"
 #include "pose.hpp"
 #include "timer_words.hpp"
 
@@ -16,13 +17,13 @@ struct Point {int x,y;};
 using Color=uint16_t;
 
 enum class Page { Home,Timer,Finished,Weather,Gift,Unwrap,Night,Settings,Voice,SetTime,
-                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus,Teach,Nook,Breathe,Radio };
+                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus,Teach,Nook,Breathe,Radio,Welcome };
 enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Clock,SoundDown,
  SoundUp,Dim,Bright,Flip,Enable,Disable,Play,Record,ConfirmRecord,StopRecording,Keep,Discard,
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,PrevStation,NextStation,Star,AllStations,Favorites,Genres,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,AirStop,NowPlaying,Pick=200,Save=210,Genre=220,Digit=400,Cell=500,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Willow,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Teach,Sense,TryWake,Take,KeepWake,ForgetWake,CancelWake,Nook,Study,Tea,Breathe,PageTurn,Cocoa,Fishing,Stack,Trail,Radio,AirPlay,AirNap,PrevStation,NextStation,Star,AllStations,Favorites,Genres,EditTimer,TimerHours,TimerMinutes,TimerSeconds,ClearTimer,ExactStart,AirStop,NowPlaying,GiftMode,TourNext,TourBack,Pick=200,Save=210,Genre=220,Digit=400,Cell=500,Key=1000 };
 enum class Session : uint8_t { Ordinary, Study, Tea };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
@@ -59,6 +60,7 @@ void formatTimer(char (&text)[12],int seconds);
 struct Phrase {
  words::Word ids[18]{};
  uint8_t used=0;
+ bool holiday=false;
  bool rings()const{return used&&(ids[0]==words::done||ids[0]==words::studyDone||ids[0]==words::backToIt);}
  void add(words::Word word){if(used<sizeof(ids)/sizeof(ids[0]))ids[used++]=word;}
 };
@@ -112,6 +114,13 @@ struct World {
  // Pausing input for a reply, setup or a recording is temporary.
  bool voiceChanged=false;
  void chooseVoice(bool on){voice=on;voiceChanged=true;dirty=true;}
+ // Opening the present never consumes it. Only a deliberate exit does.
+ bool giftQueued=false,giftChanged=false,greeted=false;
+ int tour=0;
+ int64_t tourAt=-1;
+ int tourAge()const{return tourAt<0?0:int((now-tourAt)%86400000);}
+ void welcome(int part=0);
+ void tourAction(Action a);
  int brightness=8,volume=5;
  int64_t now=0,nextPaint=0,deadline=0,paused=0,rainEnd=0,manualAt=-1;
  bool timerEditor=false,typing=false;
@@ -120,7 +129,7 @@ struct World {
  bool promptPlayed=false,dropAnswer=false;
  void dismissPrompt();
  int64_t retryAt=-60000;
- int preset=180,duration=0,manualMinute=720,editMinute=720,zone=0;
+ int preset=180,duration=0,manualMinute=720,editMinute=720,zone=-480;
  bool autoZone=true,alarmPending=false;
  Request request=Request::None;
  Phrase phrase;
@@ -138,6 +147,7 @@ struct World {
  bool active()const{return deadline||paused;}
  int64_t remaining()const{return deadline?(deadline>now?deadline-now:0):paused;}
  int minutes()const;
+ int automaticOffset()const;
  int64_t localEpoch()const;
  bool weatherFresh()const;
  bool blocked()const;

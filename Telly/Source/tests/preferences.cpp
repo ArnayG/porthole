@@ -21,10 +21,19 @@ int nvs_open(const char* name,int,nvs_handle_t *h){
     assert(!std::strcmp(name,"willow"));*h=4;pending=flash;return ESP_OK;
 }
 int nvs_get_u8(nvs_handle_t,const char *name,uint8_t *out){
-    if(!std::strcmp(name,"voice_auto")&&(unreadable||readback)){readback=false;return -1;}
+    if((!std::strcmp(name,"voice_auto")&&unreadable)||readback){readback=false;return -1;}
     auto entry=pending.find(name);
     if(entry==pending.end())return ESP_ERR_NVS_NOT_FOUND;
     *out=entry->second;return ESP_OK;
+}
+int nvs_get_blob(nvs_handle_t,const char* name,void* out,size_t *len){
+    assert(*len==sizeof(uint64_t));
+    if(!pending.count(name))return ESP_ERR_NVS_NOT_FOUND;
+    std::memcpy(out,&pending.at(name),*len);return ESP_OK;
+}
+int nvs_set_blob(nvs_handle_t h,const char* name,const void* value,size_t len){
+    uint64_t bytes=0;assert(sizeof(bytes)==len);
+    std::memcpy(&bytes,value,len);return nvs_set_u64(h,name,bytes);
 }
 int nvs_get_u64(nvs_handle_t,const char *name,uint64_t *out){
     if(unreadableStars||readback){readback=false;return -1;}
@@ -138,6 +147,37 @@ int main(){
     flash["radio_stars"]=UINT64_MAX;flash["preset"]=254;
     w=boot();assert(w.voice&&w.radio.favorites==favoriteMask&&!w.radio.selected);
     assert(flash.at("wake_level")==2);
+    flash.clear();first=writes;
+    w=boot();assert(w.giftQueued&&!w.voice&&!w.wrapped&&!w.flip&&w.volume==5&&w.brightness==8);
+    assert(w.zone==-480&&w.autoZone&&!w.celsius&&!w.radio.favorites&&!w.radio.selected);
+    w.welcome();w.advance(7400);assert(w.tour==1);update(w);
+    assert(writes==first && boot().giftQueued);
+    w=boot();w.welcome(2);w.act(Action::Skip);update(w);
+    assert(w.page==Page::Home && !boot().giftQueued);
+    w=boot();w.act(Action::Settings);
+    w.brightness=3;w.volume=7;w.autoZone=false;w.zone=120;w.celsius=true;
+    w.sensitivity=2;w.radio.selected=29;w.radio.favorites=1ULL<<29;w.radio.changed=true;
+    w.chooseVoice(true);w.act(Action::GiftMode);update(w);
+    const auto preserved=flash;
+    w=boot();assert(w.giftQueued&&w.brightness==3&&w.volume==7&&!w.autoZone&&w.zone==120&&w.celsius);
+    assert(w.voice&&w.sensitivity==2&&w.radio.selected==29&&w.radio.saved(29));
+    w.welcome();w.advance(2020);assert(w.blocked());
+    w.advance(6500);assert(w.tour==1);w.act(Action::TourNext);update(w);
+    assert(boot().giftQueued); // unplug during the tutorial
+    w=boot();w.welcome(4);w.act(Action::Skip);update(w);
+    auto expected=preserved;expected["gift_boot"]=0;
+    assert(flash==expected&&!boot().giftQueued);
+    for(int fail=0;fail<3;fail++){
+        w=boot();w.act(Action::Settings);w.act(Action::GiftMode);
+        if(fail==0)failSet=1;
+        if(fail==1)failCommit=1;
+        if(fail==2)readback=true;
+        update(w);assert(!w.giftQueued&&!boot().giftQueued&&flash==expected);
+    }
+    w=boot();w.act(Action::Settings);
+    w.act(Action::GiftMode);update(w);assert(flash==preserved);
+    w.act(Action::GiftMode);update(w);assert(flash==expected);
+    std::puts("PASS first boot, interruption, skip, replay, cancel, control flush, readback failures and unchanged preferences.");
     std::puts("PASS star every station, high bits, reboot, removal, failed writes and zero idle or directory writes.");
     std::puts("PASS stored voice opt-in, 256 byte values, legacy preferences, bad reads, interrupted wrap, save failures, mute retry and 10000 idle updates without writes.");
 }

@@ -1,0 +1,19 @@
+I (1420) app_init: App version:      1.5.0
+I (14) willow: Willow local start. Flash 16 MiB RAM 8 MiB. Mic off.
+I (738) touch: 0x55 reports 320x480, 5 slots
+I (808) willow: Page slides=1. First paint 37497 us, panel transfer 17283 us
+I (808) willow: Panel OK first frame dc1eaf02 480x320 settings=1 touch=1 codec=1 notes=1
+I (3192) willow: Health up=0s frames=2 touch=1 codec=1 store=1 voice=0 rx=0 wifi=0 heap=109407/4175860 stack=10352
+I (6406) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (6408) voice: Short-command matcher ready=1
+I (8151) willow: Health up=5s frames=67 touch=1 codec=1 store=1 voice=0 rx=0 wifi=1 heap=76195/679880 stack=10176
+I (8185) voice: Built-in synthetic test only: wake=1 seconds=180 (expected 180), mic off
+I (11802) sound: Synthetic radio echo: wake=1 stop=1 early=0 dsp=3516ms/4250ms
+I (11802) sound: Radio echo ready=1 frame=512
+I (11802) voice: Speech ready=1. Free RAM 56531 internal, 578388 external. Stack spare 12312
+I (13227) willow: Health up=10s frames=125 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10176
+I (18256) willow: Health up=15s frames=205 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10096
+I (23203) willow: Health up=20s frames=259 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10096
+I (28262) willow: Health up=25s frames=330 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10096
+I (33268) willow: Health up=30s frames=406 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10096
+I (38337) willow: Health up=36s frames=463 touch=1 codec=1 store=1 voice=1 rx=0 wifi=1 heap=73599/578504 stack=10096

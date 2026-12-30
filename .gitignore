@@ -18,3 +18,10 @@ __pycache__/
 *.pyc
 *.map
 *.elf
+
+/Telly/Source/checks/
+/Telly/Source/release/
+/Willow/
+*.block
+*.partial
+before-*.bin

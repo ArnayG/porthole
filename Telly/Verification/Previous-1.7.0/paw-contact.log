@@ -1,0 +1,33 @@
+Paw contact test at 480 by 320 pixels.
+Every 50 ms with four starting offsets of 0, 13, 26 and 39 ms.
+The CPU renderer was instrumented to count overlap with opaque parts
+of the head, ears, torso and scarf before drawing each paw. A pixel
+qualified at 50% opacity. The cup itself does not count as contact.
+
+Animation               Paws  Minimum overlap  Detached
+Wave                     698            33.2%         0
+Snowflake                950            54.0%         0
+Cocoa                   1150            55.3%         0
+Peekaboo                 826            55.5%         0
+Nap                     1890            52.7%         0
+Snowball                 866            55.5%         0
+Star                     826            21.8%         0
+Penguin                 1206            53.3%         0
+Snowfall                 876            52.3%         0
+Hat                      978            55.3%         0
+Plane                    914            53.3%         0
+Rest                     962            55.3%         0
+Boop                     394            26.2%         0
+Pet                      378            55.9%         0
+High-five                306            43.3%         0
+Stretch                  340            45.1%         0
+Cuddle                   592            52.7%         0
+Glance                   316            56.0%         0
+Speech                   594            55.3%         0
+Listening                594            55.3%         0
+Celebration              594            38.8%         0
+Sleep                    594            52.7%         0
+Timer finished           428            43.9%         0
+Fireside cocoa          1138            42.5%         0
+
+All 18,410 sampled paws overlapped the bear.

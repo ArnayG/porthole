@@ -483,6 +483,35 @@ int main(){
         std::puts("PASS current song and artist, timer priority, long labels, takeover, stale replies, expiry, retuning and stop.");
         w=old;
     }
+    {
+        World old=w;w=World{};
+        w.hw.touch=w.hw.store=w.hw.codec=true;
+        w.giftQueued=true;w.welcome();
+        w.advance(0);show("Gift-first");
+        w.advance(650);show("Gift-waiting");
+        w.advance(1550);show("Gift-open");
+        w.advance(2350);show("Gift-telly");
+        assert(w.phrase.used==1&&w.phrase.holiday&&w.phrase.ids[0]==words::welcome);
+        w.phrase={};
+        w.advance(4150);show("Gift-wave");assert(!w.phrase.used&&w.blocked());
+        w.advance(6140);assert(w.tour==1&&w.giftQueued&&!w.giftChanged);
+        show("Tour-bear");tap(A::Willow);assert(w.page==P::Welcome&&w.tour==1);
+        tap(A::TourBack);assert(w.tour==0);w.advance(w.now+6200);
+        tap(A::TourNext);show("Tour-timer");
+        tap(A::TourNext);show("Tour-radio");
+        tap(A::TourNext);show("Tour-local");
+        tap(A::Skip);assert(!w.giftQueued&&w.giftChanged&&w.page==P::Home);w.giftChanged=false;
+        w.change(P::Settings);show("Gift-settings");tap(A::GiftMode);
+        assert(w.giftQueued&&w.giftChanged&&w.page==P::Settings);show("Gift-armed");
+        w.giftChanged=false;w.welcome(4);tap(A::Clock);assert(w.page==P::SetTime&&!w.giftQueued);
+        w.welcome(4);tap(A::Network);assert(w.page==P::Network&&!w.giftQueued);
+        w.welcome(1);tap(A::Skip);assert(w.page==P::Home);
+        w.hw.epoch=1772963999;assert(w.localEpoch()==1772963999-28800);
+        w.hw.epoch++;assert(w.localEpoch()==1772964000-25200);
+        w.hw.epoch=1793523600;assert(w.localEpoch()==1793523600-28800);
+        std::puts("PASS Christmas tap, replay, greeting, four tutorial cards, skip, setup destinations and automatic Pacific time.");
+        w=old;
+    }
     for(int i=0;i<=int(P::Radio);i++){w.change(P(i));show();}
     std::mt19937 rng(72981);
     for(int i=0;i<700;i++){
@@ -571,5 +600,5 @@ int main(){
     for(unsigned i=512;i<800;i+=8)sample(i,i<580);
     assert(edges==4&&w.page==P::Home);
     std::puts("PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut");
-    std::puts("PASS 26 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 86,400 timer durations, two-step listening, pause/expiry, uptime rollover, 700 random gestures.");
+    std::puts("PASS 27 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 86,400 timer durations, two-step listening, pause/expiry, uptime rollover, 700 random gestures.");
 }

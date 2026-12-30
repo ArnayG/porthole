@@ -290,6 +290,8 @@ void accept(Job &job){
         if(!job.network.valid()){post(L::NoWifi);return;}
         const bool keep=same && job.remember && loaded && !std::strcmp(job.network.password,profile.password);
         if(same)job.network.city=profile.city;
+        if(!job.network.city.valid())
+            job.network.city={port::homeLatE4,port::homeLonE4,"Palo Alto, CA"};
         if(!same){update.weather={};pending={};}
         // A session-only join cannot leave old credentials resident in flash.
         if(!keep && (loaded||partitionOpen)){
@@ -403,10 +405,10 @@ void networkLoop(port::World &w){
         w.hw.savedWifi=result.saved;
         if(result.state==L::NoWifi&&!result.saved)w.knownNetwork=false;
         w.hw.weather=result.weather;
-        const bool campusTime=w.hw.weather.havePlace &&
-            !std::strcmp(w.hw.weather.place,"Stanford, CA");
+        const bool localTime=w.hw.weather.havePlace &&
+            (!std::strcmp(w.hw.weather.place,port::homeCity)||!std::strcmp(w.hw.weather.place,"Stanford, CA"));
         if(switchAfterSync && result.linked && w.hw.epoch>=minEpoch &&
-           (campusTime || result.weather.ready)){
+           (localTime || result.weather.ready)){
             // A failed connection must not erase a manually set clock.
             // A new manual setting made during a slow request takes priority.
             if(w.manualAt==previousManual){w.autoZone=true;w.manualAt=-1;}
@@ -421,9 +423,7 @@ void networkLoop(port::World &w){
             w.remember=result.saved;
         w.dirty=true;
     }
-    if(w.hw.epoch>=minEpoch && w.hw.weather.havePlace &&
-       !std::strcmp(w.hw.weather.place,"Stanford, CA"))
-        w.hw.weather.offsetSeconds=sky::stanfordOffset(w.hw.epoch);
+    if(w.hw.epoch>=minEpoch)w.hw.weather.offsetSeconds=w.automaticOffset();
     const R r=w.request;
     if(r!=R::Join&&r!=R::CampusJoin&&r!=R::Place&&r!=R::Accept&&r!=R::Refresh&&r!=R::Forget)return;
     w.request=R::None;
@@ -433,13 +433,12 @@ void networkLoop(port::World &w){
         if(w.now<connectionTried){w.message("Please wait before retrying");return;}
         if(r==R::CampusJoin){
             if(!w.hw.station[0]){w.message("Wi-Fi address unavailable");return;}
-            // Coordinates from Open-Meteo's GeoNames entry for Stanford,
-            // California. This is a city preset, never a location reading.
+            // Campus registration changes the network only. A new
+            // connection uses the same Palo Alto default as personal Wi-Fi.
             w.remember=w.rememberCampus;w.knownNetwork=false;
             std::memset(w.ssid,0,sizeof w.ssid);std::strcpy(w.ssid,"Stanford");
             wipe(w.password,sizeof w.password);
             j.network.version=2;
-            j.network.city={374241,-1221661,"Stanford, CA"};
             j.request=R::Join;
         }
         std::memcpy(j.network.ssid,w.ssid,sizeof w.ssid);
@@ -461,7 +460,7 @@ void networkLoop(port::World &w){
         nextRefresh=w.now+30000;w.hw.net=L::Fetching;
     }
     if(r==R::Join || r==R::CampusJoin || r==R::Forget || r==R::Accept){
-        switchAfterSync=(r==R::CampusJoin || r==R::Accept);
+        switchAfterSync=(r==R::CampusJoin || r==R::Accept || (r==R::Join&&w.autoZone));
         previousManual=w.manualAt;
     }
     if(!dispatch(j)){switchAfterSync=false;clearing=false;w.hw.net=L::NoWifi;w.message("Network unavailable");}

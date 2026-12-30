@@ -1,0 +1,52 @@
+Boot 1    I (1109) willow: Voice resume=0, input starts idle
+RIG PASS synthetic recording, playback, save and wrap. 325 frames.
+Boot 2    I (2162) willow: Voice resume=0, input starts idle
+RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.
+Boot 3    I (1787) willow: Voice resume=0, input starts idle
+RIG PASS campus test without password, session only, opt-in persistence and CA preset.
+Boot 4    I (1778) willow: Voice resume=0, input starts idle
+RIG PASS campus reconnect, Forget, then immediate voice save before power loss.
+Boot 5    I (1770) willow: Voice resume=1, input starts idle
+RIG PASS automatic voice start after model readiness and temporary setup pause.
+Boot 6    I (1662) willow: Voice resume=1, input starts idle
+RIG PASS voice resumed after pause and spoken mute cleared opt-in.
+Boot 7    I (1665) willow: Voice resume=0, input starts idle
+RIG PASS spoken mute survived power cycle and BOOT hold revoked voice.
+Boot 8    I (1971) willow: Voice resume=0, input starts idle
+RIG PASS BOOT mute survived power cycle and Turn mic off revoked voice.
+Boot 9    I (2389) willow: Voice resume=0, input starts idle
+RIG PASS touch mute survived power cycle, input and ADC off.
+Boot 10    I (1785) willow: Voice resume=0, input starts idle
+RIG PASS invalid saved opt-in rejected on startup.
+
+RIG ready. Cold start, mic off, no Wi-Fi
+RIG cub star and paw flick passed through the touch filter. Quiet audio, mic off.
+RIG two opt-in synthetic takes, private practice and explicit save OK.
+RIG timer OK
+RIG 1h 1m 2s, rain and breathing stop commands OK
+RIG played all six games
+RIG after keep page 4 status 0 saved 1 samples 0
+I (4341) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4344) voice: RIG inference skipped
+RIG wake profile survived restart, mic off, explicit erase OK.
+RIG cold boot, settings, opening present, playback, erase, night and rain.
+RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK
+RIG radio full-duplex opt-in, DMA reference, injected Hey Telly stop radio, mic muted OK
+I (4845) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4848) voice: RIG inference skipped
+RIG saved low and high stars, last dial and silent reboot OK
+RIG manual clock survived failed registration and switched to Pacific after retry.
+I (5386) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (5388) voice: RIG inference skipped
+I (4386) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4389) voice: RIG inference skipped
+I (3950) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (3952) voice: RIG inference skipped
+I (3927) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (3931) voice: RIG inference skipped
+I (4210) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4213) voice: RIG inference skipped
+I (4684) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4686) voice: RIG inference skipped
+I (4018) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4021) voice: RIG inference skipped

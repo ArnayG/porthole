@@ -1,0 +1,31 @@
+{
+  "flash_bytes": 16777216,
+  "used_payload_bytes": 9359904,
+  "reserved_two_note_slots": 2097152,
+  "sections": [
+    {
+      "file": "bootloader/bootloader.bin",
+      "address": "0x0",
+      "bytes": 22208,
+      "sha256": "dd2b1461ad9f5a96ae16ba0ddd94b7f6c837d71fc51249588f36ae76f29abe5e"
+    },
+    {
+      "file": "partition_table/partition-table.bin",
+      "address": "0x8000",
+      "bytes": 3072,
+      "sha256": "540dce95f784946efb6f8e91ea1d85c5cecbb386ec72f837d52221ebb1a79eae"
+    },
+    {
+      "file": "willow.bin",
+      "address": "0x10000",
+      "bytes": 6282496,
+      "sha256": "92b8d607256275368c506e6501bf418d1f0a622801a0b686d4635acce974290f"
+    },
+    {
+      "file": "srmodels/srmodels.bin",
+      "address": "0x610000",
+      "bytes": 3052128,
+      "sha256": "70034f63101e7d20b0fa9d622bf253e0e5e0eee7534b92faead5f534d6c9cc57"
+    }
+  ]
+}

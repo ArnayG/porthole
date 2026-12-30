@@ -1,0 +1,33 @@
+PASS fishing catches and mitten, stack misses and all 20 shelves, 12 ice trails from every ice tile, shortest hints and reset.
+PASS radio presets, home shortcut, sleep countdown, offline, loss of Wi-Fi and timer priority.
+PASS targeted and general stops, timer prompt cancellation, late answers discarded, alarm dismissal.
+PASS flight steering and pause, timer interruption and resume, all six pairs, all 511 non-winning boards and all eight cabins
+PASS Fireside taps, focus and break handoff, timer collision, six rounds, night rain, animated speech and wake setup
+PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut
+PASS 26 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 86,400 timer durations, two-step listening, pause/expiry, uptime rollover, 700 random gestures.
+PASS all 959 pixel positions in both orientations, forward, back, interruption, sensitive pages, reduced motion and low memory.
+PASS 1000000 random events, all ten sketches per shuffle, 1000 distinct opening orders, no adjacent repeats
+PASS paw, cheek, star, boop, rub, cuddle, wake, throw, cancel, timer interruption and voice shortcut
+PASS paws only across 920 resting and speaking frames, interrupted wave, listening and return home
+PASS 2107 frames across all 22 idle, gesture, speaking, listening, timer and bedside poses
+PASS 100000 uninterrupted 5 to 7 second rests, no accidental microphone activation and no sound requests
+PASS wake setup, adjustable sensitivity, failed take, timeout, practice, consent, deletion, mute and cancellation
+PASS every screen animates during replies and responds to changes in speech level
+PASS personal phrase, 9 pace and level variations. 0 false matches across 420 other Telly clips
+PASS quiet speech boost, abrupt loud signal, no wraparound
+PASS silent and open mouth frames. Speech animation excludes chimes, rain and personal audio
+PASS all 86,400 durations in English and phonemes, 229 graph aliases, natural phrasing, invalid input and 15,000 bounded parser cases.
+Retry 3
+Mismatch 6, expected 150 got 30
+Retry 18
+Retry 19
+Retry 23
+Retry 30
+Replay from first synthetic chip run. 47 correct, 5 inconclusive, 1 incorrect.
+Synthetic line replay 48 correct 1 retry 0 wrong
+PASS 1024 interrupted deletions, no previous note became current
+PASS 414 interrupted replacements, 8 checksum corruptions, complete save/reload and erase
+PASS all 421 speech clips, stereo output, 20 s playback, local rain, mute and synthetic channel tests
+PASS Stanford time at both 2026 DST changes without a forecast
+PASS weather validation, URL escaping, truncated responses, stale forecasts, midnight crossing
+PASS real Open-Meteo example for location, time zone, current, daily and hourly forecasts

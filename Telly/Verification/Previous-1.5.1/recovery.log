@@ -1,0 +1,16 @@
+Verified 16 MiB distribution, ESP images, partition map, models, empty user data.
+Payload 9349712 bytes. App 6272304 bytes. Speech 3052128 bytes.
+eda1af55a0e4728b3738dcae940c148cde66cf38a4fe72e5dea810da65739610
+PASS validated both executable images, speech models, exact layout and empty private areas.
+PASS rejected 26 damaged or incorrectly sized packages.
+Independent production builds match byte-for-byte.
+PASS protected settings, note and network pages through reinstall and two partial repairs. Rejected four unknown layouts or payloads.
+PASS data-preserving upgrade from 1.2.0
+PASS data-preserving upgrade from 1.3.0
+PASS data-preserving upgrade from 1.3.1
+PASS data-preserving upgrade from 1.3.2
+PASS data-preserving upgrade from 1.3.9
+PASS data-preserving upgrade from 1.3.8
+PASS data-preserving upgrade from 1.3.7
+PASS data-preserving upgrade from 1.4.0
+PASS data-preserving upgrade from 1.5.0

@@ -1,0 +1,68 @@
+I (1410) willow: Welcome pending=1, Pacific default=1
+RIG Christmas greeting and tutorial, input off, replay=0.
+Boot 1    I (1410) willow: Voice resume=0, input starts idle
+RIG PASS synthetic recording, playback, save and wrap. 712 frames.
+I (2843) willow: Welcome pending=0, Pacific default=1
+Boot 2    I (2841) willow: Voice resume=0, input starts idle
+RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.
+I (2572) willow: Welcome pending=1, Pacific default=1
+RIG Christmas greeting and tutorial, input off, replay=1.
+Boot 3    I (2570) willow: Voice resume=0, input starts idle
+RIG PASS campus test without password, session only, opt-in persistence and CA preset.
+I (1851) willow: Welcome pending=0, Pacific default=1
+Boot 4    I (1849) willow: Voice resume=0, input starts idle
+RIG PASS campus reconnect, Forget, then immediate voice save before power loss.
+I (2383) willow: Welcome pending=0, Pacific default=1
+Boot 5    I (2381) willow: Voice resume=1, input starts idle
+RIG PASS automatic voice start after model readiness and temporary setup pause.
+I (2309) willow: Welcome pending=0, Pacific default=1
+Boot 6    I (2308) willow: Voice resume=1, input starts idle
+RIG PASS voice resumed after pause and spoken mute cleared opt-in.
+I (2454) willow: Welcome pending=0, Pacific default=1
+Boot 7    I (2454) willow: Voice resume=0, input starts idle
+RIG PASS spoken mute survived power cycle and BOOT hold revoked voice.
+I (2140) willow: Welcome pending=0, Pacific default=1
+Boot 8    I (2139) willow: Voice resume=0, input starts idle
+RIG PASS BOOT mute survived power cycle and Turn mic off revoked voice.
+I (2018) willow: Welcome pending=0, Pacific default=1
+Boot 9    I (2018) willow: Voice resume=0, input starts idle
+RIG PASS touch mute survived power cycle, input and ADC off.
+I (2424) willow: Welcome pending=0, Pacific default=1
+Boot 10    I (2422) willow: Voice resume=0, input starts idle
+RIG PASS invalid saved opt-in rejected on startup.
+
+RIG Christmas greeting and tutorial, input off, replay=0.
+RIG ready. Cold start, mic off, no Wi-Fi
+RIG cub star and paw flick passed through the touch filter. Quiet audio, mic off.
+RIG two opt-in synthetic takes, private practice and explicit save OK.
+RIG timer OK
+RIG 1h 1m 2s, rain and breathing stop commands OK
+RIG played all six games
+RIG after keep page 4 status 0 saved 1 samples 0
+RIG wake profile survived restart, mic off, explicit erase OK.
+RIG cold boot, settings, opening present, playback, erase, night and rain.
+RIG ICY artist and title displayed during synthetic MP3 playback OK
+RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK
+RIG artist and title from separate simulated station feed OK
+RIG enlarged view closed on voice stop OK
+RIG radio full-duplex opt-in, DMA reference, injected Hey Telly stop radio, mic muted OK
+RIG Gift Mode armed after saving Wi-Fi, favorites, dial and volume.
+I (6180) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (6183) voice: RIG inference skipped
+RIG Christmas greeting and tutorial, input off, replay=1.
+RIG saved low and high stars, last dial and silent reboot OK
+RIG manual clock survived failed registration and switched to Pacific after retry.
+I (5022) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (5025) voice: RIG inference skipped
+I (4813) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4816) voice: RIG inference skipped
+I (4598) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4601) voice: RIG inference skipped
+I (4769) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4772) voice: RIG inference skipped
+I (4518) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4520) voice: RIG inference skipped
+I (4401) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (4404) voice: RIG inference skipped
+I (6566) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (6574) voice: RIG inference skipped

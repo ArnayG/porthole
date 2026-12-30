@@ -76,7 +76,11 @@ class Mixer {
             const int id=int(play.phrase.ids[word]);
             if(id>=int(words::count)){word++;position=0;continue;}
             const auto &where=words::table[id];
-            if(unsigned(position)<2*where.length)return speech.read(bank+where.offset,unsigned(position++));
+            // For the Christmas opening play just the first sentence
+            // of Biscuit's existing welcome. Cut in its natural pause.
+            const unsigned end=play.phrase.holiday&&id==words::welcome?16800u:2*where.length;
+            if(unsigned(position)<end&&unsigned(position)<2*where.length)
+                return speech.read(bank+where.offset,unsigned(position++));
             word++;position=0;speech={};
             // A clock prefix joins directly to the minute and AM/PM.
             // Use a short, natural pause only between complete sentences.

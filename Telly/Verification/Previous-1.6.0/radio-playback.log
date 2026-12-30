@@ -1,0 +1,6 @@
+test sequence 76 s sensitivity 0 wake windows 1 unwanted stops 0
+test sequence 76 s sensitivity 1 wake windows 1 unwanted stops 0
+test sequence 76 s sensitivity 2 wake windows 1 unwanted stops 0
+test competing level 0 stop requests 128/128 other requests stopped 0/192
+test competing level 0.17 stop requests 124/128 other requests stopped 0/192
+test competing level 0.3 stop requests 118/128 other requests stopped 1/192

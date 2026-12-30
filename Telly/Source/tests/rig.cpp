@@ -40,11 +40,28 @@ void observe(port::World &w){
     }
     CHECK(w.hw.touch && w.hw.codec && w.hw.store);
     static const auto cycle=phaseNumber();
+    static bool sawWelcome=false;
+    if(w.page==P::Welcome){
+        CHECK(!inputOn&&!countIn&&w.giftQueued);
+        sawWelcome=true;
+        if(!w.tour){CHECK(w.tourAge()<6900);return;}
+        if(w.tour==1){
+            CHECK(audible>1800&&!w.hw.playing);
+            printf("RIG Christmas greeting and tutorial, input off, replay=%d.\n",int(w.hw.savedWifi));
+        }
+        if(w.tour<4){w.act(A::TourNext);at=w.now+335;return;}
+        CHECK(!w.hw.hasNote);
+        w.act(A::Skip);CHECK(w.page==P::Home&&!w.giftQueued&&w.giftChanged);
+        audible=0;at=w.now+510;return;
+    }
+    if(sawWelcome)CHECK(step>=30||!w.giftQueued);
+
     if(!step && cycle>=5)step=100;
     if(!step && w.hw.savedWifi)step=!std::strcmp(w.ssid,"Stanford")?60:40;
     if(step<26)CHECK(!w.hw.online);
     auto go=[&](int delay){at=w.now+delay;++step;};
     if(!step && w.hw.hasNote){
+        CHECK(!sawWelcome);
         CHECK(!inputOn && !countIn && w.wrapped && w.page==P::Unwrap);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady())return;
@@ -53,6 +70,7 @@ void observe(port::World &w){
     }
     switch(step){
     case 0:
+        CHECK(sawWelcome && !w.giftQueued && !w.giftChanged);
         CHECK(!inputOn && !countIn && !w.voice && !w.hw.hasNote);
         CHECK(es[0x14]==0 && es[0x17]==0 && es[0x0d]==0x31);
         CHECK(!board::voiceFailed());
@@ -211,6 +229,8 @@ void observe(port::World &w){
         CHECK(!w.remember);
         w.act(A::Connect);w.act(A::Connect);go(800);break;
     case 26:
+        if(w.hw.net==port::Link::Fetching){CHECK(w.now-at<2600);return;}
+        CHECK(w.weatherFresh() && !std::strcmp(w.hw.weather.place,"Palo Alto, CA"));
         CHECK(w.hw.online && w.hw.net==port::Link::Online && !w.hw.savedWifi && !w.password[0]);
         CHECK(w.hw.epoch==1800000000 && !w.voice && !countIn);
         w.act(A::Radio);w.act(A::AirPlay);CHECK(w.radio.wanted);last=audible;
@@ -261,7 +281,7 @@ void observe(port::World &w){
         for(const char *c="Frost";*c;c++)w.addKey(*c);
         w.act(A::Next);go(720);break;
     case 27:
-        CHECK(w.page==P::CityChoice && !w.hw.weather.ready && w.hw.net==port::Link::Place);
+        CHECK(w.page==P::CityChoice && w.hw.weather.ready && w.hw.net==port::Link::Place);
         w.act(A::SelectCity);go(900);break;
     case 28:
         CHECK(w.page==P::Weather && w.weatherFresh() && w.hw.weather.temp==5 && !w.hw.savedWifi);
@@ -279,9 +299,16 @@ void observe(port::World &w){
         }
         CHECK(w.hw.net==port::Link::Online);
         CHECK(w.hw.savedWifi && w.hw.online && w.weatherFresh() && !w.password[0]);
+        CHECK(!sawWelcome && !w.giftQueued);
+        w.change(P::Settings);w.act(A::GiftMode);CHECK(w.giftQueued&&w.giftChanged);
+        go(450);break;
+    case 31:
+        CHECK(w.giftQueued&&!w.giftChanged&&w.hw.savedWifi);
+        printf("RIG Gift Mode armed after saving Wi-Fi, favorites, dial and volume.\n");
         printf("RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.\n");
         fflush(stdout);step=99;break;
     case 40:
+        CHECK(sawWelcome&&!w.giftQueued&&!w.giftChanged);
         CHECK(w.radio.selected==port::stationCount-1&&!w.radio.wanted&&!w.radio.sleepAt);
         CHECK(w.radio.count()==2&&w.radio.saved(0)&&w.radio.saved(port::stationCount-1));
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
@@ -307,7 +334,7 @@ void observe(port::World &w){
         CHECK(w.manualAt<0 && w.hw.weather.offsetSeconds==-28800);
         printf("RIG manual clock survived failed registration and switched to Pacific after retry.\n");
         CHECK(w.hw.online && w.weatherFresh() && !w.hw.savedWifi && !*w.password);
-        CHECK(!std::strcmp(w.ssid,"Stanford") && !std::strcmp(w.hw.weather.place,"Stanford, CA"));
+        CHECK(!std::strcmp(w.ssid,"Stanford") && !std::strcmp(w.hw.weather.place,"Palo Alto, CA"));
         go(2600);break;
     case 45:
         w.act(A::Campus);w.act(A::CampusRemember);w.act(A::CampusConnect);go(1150);break;
@@ -316,11 +343,12 @@ void observe(port::World &w){
         printf("RIG PASS campus test without password, session only, opt-in persistence and CA preset.\n");
         fflush(stdout);step=99;break;
     case 60:
+        CHECK(!sawWelcome && !w.giftQueued);
         CHECK(w.hw.savedWifi && !w.voice && !countIn);
         CHECK(!board::voiceFailed());
         if(!board::voiceReady()||!w.weatherFresh())return;
         CHECK(w.radio.count()==2&&!w.radio.wanted);
-        CHECK(w.hw.online && !std::strcmp(w.hw.weather.place,"Stanford, CA") && !*w.password);
+        CHECK(w.hw.online && !std::strcmp(w.hw.weather.place,"Palo Alto, CA") && !*w.password);
         w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(1150);break;
     case 61:
         CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi && !*w.ssid);

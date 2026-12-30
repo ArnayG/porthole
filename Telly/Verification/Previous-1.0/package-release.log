@@ -1,0 +1,2 @@
+PASS validated both executable images, speech models, exact layout and empty private areas.
+PASS rejected 26 damaged or incorrectly sized packages.

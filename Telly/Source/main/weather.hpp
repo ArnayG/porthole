@@ -7,7 +7,7 @@ struct Location {
     char name[42]{};
     bool valid()const;
 };
-int stanfordOffset(int64_t epoch);
+
 bool searchURL(char *url,size_t n,const char *name);
 bool forecastURL(char *url,size_t n,const Location &place);
 bool songURL(unsigned id,char (&url)[96]);

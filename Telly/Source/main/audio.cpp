@@ -398,7 +398,7 @@ void soundLoop(port::World &w){
     auto &h=w.hw;
     auto r=w.request;
     w.request=Request::None;
-    if(!h.codec){w.phrase.used=0;return;}
+    if(!h.codec){w.phrase={};return;}
     if(wake)wake->control(w);
     if(!w.voice||fault){
         if(live||requestOnce||once)muteMicrophone(w);
@@ -461,7 +461,7 @@ void soundLoop(port::World &w){
             w.message("Speaker busy. Try again.");
         }
     }
-    w.phrase.used=0;
+    w.phrase={};
     const auto current=opening?Note::Opening:note.load();
     if(current==Note::Error)note=Note::Idle;
     if(h.note!=current){

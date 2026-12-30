@@ -35,6 +35,7 @@ bool saveStars(uint64_t value){
 }
 // This one-byte opt-in is independent of the old controls blob and wake
 // profile. Older firmware never recorded consent to resume listening.
+constexpr char tourKey[]="gift_boot";
 constexpr char voiceKey[]="voice_auto";
 constexpr uint8_t voiceOn=0xa5;
 bool saveVoice(bool enabled){
@@ -52,7 +53,7 @@ Controls read(const port::World& w){
 }
 bool initPreferences(port::World &w){
     w.voice=false;w.voiceChanged=false;
-    prefs=0;starsReady=false;savedStars=0;w.radio={};
+    prefs=0;saveAt=0;starsReady=false;savedStars=0;w.radio={};
     // Never erase an existing partition on an initialization error.
     auto status=nvs_flash_init();
     if(status==ESP_OK)status=nvs_open("willow",NVS_READWRITE,&prefs);
@@ -90,6 +91,10 @@ bool initPreferences(port::World &w){
         // the recipient with a quiet TV, including after unwrapping.
         if(w.wrapped)w.chooseVoice(false);
     }
+    uint8_t tour=0;
+    const auto welcome=nvs_get_u8(prefs,tourKey,&tour);
+    w.giftQueued=welcome==ESP_ERR_NVS_NOT_FOUND||(welcome==ESP_OK&&tour==1);
+    w.giftChanged=false;
     last=stored=read(w);
     return true;
 }
@@ -97,6 +102,23 @@ bool setWrapped(bool show){
     return prefs && nvs_set_u8(prefs,"wrapped",show?1:0)==ESP_OK && nvs_commit(prefs)==ESP_OK;
 }
 void updatePreferences(port::World &w){
+    // A giver may cut power as soon as "Gift on" appears. Finish pending
+    // control and dial changes in this frame, before that feedback is drawn.
+    const bool flush=w.giftChanged;
+    if(flush){
+        w.giftChanged=false;
+        const uint8_t value=w.giftQueued?1:0;
+        uint8_t verify=2;
+        const bool ok=prefs && nvs_set_u8(prefs,tourKey,value)==ESP_OK &&
+            nvs_commit(prefs)==ESP_OK && nvs_get_u8(prefs,tourKey,&verify)==ESP_OK && verify==value;
+        if(!ok){
+            w.giftQueued=!w.giftQueued;
+            if(prefs&&nvs_set_u8(prefs,tourKey,w.giftQueued?1:0)==ESP_OK)nvs_commit(prefs);
+            w.message("Gift setting not saved");
+        }else if(w.page==port::Page::Settings){
+            w.message(w.giftQueued?"Gift on next startup":"Gift mode off");
+        }
+    }
     if(w.voiceChanged){
         // Save before drawing feedback. Never wait for the slider delay,
         // write while idle, or infer permission from transient RX activity.
@@ -125,7 +147,7 @@ void updatePreferences(port::World &w){
     if(std::memcmp(&settings,&last,sizeof(last))!=0){
         last=settings;saveAt=w.now+1250;
     }
-    if(!saveAt||w.now<saveAt||w.hw.note==port::Note::Recording)return;
+    if(!saveAt||(!flush&&w.now<saveAt)||w.hw.note==port::Note::Recording)return;
     saveAt=0;
     if(savedPreset!=targetPreset){
         if(nvs_set_u8(prefs,"preset",uint8_t(targetPreset))==ESP_OK && nvs_commit(prefs)==ESP_OK)

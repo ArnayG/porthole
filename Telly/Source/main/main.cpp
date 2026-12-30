@@ -97,7 +97,9 @@ extern "C" void app_main(){
     w.hw.mic=w.voice?port::Mic::Starting:port::Mic::Off;
     ESP_LOGI(tag,"Voice resume=%d, input starts idle",int(w.voice));
     w.pal.seed(esp_random());
+    if(w.giftQueued){w.now=nowMs();w.welcome();}
     w.advance(nowMs());
+    ESP_LOGI(tag,"Welcome pending=%d, Pacific default=%d",int(w.giftQueued),int(w.autoZone));
     if(!settings)w.message("Settings memory unavailable");
     else if(!w.hw.codec)w.message("Sound unavailable");
     auto *prior=static_cast<port::Color*>(heap_caps_malloc(port::framePixels*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));

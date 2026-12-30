@@ -1,0 +1,21 @@
+RIG ready. Cold start, mic off, no Wi-Fi
+RIG cub star and paw flick passed through the touch filter. Quiet audio, mic off.
+RIG two opt-in synthetic takes, private practice and explicit save OK.
+RIG timer OK
+RIG 1h 1m 2s, rain and breathing stop commands OK
+RIG played all six games
+RIG after keep page 4 status 0 saved 1 samples 0
+RIG PASS synthetic recording, playback, save and wrap. 312 frames.
+I (5958) voice: RIG inference skipped
+RIG wake profile survived restart, mic off, explicit erase OK.
+RIG cold boot, settings, opening present, playback, erase, night and rain.
+RIG 44.1 kHz stereo MP3 speech to 16 kHz speaker, sleep, stop, mic closed OK
+RIG radio full-duplex opt-in, DMA reference, injected Hey Telly stop radio, mic muted OK
+RIG PASS session-only first, explicit opt-in, city confirmation and HTTP parsing with simulated radio.
+I (5223) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (5225) voice: RIG inference skipped
+RIG manual clock survived failed registration and switched to Pacific after retry.
+RIG PASS campus test without password, session only, opt-in persistence and CA preset.
+I (5060) voice: Models wn9_hitelly_tts + mn7_en, 299 phrases, errors 0, buffers 512/512
+I (5063) voice: RIG inference skipped
+RIG PASS simulated campus reconnect and full erasure of dedicated network flash pages on Forget.

@@ -27,7 +27,7 @@ bool rigHttp(const char *url,Buffer &body){
     const char *bytes=nullptr;
     if(std::strstr(url,"https://geocoding-api.open-meteo.com/v1/search?name=Frost&"))bytes=R"JSON(__LOOKUP__)JSON";
     if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=47.60&longitude=-122.33&"))bytes=R"JSON(__FORECAST__)JSON";
-    if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=37.42&longitude=-122.17&"))bytes=R"JSON(__FORECAST__)JSON";
+    if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=37.44&longitude=-122.14&"))bytes=R"JSON(__FORECAST__)JSON";
     if(!std::strcmp(url,"https://somafm.com/songs/dronezone.json"))bytes=R"JSON({"id":"dronezone","songs":[{"date":"1799999910","title":"Tundra Lights","artist":"North Ferry"}]})JSON";
     if(!bytes || !body.data)return false;
     // Exercise the real HTTP response collector with fragmented callbacks.
