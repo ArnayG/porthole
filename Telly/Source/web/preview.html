@@ -9,8 +9,8 @@
 :root{--pine:#10483f;--ink:#143b46;--fog:#e1f0ec;--snow:#fff9ea;--gold:#ffdc84}
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 52% 38%,#ecf9fa 0%,#c9e5eb 62%,#b1d7df 100%);color:var(--ink);font:17px/1.5 "Avenir Next","Trebuchet MS",sans-serif;display:grid;place-items:center}
-main{width:min(96vw,900px);padding:clamp(16px,3vh,40px) 0;display:flex;align-items:center;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;width:88%;margin-bottom:16px}
+main{width:min(96vw,900px);padding:clamp(12px,1.6vh,24px) 0;display:flex;align-items:center;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;width:90%;margin-bottom:12px}
 h1{font:700 clamp(25px,3.3vw,38px)/1.1 Atkinson,sans-serif;letter-spacing:-.035em;margin:0}
 button{background:none;font:700 16px Atkinson,sans-serif;color:var(--pine);cursor:pointer;padding:9px 13px;border:0;border-radius:10px;transition:background-color .2s}
 button:hover{background:#faffff91}
@@ -19,18 +19,16 @@ button:focus-visible,canvas:focus-visible{outline:3px solid #bd3b20;outline-offs
 #audio[aria-pressed=true]{background:var(--snow)}
 #audio[aria-pressed=true] .silent{display:none}
 #audio[aria-pressed=false] .loud{display:none}
-.cabinet{position:relative;display:flex;align-items:stretch;width:min(95%,96svh);max-width:810px;margin:0 auto 58px;padding:3.1%;border-radius:6%/9%;background:linear-gradient(143deg,#348572 0%,#206a59 19%,#135144 81%,#0c3f36);box-shadow:inset 0 3px 2px #95cab1,inset 0 -3px 3px #0a3c37,0 9px 0 #0e3933,0 16px 1px #0c302d,0 36px 33px -13px #20474670}
-.cabinet:before,.cabinet:after{position:absolute;content:"";z-index:-1;bottom:-7.7%;height:12%;width:8%;background:#194238;box-shadow:inset -7px -5px #0b322e,0 5px 4px -1px #27494735;border-radius:6px;transform:skew(-12deg);left:11%}
-.cabinet:after{left:auto;right:11%;transform:skew(12deg)}
-.frame{width:82%;position:relative;padding:1.8%;border-radius:5.4%/8%;background:#092e2b;box-shadow:inset 0 5px 6px #051d18,0 2px 2px #63a990;outline:1px solid #17443e}
-canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;touch-action:none;user-select:none;cursor:pointer;background:#152c44;border-radius:2.5%/3.7%}
-aside{width:18%;padding:1% 0 1% 3.7%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6%;color:var(--gold)}
-.brand{display:flex;flex-direction:column;align-items:center;text-shadow:0 2px #163d33;font:italic 700 clamp(16px,3.4vw,34px)/1 Atkinson,sans-serif;letter-spacing:-.05em}
-.brand svg{width:60%}
-.knobs{display:flex;justify-content:center;align-items:center;gap:14%;width:100%}
-.knobs button{width:41%;aspect-ratio:1;padding:0;border-radius:50%;font-size:clamp(13px,3.5vw,30px);line-height:1;color:#664424;background:linear-gradient(148deg,#fff9df,#ecc579);box-shadow:inset 0 2px 2px #fff6c7,0 4px 0 #947749,0 6px 3px #082a23}
-.knobs button:active{transform:translateY(2px)}
-.grille{flex:1;width:98%;background:repeating-linear-gradient(0deg,transparent 0%,transparent 5%,#387365 5.3%,#0b302d 5.8%,#081e1b 9%);border-radius:12%/8%;opacity:.95}
+.cabinet{position:relative;width:min(96%,calc((100svh - 250px)*1.402));min-width:min(94vw,435px);max-width:794px;aspect-ratio:1152/822;margin:3px auto 26px;isolation:isolate}
+.cabinet::after{content:"";position:absolute;z-index:-2;width:94%;height:9%;background:#17362e44;filter:blur(15px);bottom:0;left:3%;border-radius:90%}
+.case{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0px 8px 7px #1e493e2e)}
+.frame{width:63.75%;position:absolute;left:17.7170139%;top:17.6642336%;aspect-ratio:3/2;overflow:hidden;border-radius:1%/1.5%}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:pointer;background:#152c44}
+.screenonly .cabinet{aspect-ratio:3/2;width:min(94%,calc((100svh - 250px)*1.5))}
+.screenonly .case{display:none}
+.screenonly .frame{width:100%;position:static;box-shadow:0 0 0 5px #132e29}
+#screen{margin-left:auto;margin-right:8px}
+#screen[aria-pressed=true]{background:var(--snow)}
 nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center}
 nav button{background:#e7f7f6b0;box-shadow:0 2px 1px #2f685827;padding:10px 17px;border-radius:22px}
 nav button:hover{background:white}
@@ -39,35 +37,68 @@ nav button:first-child{background:var(--pine);color:var(--snow)}
 p{margin:0 0 15px;text-align:center}
 footer{margin:18px 12px 0;text-align:center;font-size:14px;color:#385765;max-width:620px;line-height:1.5}
 #error{background:#ffe8bd;color:#74190d;padding:18px}
-@media(max-width:620px){main{width:100%}header{margin-bottom:25px}.cabinet{width:96%;margin-bottom:41px}.frame{width:86%}aside{width:14%;padding-left:2%}.knobs{flex-direction:column;gap:6px}.knobs button{width:65%}.grille{background-size:100% 160%}nav{max-width:420px;gap:8px}nav button{font-size:15px;padding:10px 12px}footer,p{margin-left:5vw;margin-right:5vw;font-size:14px}}
+@media(max-width:620px){main{width:100%}header{margin-bottom:18px;width:94%}.cabinet{width:96%;margin-bottom:24px}nav{max-width:430px;gap:7px}nav button{font-size:15px;padding:9px 11px}footer,p{margin-left:5vw;margin-right:5vw;font-size:14px}header button{font-size:14px;padding:8px}#screen{margin-right:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <main>
 <header>
 <h1>Willow</h1>
+<button id="screen" aria-pressed="false">Screen only</button>
 <button id="audio" aria-pressed="false" title="Toggle browser sound">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="silent" d="M17 10l5 5m0-5-5 5"/><path class="loud" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
 <span>Sound off</span></button>
 </header>
 <div class="cabinet">
- <div class="frame"><canvas width="480" height="320" tabindex="0" aria-label="Pine TV touchscreen. Use the buttons below to try a scene."></canvas></div>
- <aside>
-   <div class="brand"><svg viewBox="0 0 60 55" aria-hidden="true"><path fill="#ffdc84" d="M30 0 14 19h8L7 32h11L1 45h25v9h8v-9h25L42 32h11L38 19h8Z"/></svg>Pine</div>
-   <div class="grille"></div>
-   <div class="knobs"><button data-id="7" aria-label="Lower TV volume">−</button><button data-id="6" aria-label="Raise TV volume">+</button></div>
- </aside>
+ <svg class="case" viewBox="0 0 1152 822" aria-hidden="true">
+  <defs>
+   <linearGradient id="paint" x1=".1" y1="0" x2=".8" y2="1">
+    <stop stop-color="#466e5b"/><stop offset=".63" stop-color="#2e5145"/><stop offset="1" stop-color="#25453b"/>
+   </linearGradient>
+   <linearGradient id="rim" x1=".25" y1=".02" x2=".62" y2="1">
+    <stop stop-color="#73907a"/><stop offset=".09" stop-color="#3d5d4c"/><stop offset=".61" stop-color="#244238"/><stop offset=".98" stop-color="#173329"/><stop offset="1" stop-color="#10251d"/>
+   </linearGradient>
+   <linearGradient id="cut" x1=".3" y1="0" x2=".55" y2="1">
+    <stop stop-color="#142e26"/><stop offset=".3" stop-color="#203e34"/><stop offset=".8" stop-color="#28483f"/><stop offset="1" stop-color="#537462"/>
+   </linearGradient>
+   <linearGradient id="grille" x2="0" y2="1">
+    <stop stop-color="#051510"/><stop offset=".75" stop-color="#122821"/><stop offset=".9" stop-color="#1c3930"/><stop offset="1" stop-color="#426452"/>
+   </linearGradient>
+   <pattern id="pores" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-36)">
+    <rect x="0" y="0" width="4" height=".66" fill="white" opacity=".09"/>
+    <rect x="0" y="2" width="4" height=".7" fill="#082e24" opacity=".19"/>
+   </pattern>
+   <g id="vent"><rect x="984.3" y="-19" width="122" height="38" rx="19" fill="url(#grille)"/>
+    <path d="M991 -4Q992 -15 1005 -15H1085Q1100 -15 1101 -4" fill="none" stroke="#081a14" opacity=".65" stroke-width="4"/>
+   </g>
+  </defs>
+  <rect x="211" y="744" width="126" height="75" rx="13" fill="url(#rim)"/>
+  <rect x="815" y="744" width="126" height="75" rx="13" fill="url(#rim)"/>
+  <rect x="0" y="0" width="1152" height="780" rx="121" fill="url(#rim)"/>
+  <rect x="12" y="10" width="1128" height="755" rx="110" fill="url(#paint)"/>
+  <rect x="12" y="10" width="1128" height="755" rx="110" fill="url(#pores)"/>
+  <rect x="165.5" y="106.6" width="811.6" height="566.8" rx="47" fill="url(#cut)"/>
+  <rect x="187.9" y="129" width="766.8" height="522" rx="24" fill="#16201f"/>
+  <rect x="195" y="136" width="752.6" height="508" rx="17" fill="#101915"/>
+  <circle cx="1045.2" cy="244.5" r="69" fill="url(#cut)"/>
+  <circle cx="1045.2" cy="244.5" r="51" fill="#1d352c"/>
+  <circle cx="1045.2" cy="242" r="50" fill="#35574b"/>
+  <circle cx="1045.2" cy="242" r="50" fill="url(#pores)"/>
+  <rect x="1008.95" y="234" width="72.5" height="21" rx="10.5" transform="rotate(54 1045.2 244.5)" fill="url(#cut)"/>
+  <use href="#vent" y="373.8"/><use href="#vent" y="437.3"/><use href="#vent" y="500.8"/><use href="#vent" y="564.3"/>
+ </svg>
+ <div class="frame"><canvas width="480" height="320" tabindex="0" aria-label="Pine TV touchscreen. Tap the gear icon to adjust volume."></canvas></div>
 </div>
 <p id="hint" role="status">Tap the screen or try a scene.</p>
 <nav aria-label="Demo scenes">
 <button data-id="0">Fresh start</button>
 <button data-id="1">Morning report</button>
 <button data-id="2">5s timer</button>
-<button data-id="3">Open a gift</button>
+<button data-id="3">Games</button>
 <button data-id="4">Bedside rain</button>
-<button data-id="5">Flip TV</button>
+<button data-id="5">Stanford Wi-Fi</button>
 </nav>
-<footer>This offline preview uses sample weather and a synthetic greeting. The microphone and Wi-Fi controls are simulated. Each scene starts fresh.</footer>
+<footer>Adjust volume in Settings on the screen. The preview uses sample weather and simulates the microphone and Wi-Fi. Scene shortcuts reset the preview.</footer>
 <p hidden id="error">This browser could not start the preview. Open the file in a recent version of Safari or Chrome.</p>
 </main>
 <script>
@@ -76,7 +107,7 @@ const $=s=>document.querySelector(s),canvas=$("canvas"),ctx=canvas.getContext("2
 const img=ctx.createImageData(480,320),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 let api,origin=performance.now(),audioCtx,scheduled=0,playing=false,previous=-1,down=-1,lastAudio=0;
-const names=["Tap Willow to hear a greeting, or set the time on screen.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses example data for Seattle.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The demo always uses Seattle.","The real TV recognizes these phrases locally."];
+const names=["Tap Willow to hear a greeting, or set the time on screen.","Try a short timer, pause it or return home while it runs.","Tap Repeat to start the same timer again.","The forecast here uses sample data.","Try recording a message. The demo supplies the voice.","Tap Open my present to hear the sample when sound is on.","Rain plays for 15 minutes and stops when you leave Night.","Volume and screen brightness work in this preview.","Listen once runs a sample time command.","Tap the controls to set the local time.","The preview simulates a recording for three seconds.","Play the sample, save it or discard it.","This only affects the current demo.","Use the demo network. No credentials are needed.","Use any city name for a sample forecast.","Connecting here only changes the demo.","The simulated network can be forgotten.","The city search uses Seattle as its sample result.","The real TV recognizes these phrases locally.","Choose a game. Scores last until power off.","Use the screen to play. The Games button takes you back.","Register the address on your actual TV. This preview has no Wi-Fi address."];
 function paint(){
  const ptr=api.tick(Math.floor(performance.now()-origin),+quiet.matches);
  if(!ptr)return;
@@ -130,14 +161,20 @@ async function start(){
  canvas.onpointerup=e=>{if(e.pointerId===down){down=-1;event(e,0)}};
  canvas.onpointercancel=e=>{if(e.pointerId===down){down=-1;event(e,-1)}};
  document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
-   const id=Number(b.dataset.id);api.scene(id);paint();
-   if(id>5)$("#hint").textContent="TV volume "+((api.controls()>>1)&15)+" of 10";
+   const id=Number(b.dataset.id);previous=-1;api.scene(id);paint();
+   if(id===1 && !playing)$("#hint").textContent="Turn on browser sound and tap Willow to hear the report.";
  });
+ $("#screen").onclick=()=>{
+    const zoom=document.querySelector("main").classList.toggle("screenonly");
+    $("#screen").setAttribute("aria-pressed",String(zoom));
+    $("#screen").textContent=zoom?"Show TV":"Screen only";
+ };
  $("#audio").onclick=async()=>{
   if(playing){stopSound();return;}
   try{
     audioCtx=new AudioContext();await audioCtx.resume();playing=true;
     $("#audio").setAttribute("aria-pressed","true");$("#audio span").textContent="Sound on";
+    if(previous===0)$("#hint").textContent="Tap Willow to hear the time or a greeting.";
   }catch{stopSound();$("#hint").textContent="Browser sound unavailable."}
  };
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)stopSound()});

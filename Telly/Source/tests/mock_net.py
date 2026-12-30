@@ -13,7 +13,13 @@ def patch(path):
     assert src.count(flag)==1
     patch=r'''
 bool rigRadio(){
-    if(!profile.valid())return false;
+    const bool campus=std::strcmp(profile.ssid,"Stanford")==0;
+    if(!profile.valid()||campus!=profile.campus()||(campus&&profile.password[0]))return false;
+    Profile open{};open.version=2;std::strcpy(open.ssid,"Unknown");
+    if(open.valid())return false;
+    open.version=1;if(open.valid())return false;
+    static bool missing=true;
+    if(campus && !loaded && missing){missing=false;return false;}
     address=true;lost=false;return true;
 }
 bool rigClock(){clockSet=true;return true;}
@@ -21,6 +27,7 @@ bool rigHttp(const char *url,Buffer &body){
     const char *bytes=nullptr;
     if(std::strstr(url,"https://geocoding-api.open-meteo.com/v1/search?name=Frost&"))bytes=R"JSON(__LOOKUP__)JSON";
     if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=47.60&longitude=-122.33&"))bytes=R"JSON(__FORECAST__)JSON";
+    if(std::strstr(url,"https://api.open-meteo.com/v1/forecast?latitude=37.42&longitude=-122.17&"))bytes=R"JSON(__FORECAST__)JSON";
     if(!bytes || !body.data)return false;
     // Exercise the real HTTP response collector with fragmented callbacks.
     while(*bytes){
@@ -38,6 +45,7 @@ bool rigHttp(const char *url,Buffer &body){
     # Keep all application logic, NVS and parsing intact.
     a,b=src.split(flag)
     b=b.replace("!connect()", "!rigRadio()").replace("!startTime()", "!rigClock()").replace("download(url,body)", "rigHttp(url,body)")
+    assert 'profile.campus()?"time.stanford.edu":"pool.ntp.org"' in a
     assert "download(url,body)" not in b and b.count("rigHttp(url,body)")==2
     a=a.replace("bool connect(){","[[maybe_unused]] bool connect(){").replace("bool startTime(){","[[maybe_unused]] bool startTime(){").replace("bool download(","[[maybe_unused]] bool download(")
     path.write_text(a+patch+flag+b)

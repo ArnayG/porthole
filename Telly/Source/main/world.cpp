@@ -38,12 +38,6 @@ const char* keyRow(bool special,bool caps,int row){
     static const char *sym[]={"!@#$%^&*()","~`_-+=[]{}","|\\:;\"'<>,.","?/*+!#$%&@"};
     return special?sym[row]:caps?upper[row]:normal[row];
 }
-void Phrase::number(int v){
-    if(v<0){add(words::minus);v=-v;}
-    if(v>=200){add(words::more);return;}
-    if(v>=100){add(words::hundred);v-=100;if(!v)return;}
-    add(words::Word(v));
-}
 int64_t World::localEpoch()const{
     if(!hw.epoch)return 0;
     int off=autoZone?(hw.weather.havePlace?hw.weather.offsetSeconds:0):zone*60;
@@ -59,11 +53,12 @@ bool World::weatherFresh()const{
            hw.epoch-hw.weather.sampled<7200;
 }
 bool World::blocked()const{
-    return page==P::Keyboard || page==P::Record || page==P::Review || page==P::Erase ||
+    return page==P::Campus || page==P::Keyboard || page==P::Record || page==P::Review || page==P::Erase ||
            page==P::ConfirmNetwork || page==P::Forget || page==P::Unwrap ||
            hw.note==Note::Saving || hw.note==Note::Erasing;
 }
 void World::change(P p){
+    if(returnGame && p!=P::Finished)returnGame=false;
     if(page==P::Night && p!=page)rainEnd=0;
     if((page==P::Network || page==P::Keyboard || page==P::ConfirmNetwork) && p!=P::ConfirmNetwork && p!=P::Keyboard && p!=P::Network && p!=P::Forget)
         std::memset(password,0,sizeof password);
@@ -82,9 +77,12 @@ Action World::hit(int x,int y)const{
 }
 void World::touch(bool pressed,int x,int y){
     if(pressed&&!down){
-        sx=x;sy=y;started=page;armed=hit(x,y);down=true;return;
+        sx=x;sy=y;started=page;armed=hit(x,y);down=true;
+        if(page==P::PlayGame && armed==A::Steer)game.steer(y);
+        return;
     }
     if(!down)return;
+    if(armed==A::Steer&&page==P::PlayGame){game.steer(y);down=pressed;return;}
     if((x-sx)*(x-sx)+(y-sy)*(y-sy)>24*24)armed=A::None;
     if(pressed)return;
     down=false;
@@ -95,16 +93,20 @@ void World::touch(bool pressed,int x,int y){
 void World::startTimer(int seconds){
     if(active()){change(P::Timer);phrase.add(words::already);message("A timer is already set");return;}
     duration=clamp(seconds,1,99*60);deadline=now+duration*1000;paused=0;
-    change(P::Timer);phrase.add(words::started);
-    if(duration>=60){phrase.number(duration/60);phrase.add(duration==60?words::minute:words::minutes);}
+    change(P::Timer);
+    if(duration==5)phrase.add(words::fiveSec);
+    else {
+        if(duration>=60)phrase.add(words::Word(int(words::minutes1)+duration/60-1));
+        phrase.add(words::startNow);
+    }
 }
 void World::sayTime(){
     const int m=minutes();
     if(m<0){phrase.add(words::clock);return;}
-    phrase.add(words::its);phrase.number(m/60%12?m/60%12:12);
-    if(!((m%60)))phrase.add(words::hour);
-    else{if(m%60<10)phrase.add(words::oh);phrase.number(m%60);}
-    phrase.add(m>=720?words::pm:words::am);
+    if(m==0||m==720){phrase.add(m==0?words::midnight:words::noon);return;}
+    // Each time is spoken as two naturally phrased parts of a sentence.
+    phrase.add(words::Word(int(words::clock1)+(m/60+11)%12));
+    phrase.add(words::Word(int(m<720?words::timeAM0:words::timePM0)+m%60));
 }
 void World::sayWeather(){
     if(!weatherFresh()){phrase.add(hw.weather.havePlace?words::weather:words::offline);return;}
@@ -112,11 +114,19 @@ void World::sayWeather(){
     const int deg=displayTemp(hw.weather.temp,celsius);
     phrase.add(c<=1?words::clear:c<=3?words::cloudy:c<=48?words::fog:
                ((c>=71&&c<=77)||c==85||c==86)?words::snow:c>=95?words::thunder:words::wet);
-    phrase.number(deg);phrase.add(words::degrees);
+    if(deg<0)phrase.add(words::minus);
+    const int magnitude=deg<0?-deg:deg;
+    phrase.add(magnitude>110?words::more:words::Word(int(words::degrees0)+magnitude));
 }
 void World::advance(int64_t ms){
     now=ms;
-    if(now>=nextPaint){dirty=true;nextPaint=now+(page==P::Home?120:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500);}
+    if(page==P::PlayGame){
+        const auto old=game.stage;const int hide=game.hideAt;
+        game.update(ms);
+        if(old!=game.stage || (hide && !game.hideAt))dirty=true;
+    }
+    const bool animating=page==P::PlayGame && game.kind==Game::Flight && game.stage==Stage::Play;
+    if(now>=nextPaint){dirty=true;nextPaint=now+(animating?48:page==P::Home?120:hw.note==Note::Recording||hw.mic==Mic::Listening?100:500);}
     if(bannerEnd && now>=bannerEnd){bannerEnd=0;dirty=true;}
     if(rainEnd && now>=rainEnd){rainEnd=0;dirty=true;}
     if(page==P::Record && hw.note==Note::Review)change(P::Review);
@@ -136,6 +146,7 @@ void World::advance(int64_t ms){
         }
     }
     if(alarmPending&&!blocked()){
+        if(page==P::PlayGame){game.pause();returnGame=true;}
         alarmPending=false;change(P::Finished);
         phrase.used=0;phrase.add(words::done);
     }
@@ -155,8 +166,8 @@ void World::command(Command c){
         if(!active()){phrase.add(words::none);break;}
         if(paused)phrase.add(words::waiting);
         int s=int((remaining()+999)/1000);
-        if(s>=60){phrase.number(s/60);phrase.add(s<120?words::minute:words::minutes);}
-        if(s%60){phrase.number(s%60);phrase.add(words::seconds);}
+        if(s>=60)phrase.add(words::Word(int(words::minutes1)+s/60-1));
+        if(s%60)phrase.add(words::Word(int(words::seconds1)+s%60-1));
         break;
     }
     case C::Pause:case C::Resume:
@@ -166,7 +177,7 @@ void World::command(Command c){
     case C::Cancel:
         if(!active()){phrase.add(words::none);break;}
         act(A::Cancel);phrase.add(words::cancel);break;
-    case C::Finish:if(page==P::Finished)change(P::Home);break;
+    case C::Finish:if(page==P::Finished)act(A::Done);break;
     case C::Again:startTimer(duration);break;
     case C::Night:change(P::Night);phrase.add(words::dream);break;
     case C::Rain:change(P::Night);rainEnd=now+15*60000;break;
@@ -216,8 +227,11 @@ void World::leaveKeyboard(bool accept){
 void World::act(Action a){
     dirty=true;
     if(int(a)>=int(A::Key)){if(page==P::Keyboard)addKey(int(a)-int(A::Key));return;}
+    if(int(a)>=int(A::Cell)){if(page==P::PlayGame)game.press(int(a)-int(A::Cell));return;}
     switch(a){
     case A::Back:
+        if(page==P::PlayGame){change(P::Games);break;}
+        if(page==P::Finished && returnGame){change(P::PlayGame);break;}
         if(page==P::Keyboard){leaveKeyboard(false);break;}
         if(page==P::Record||page==P::Review){
             if(hw.note==Note::Saving||hw.note==Note::Recording||hw.note==Note::Opening)break;
@@ -225,7 +239,7 @@ void World::act(Action a){
         }
         if(page==P::Gift)doRequest(R::Stop);
         if(page==P::Network)std::memset(password,0,sizeof(password));
-        change(page==P::Erase?P::Gift:page==P::Help?P::Voice:
+        change(page==P::Erase?P::Gift:page==P::Help?P::Voice:page==P::Campus?P::Network:
                page==P::CityChoice||page==P::ConfirmNetwork||page==P::Forget?P::Network:
                page==P::Network||page==P::Voice||page==P::SetTime?P::Settings:P::Home);
         break;
@@ -238,6 +252,17 @@ void World::act(Action a){
     case A::Weather:change(P::Weather);break;
     case A::Timer:change(P::Timer);break;
     case A::Gift:change(P::Gift);break;
+    case A::Games:change(P::Games);break;
+    case A::Flight:case A::Pairs:case A::Lights:
+        game.select(a==A::Flight?Game::Flight:a==A::Pairs?Game::Pairs:Game::Lights);
+        change(P::PlayGame);break;
+    case A::GameStart:case A::GameNext:
+        game.begin(now,a==A::GameNext);nextPaint=now;break;
+    case A::GamePause:game.pause();break;
+    case A::GameResume:game.resume(now);nextPaint=now;break;
+    case A::GameHint:game.hint=Arcade::suggest(game.lit);break;
+    case A::GameReset:game.lit=game.start;game.steps=0;game.hint=-1;break;
+    case A::Steer:break;
     case A::Night:change(P::Night);break;
     case A::Voice:change(P::Voice);break;
     case A::Settings:change(P::Settings);break;
@@ -280,7 +305,7 @@ void World::act(Action a){
         else if(paused){deadline=now+paused;paused=0;}
         break;
     case A::Repeat:startTimer(duration);break;
-    case A::Done:change(P::Home);break;
+    case A::Done:change(returnGame?P::PlayGame:P::Home);break;
     case A::Rain:rainEnd=rainEnd?0:now+900000;break;
     case A::Hour:editMinute=(editMinute+60)%1440;break;
     case A::Ten:editMinute=editMinute/60*60+(editMinute+10)%60;break;
@@ -296,12 +321,26 @@ void World::act(Action a){
         if(hw.net==Link::Place)change(P::CityChoice);else change(P::Network);
         break;
     case A::EnterSSID:keyboard(Input::SSID);break;
-    case A::EnterPass:keyboard(Input::Password);break;
+    case A::EnterPass:
+        if(!std::strcmp(ssid,"Stanford"))act(A::Campus);
+        else keyboard(Input::Password);
+        break;
+    case A::Campus:
+        rememberCampus=hw.savedWifi && knownNetwork && !std::strcmp(ssid,"Stanford");
+        change(P::Campus);break;
+    case A::CampusRemember:rememberCampus=!rememberCampus;break;
+    case A::CampusConnect:
+        if(page==P::Campus){
+            std::memset(password,0,sizeof password);
+            doRequest(R::CampusJoin);change(P::Network);
+        }
+        break;
     case A::City:keyboard(Input::City);break;
     case A::SaveWifi:remember=!remember;break;
     case A::Connect:
         if(page==P::ConfirmNetwork){doRequest(R::Join);change(P::Network);}
         else if(!ssid[0])keyboard(Input::SSID);
+        else if(!std::strcmp(ssid,"Stanford"))act(A::Campus);
         else if(!password[0]&&!knownNetwork)keyboard(Input::Password);
         else change(P::ConfirmNetwork);
         break;
@@ -319,7 +358,7 @@ void World::act(Action a){
     case A::Units:celsius=!celsius;break;
     case A::Refresh:doRequest(R::Refresh);break;
     case A::SelectCity:
-        autoZone=true;manualAt=-1;doRequest(R::Accept);hw.net=Link::Fetching;change(P::Weather);break;
+        doRequest(R::Accept);hw.net=Link::Fetching;change(P::Weather);break;
     case A::Another:hw.net=hw.online?Link::Online:Link::Off;keyboard(Input::City);break;
     case A::Help:change(P::Help);break;
     case A::Close:change(P::Home);break;

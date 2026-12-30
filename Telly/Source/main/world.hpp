@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include "words.hpp"
+#include "games.hpp"
 
 namespace port {
 constexpr int width=480,height=320,framePixels=width*height;
@@ -12,27 +13,26 @@ struct Point {int x,y;};
 using Color=uint16_t;
 
 enum class Page { Home,Timer,Finished,Weather,Gift,Unwrap,Night,Settings,Voice,SetTime,
-                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help };
+                  Record,Review,Erase,Network,Keyboard,ConfirmNetwork,Forget,CityChoice,Help,Games,PlayGame,Campus };
 enum class Action : int { None,Back,Weather,Timer,Gift,Night,Voice,Settings,Clock,SoundDown,
  SoundUp,Dim,Bright,Flip,Enable,Disable,Play,Record,ConfirmRecord,StopRecording,Keep,Discard,
  Delete,Erase,Wrap,Listen,Plus,Minus,Five,Start,Try,Cancel,Pause,Repeat,Done,Rain,
  Hour,Minute,Ten,Half,Apply,Manual,Network,EnterSSID,EnterPass,City,Connect,Forget,
  ConfirmForget,Clear,Shift,Symbols,Space,Bksp,Next,Units,Refresh,SelectCity,Another,Skip,
- Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Cardinal,Key=1000 };
+ Help,VoiceTest,Stop,SaveWifi,ZoneMinus,ZonePlus,ResetZone,Close,Cardinal,Games,Flight,Pairs,Lights,GameStart,GamePause,GameResume,GameReset,GameHint,GameNext,Steer,Campus,CampusConnect,CampusRemember,Cell=500,Key=1000 };
 enum class Input { SSID,Password,City };
 enum class Link { Off,Joining,Clock,Geocoding,Place,Fetching,Online,NoWifi,NoTime,NoCity,Error };
 enum class Mic { Off,Starting,Waiting,Listening,Failed };
 enum class Note { Idle,Opening,Recording,Review,Saving,Erasing,Error };
 enum class Request { None, Record, Finish, Keep, Discard, Delete, Pack, Unpack, Play, Demo, Stop,
-                      VoiceOnce,Join,Place,Accept,Refresh,Forget };
+                      VoiceOnce,Join,CampusJoin,Place,Accept,Refresh,Forget };
 enum class Command : int { Invalid=0,Time=1,Forecast,Timer,Remaining,Pause,Resume,Cancel,Again,Finish,
   Morning,Night,Rain,Silence,Message,Home,Louder,Quieter,MuteMic,Dim,Bright,Help,
   FiveSeconds=99, Minutes=100 };
 struct Phrase {
  words::Word ids[18]{};
  uint8_t used=0;
- void add(words::Word word){if(used<sizeof(ids))ids[used++]=word;}
- void number(int v);
+ void add(words::Word word){if(used<sizeof(ids)/sizeof(ids[0]))ids[used++]=word;}
 };
 struct Weather {
  bool ready=false,havePlace=false;
@@ -47,6 +47,7 @@ struct Hardware {
  Mic mic=Mic::Off;
  Note note=Note::Idle;
  Link net=Link::Off;
+ char station[18]{};
  Weather weather;
  int recorded=0,peak=0;
  int64_t epoch=0;
@@ -54,6 +55,8 @@ struct Hardware {
 struct Target {Action action;int x,y,w,h;};
 struct World {
  Hardware hw;
+ Arcade game;
+ bool returnGame=false;
  Page page=Page::Home;
  bool down=false,flip=false,dirty=true,voice=false,celsius=false,wrapped=false;
  int brightness=8,volume=5;
@@ -66,7 +69,7 @@ struct World {
  int64_t bannerEnd=0;
  Input field=Input::SSID;
  char ssid[33]{},password[64]{},city[41]{},entry[64]{};
- bool shift=false,symbols=false,remember=false,knownNetwork=false;
+ bool shift=false,symbols=false,remember=false,knownNetwork=false,rememberCampus=false;
  int entrySize=0;
  Target buttons[64]{};
  int targets=0;

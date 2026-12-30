@@ -11,10 +11,26 @@
 #include "esp_timer.h"
 #include "esp_rom_crc.h"
 #include <cinttypes>
+#include "miniz.h"
 
 namespace {
-extern const uint8_t art[] asm("_binary_art_bin_start");
-extern const uint8_t endArt[] asm("_binary_art_bin_end");
+extern const uint8_t compressed[] asm("_binary_art_z_start");
+extern const uint8_t endArt[] asm("_binary_art_z_end");
+uint8_t *unpackArt(){
+    auto *art=static_cast<uint8_t*>(heap_caps_malloc(atlas::bytes,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    if(!art)return nullptr;
+    auto *decoder=static_cast<tinfl_decompressor*>(heap_caps_calloc(1,sizeof(tinfl_decompressor),MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if(!decoder){heap_caps_free(art);return nullptr;}
+    size_t in=endArt-compressed,out=atlas::bytes;
+    tinfl_init(decoder);
+    const auto result=tinfl_decompress(decoder,compressed,&in,art,art,&out,
+        TINFL_FLAG_PARSE_ZLIB_HEADER|TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
+    heap_caps_free(decoder);
+    if(result!=TINFL_STATUS_DONE||out!=atlas::bytes||in!=size_t(endArt-compressed)){
+        heap_caps_free(art);return nullptr;
+    }
+    return art;
+}
 constexpr char tag[]="willow";
 int64_t nowMs(){return esp_timer_get_time()/1000;}
 
@@ -62,7 +78,8 @@ extern "C" void app_main(){
     auto *frame=static_cast<port::Color*>(heap_caps_malloc(port::framePixels*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     ESP_LOGI(tag,"Willow local start. Flash %u MiB RAM %u MiB. Mic off.",unsigned(bytes>>20),unsigned(esp_psram_get_size()>>20));
     if(displayInit()!=ESP_OK){ESP_LOGE(tag,"Panel init failed");return;}
-    if(!frame||size_t(endArt-art)!=atlas::bytes||bytes!=(16u<<20)){
+    const auto *art=unpackArt();
+    if(!frame||!art||bytes!=(16u<<20)){
         ESP_LOGE(tag,"Board or assets do not match this build");
         errorDisplay();return;
     }

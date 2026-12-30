@@ -144,6 +144,10 @@ void checkMixer(){
         for(int i=0;i<30;i++)input.convert(stereo,mono);
         assert(input.convert(stereo,mono)<4);
     }
+    // Inspect a wrap of the actual on-device rain decoder at 16 kHz.
+    assert(words::ambient.offset+words::ambient.length==words::bytes);
+    Mixer ambience(bytes.data());
+    for(unsigned i=0;i<2*words::ambient.length/frames+100;++i)assert((block(8,true)>0||!i));
     std::printf("PASS all %u speech clips, stereo output, 20 s playback, local rain, mute and synthetic channel tests\n",unsigned(words::count));
 }
 }

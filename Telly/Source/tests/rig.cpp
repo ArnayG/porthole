@@ -7,7 +7,7 @@ void observe(port::World &w){
     static unsigned last=0;
     if(step==99||w.now<at)return;
     CHECK(w.hw.touch && w.hw.codec && w.hw.store);
-    if(!step && w.hw.savedWifi)step=40;
+    if(!step && w.hw.savedWifi)step=!std::strcmp(w.ssid,"Stanford")?60:40;
     if(step<26)CHECK(!w.hw.online);
     auto go=[&](int delay){at=w.now+delay;++step;};
     if(!step && w.hw.hasNote){
@@ -36,7 +36,27 @@ void observe(port::World &w){
     case 4:
         CHECK(w.page==P::Finished && audible>100 && ampOn && !countIn);
         printf("RIG timer OK\n");fflush(stdout);
-        w.act(A::Done);w.act(A::Gift);w.act(A::Record);go(100);break;
+        w.act(A::Done);w.act(A::Games);go(350);step=51;break;
+    case 51:
+        CHECK(w.page==P::Games);
+        w.act(A::Lights);w.act(A::GameStart);go(250);break;
+    case 52:
+        CHECK(w.page==P::PlayGame && w.game.lit!=port::Arcade::all);
+        w.act(A::GameHint);CHECK(w.game.hint>=0);
+        w.act(A(int(A::Cell)+w.game.hint));CHECK(w.game.lit==port::Arcade::all);go(920);break;
+    case 53:
+        CHECK(w.game.stage==port::Stage::End);
+        w.act(A::Back);w.act(A::Flight);w.act(A::GameStart);
+        go(900);break;
+    case 54:
+        CHECK(w.game.kind==port::Game::Flight);
+        w.act(A::Back);w.act(A::Pairs);w.act(A::GameStart);go(240);break;
+    case 55:
+        CHECK(w.page==P::PlayGame && w.game.kind==port::Game::Pairs);
+        w.act(A::Cell);CHECK(w.game.first==0);
+        printf("RIG played all three games\n");
+        w.act(A::Back);w.act(A::Back);w.act(A::Settings);w.act(A::Gift);w.act(A::Record);
+        go(100);step=5;break;
     case 5:CHECK(!countIn);w.act(A::ConfirmRecord);go(1600);break;
     case 6:
         CHECK(inputOn && w.hw.recorded>=8000 && w.hw.note==port::Note::Recording);
@@ -106,7 +126,36 @@ void observe(port::World &w){
         CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi);
         CHECK(!w.hw.weather.ready && !w.ssid[0] && !w.password[0] && !w.city[0] && !countIn);
         CHECK(w.volume==4 && w.brightness==7);
-        printf("RIG PASS simulated reconnect and full erasure of dedicated network flash pages on Forget.\n");
+        CHECK(w.hw.station[0] && std::strlen(w.hw.station)==17);
+        w.manualAt=w.now;w.manualMinute=667;
+        w.act(A::Campus);CHECK(!w.rememberCampus && !*w.password);
+        w.act(A::CampusConnect);go(1150);break;
+    case 42:
+        CHECK(!w.hw.online && w.hw.net==port::Link::NoWifi && w.minutes()==667);
+        go(2600);break;
+    case 43:
+        w.act(A::Campus);w.act(A::CampusConnect);go(1150);break;
+    case 44:
+        CHECK(w.manualAt<0 && w.hw.weather.offsetSeconds==-28800);
+        printf("RIG manual clock survived failed registration and switched to Pacific after retry.\n");
+        CHECK(w.hw.online && w.weatherFresh() && !w.hw.savedWifi && !*w.password);
+        CHECK(!std::strcmp(w.ssid,"Stanford") && !std::strcmp(w.hw.weather.place,"Stanford, CA"));
+        go(2600);break;
+    case 45:
+        w.act(A::Campus);w.act(A::CampusRemember);w.act(A::CampusConnect);go(1150);break;
+    case 46:
+        CHECK(w.hw.online && w.hw.savedWifi && !*w.password && w.weatherFresh());
+        printf("RIG PASS campus test without password, session only, opt-in persistence and CA preset.\n");
+        fflush(stdout);step=99;break;
+    case 60:
+        CHECK(w.hw.savedWifi && !w.voice && !countIn);
+        if(!w.weatherFresh())return;
+        CHECK(w.hw.online && !std::strcmp(w.hw.weather.place,"Stanford, CA") && !*w.password);
+        w.act(A::Settings);w.act(A::Network);w.act(A::Forget);w.act(A::ConfirmForget);go(1150);break;
+    case 61:
+        CHECK(w.hw.net==port::Link::Off && !w.hw.online && !w.hw.savedWifi && !*w.ssid);
+        CHECK(w.volume==4 && w.brightness==7 && !countIn);
+        printf("RIG PASS simulated campus reconnect and full erasure of dedicated network flash pages on Forget.\n");
         fflush(stdout);step=99;break;
     }
 }

@@ -1,6 +1,7 @@
 #include "weather.hpp"
 #include "cJSON.h"
 #include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <cstring>
 
@@ -55,6 +56,21 @@ void ascii(char *dst,size_t cap,Node v){
     }
     dst[out]=0;
 }
+}
+// Pacific time for the fixed Stanford, CA preset, even when only NTP
+// is reachable. The US transitions are at 10:00 and 09:00 UTC.
+int stanfordOffset(int64_t epoch){
+    const std::time_t t=std::time_t(epoch);
+    std::tm stamp{};
+    if(!gmtime_r(&t,&stamp))return -28800;
+    const int month=stamp.tm_mon+1;
+    if(month<3 || month>11)return -28800;
+    if(month>3 && month<11)return -25200;
+    const int first=1+(stamp.tm_mday-1-stamp.tm_wday+7)%7;
+    const int transition=first+(month==3?7:0);
+    const bool after=stamp.tm_mday>transition ||
+        (stamp.tm_mday==transition && stamp.tm_hour>=(month==3?10:9));
+    return after==(month==3)?-25200:-28800;
 }
 bool Location::valid()const{
     if(!name[0] || name[sizeof(name)-1] || latE4 < -900000 || latE4 > 900000 ||

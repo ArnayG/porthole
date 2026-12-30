@@ -1,0 +1,52 @@
+// Run after native.sh and tools/preview.py. No web server or network.
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const read=p=>fs.readFileSync(p), html=read('Preview.html').toString();
+const memoryBlobs=[...html.matchAll(/decode\("([A-Za-z0-9+/=]+)"\)/g)].map(m=>Buffer.from(m[1],'base64'));
+assert.equal(memoryBlobs.length,3);
+assert(!/getUserMedia|navigator\.usb|fetch\(|WebSocket\(/.test(html));
+assert(html.includes("default-src 'none'"));
+const a=new WebAssembly.Instance(new WebAssembly.Module(memoryBlobs[0])).exports;
+a._initialize();
+assert.equal(memoryBlobs[1].length,a.artBytes());
+assert.equal(memoryBlobs[2].length,a.voiceBytes());
+for(const [i,name,pointer] of [[1,"art",a.artwork()],[2,"words",a.voices()]]){
+  assert.deepEqual(memoryBlobs[i],read("main/"+name+".bin"));
+  new Uint8Array(a.memory.buffer).set(memoryBlobs[i],pointer);
+}
+let t=0,ptr=0;
+function draw(dt=0){ptr=a.tick(t+=dt,0)||ptr;return Buffer.from(new Uint8Array(a.memory.buffer,ptr,307200))}
+function tap(x,y){a.touch(1,x,y);draw(20);a.touch(0,x,y);return draw(55)}
+function page(p){assert.equal(a.controls()>>9,p)}
+function level(){return (a.controls()>>1)&15}
+a.scene(0);
+assert(draw().equals(read("checks/First-boot.raw")));
+page(0);tap(28,28);page(7);assert.equal(level(),5);
+tap(200,97);assert.equal(level(),4);
+tap(270,97);assert.equal(level(),5);
+tap(150,275);page(13);tap(410,30);page(21);
+assert(draw().equals(read("checks/Stanford-demo.raw")));
+tap(110,270);tap(312,277);page(13);draw(2800);
+a.scene(0);draw();tap(295,276);page(19);
+for(const y of [95,185,270]){
+  tap(218,y);page(20);
+  const first=tap(260,278);page(20);
+  if(y===95){
+    assert(!first.equals(draw(370)));tap(423,25);
+    assert(draw(70).equals(draw(650)));tap(212,275);
+    a.touch(1,175,230);draw(220);a.touch(0,174,240);
+  }else if(y===185) assert(!first.equals(tap(50,118)));
+  else assert(!first.equals(tap(362,188)));
+  tap(38,22);page(19);
+}
+a.scene(2);draw(20);page(1);draw(5200);page(2);
+for(const id of [1,4]){
+  a.scene(id);draw();
+  let max=0;
+  for(let i=0;i<19;i++){
+    const out=new Int16Array(a.memory.buffer,a.samples(),3200);
+    for(let j=0;j<3200;j+=2){assert.equal(out[j],out[j+1]);max=Math.max(max,Math.abs(out[j]))}
+    draw(100);
+  }
+  assert(max>450 && max<=30000);
+}
+console.log("PASS standalone HTML, identical RGB565 startup and Stanford registration, touchscreen volume, three games, timer, voice and rain.");

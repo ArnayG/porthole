@@ -1,5 +1,6 @@
 #include "world.hpp"
 #include "atlas.hpp"
+#include "registration.hpp"
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -132,8 +133,8 @@ struct Canvas {
         if(!mic)for(int n=0;n<21;n++)box(255+n,197+n,3,3,gold);
         text(352,215,mic?(w.hw.mic==Mic::Starting?"Starting...":"Hey, Willow"):"Voice off",Font::label,milk);
         hit(A::Voice,243,186,195,45);
-        static constexpr A nav[]={A::Weather,A::Timer,A::Gift,A::Night};
-        static constexpr const char *names[]={"Weather","Timer","Gift","Night"};
+        static constexpr A nav[]={A::Weather,A::Timer,A::Games,A::Night};
+        static constexpr const char *names[]={"Weather","Timer","Games","Night"};
         box(0,240,480,80,pine);
         for(int i=0;i<4;i++){
             if(i)box(i*120,253,1,52,leaf);
@@ -149,7 +150,7 @@ struct Canvas {
         char buf[20]{};std::snprintf(buf,sizeof buf,"%02d:%02d",seconds/60,seconds%60);
         if(done){
             image(Image::small,22,81);text(304,155,"Time's up!",Font::big,navy);
-            pair(A::Done,"Done",A::Repeat,"Repeat",orange);return;
+            pair(A::Done,w.returnGame?"Back to game":"Done",A::Repeat,"Repeat",orange);return;
         }
         text(240,80,w.paused?"Paused":w.deadline?"Counting down":"Set a timer",Font::body,rust);
         text(240,157,buf,Font::digits,navy);
@@ -277,7 +278,8 @@ struct Canvas {
         }
         button(A::Voice,13,190,219,53,w.voice?"Voice on":"Voice off",leaf,milk);
         button(A::Clock,242,190,225,53,"Set time",leaf,milk);
-        button(A::Network,13,251,454,57,"Wi-Fi and location",pine,milk);
+        button(A::Network,13,251,239,57,"Wi-Fi and location",pine,milk);
+        button(A::Gift,262,251,205,57,"Message",gold,navy);
     }
     void setTime(){
         head("Set time");
@@ -343,7 +345,21 @@ struct Canvas {
         button(A::Next,364,273,113,44,w.field==Input::City?"Search":"Done",pine,milk);
     }
     void network(){
-        if(w.page==P::ConfirmNetwork){
+        if(w.page==P::Campus){
+            head("Stanford Wi-Fi");
+            // The QR contains the public RNT address only, with a 4-module quiet zone.
+            box(12,63,132,132,0xffff);
+            for(unsigned j=0;j<25;j++)for(unsigned i=0;i<25;i++)
+                if((registrationCode[j]>>i)&1)box(28+int(4*i),79+int(4*j),4,4,0);
+            text(311,80,"Register this TV first at",Font::label,navy,true,306);
+            text(311,109,"rnt.stanford.edu",Font::title,pine,true,308);
+            text(311,142,"TV Wi-Fi address",Font::label,navy);
+            text(311,173,w.hw.station[0]?w.hw.station:"See address on TV",Font::title,navy,true,311);
+            text(240,216,"Open network. Stanford, CA time and weather.",Font::label,pine,true,458);
+            text(240,238,w.hw.savedWifi?"Joining replaces your saved Wi-Fi.":"Sign in on your phone or computer.",Font::hint,rust);
+            button(A::CampusRemember,12,252,199,56,w.rememberCampus?"[x] Remember":"[ ] Remember",w.rememberCampus?gold:milk,navy,Font::label);
+            button(A::CampusConnect,222,252,246,56,"Join Stanford",pine,milk);
+        }else if(w.page==P::ConfirmNetwork){
             head("Connect Wi-Fi?");
             text(240,92,w.ssid,Font::title,navy,true,440);
             text(240,130,"Uses network time and Open-Meteo.",Font::body,pine);
@@ -364,21 +380,29 @@ struct Canvas {
             text(240,196,"Location data by GeoNames",Font::label,navy);
             pair(A::Another,"Search again",A::SelectCity,"Use this place");
         }else{
-            head("Wi-Fi   /   2.4 GHz");
-            text(240,82,netText(w.hw.net),Font::body,w.hw.online?pine:rust);
+            const bool campus=!std::strcmp(w.ssid,"Stanford");
+            head("Wi-Fi  2.4 GHz");
+            button(A::Campus,353,8,119,45,"Stanford",gold,navy,Font::label);
+            const char *status=netText(w.hw.net);
+            if(campus && w.hw.net==Link::NoWifi)status="Check registration or signal";
+            if(campus && w.hw.net==Link::NoTime)status="Waiting for time. Check registration.";
+            text(240,82,status,Font::body,w.hw.online?pine:rust,true,458);
             button(A::EnterSSID,12,96,279,51,w.ssid[0]?w.ssid:"Network name",milk,navy,Font::body);
-            button(A::EnterPass,301,96,167,51,w.password[0]?"Password set":w.knownNetwork?"Change key":"Password",milk,navy,Font::label);
+            button(A::EnterPass,301,96,167,51,campus?"Registration":w.password[0]?"Password set":w.knownNetwork?"Change key":"Password",milk,navy,Font::label);
             button(A::Connect,12,158,279,50,w.hw.online?"Reconnect":"Connect",pine,milk);
             button(A::Forget,301,158,167,50,"Forget",orange,rust);
             text(240,236,"City searches go to Open-Meteo.",Font::label,pine);
             button(w.hw.online?A::City:A::Back,12,251,456,57,w.hw.online?"Find city or ZIP":(w.hw.savedWifi||w.hw.net==Link::Joining)?"Back to settings":"Use offline",w.hw.online?leaf:mint,w.hw.online?milk:navy);
         }
     }
+    #include "games_paint.inc"
     void frame(){
         w.targets=0;
         if(w.page!=P::Home)box(0,0,480,320,blue);
         switch(w.page){
         case P::Home:home();break;
+        case P::Games:gamesMenu();break;
+        case P::PlayGame:gameScreen();break;
         case P::Timer:case P::Finished:timer();break;
         case P::Weather:weather();break;
         case P::Night:nightPage();break;
@@ -387,7 +411,7 @@ struct Canvas {
         case P::Voice:case P::Help:voice();break;
         case P::SetTime:setTime();break;
         case P::Keyboard:keyboard();break;
-        case P::Network:case P::ConfirmNetwork:case P::Forget:case P::CityChoice:network();break;
+        case P::Network:case P::ConfirmNetwork:case P::Forget:case P::CityChoice:case P::Campus:network();break;
         }
         if(w.bannerEnd>w.now || w.hw.mic==Mic::Listening){
             const char *msg=w.hw.mic==Mic::Listening?"Listening...":w.banner;

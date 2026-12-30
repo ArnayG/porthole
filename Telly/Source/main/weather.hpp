@@ -7,6 +7,7 @@ struct Location {
     char name[42]{};
     bool valid()const;
 };
+int stanfordOffset(int64_t epoch);
 bool searchURL(char *url,size_t n,const char *name);
 bool forecastURL(char *url,size_t n,const Location &place);
 bool lookup(const char *json,size_t bytes,Location &out,char (&label)[64]);

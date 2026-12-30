@@ -11,33 +11,50 @@ struct Playback {
     int size=0;
     bool chime=false;
 };
+// Standard IMA ADPCM, high nibble first. Each phrase starts with its
+// own predictor and index, so a cancelled phrase cannot color the next.
+struct Ima {
+    int predictor=0,index=0;
+    int read(const uint8_t *bank,unsigned cursor){
+        static constexpr int change[8]={-1,-1,-1,-1,2,4,6,8};
+        static constexpr int step[89]={
+            7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,
+            50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,
+            253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,
+            1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,
+            3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,
+            10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,
+            27086,29794,32767};
+        int byte=bank[cursor/2];
+        int part=(cursor&1)?(byte&15):(byte>>4);
+        const auto s=step[index];
+        int d=s>>3;
+        if(part&1)d+=s>>2;
+        if(part&2)d+=s>>1;
+        if(part&4)d+=s;
+        predictor=port::clamp(predictor+(part&8?-d:d),-32768,32767);
+        index=port::clamp(index+change[part&7],0,88);
+        return predictor;
+    }
+};
 class Mixer {
     const uint8_t *bank;
     Playback play{};
-    int position=0, word=0, level=0, wet=0, wind=0, treble=0, spray=0;
-    int bell=0,drop=0,dropStep=0;
-    uint32_t noise=13579, phase=0, dropPhase=0;
+    int position=0, word=0, level=0, wet=0, gap=0, bell=0;
+    unsigned rainPosition=0;
+    Ima speech{},shower{words::rainSeed,words::rainIndex};
+    uint32_t phase=0;
     static int pulse(uint32_t p){
         int k=int(p>>22)&511;
         int value=k*(512-k)/4;
         return (p&0x80000000u)?-value:value;
     }
     int weather(){
-        // Filtered air, lightly resonant droplets and a slow fade at the edges.
-        noise^=noise<<13;noise^=noise>>17;noise^=noise<<5;
-        int n=int(noise>>16)-32768;
-        wind+=(n-wind)/21;
-        treble+=(n-treble)/3;
-        spray+=(wind-spray)/74;
-        if((noise&2047u)<3){
-            drop=1200;dropPhase=0;dropStep=140000000+int((noise>>10)&0x07ffffff);
+        if(rainPosition==words::ambient.length*2){
+            shower={words::rainSeed,words::rainIndex};
+            rainPosition=0;
         }
-        int s=(treble+wind*2-spray)/5;
-        if(drop){
-            dropPhase+=uint32_t(dropStep+drop*128000);
-            --drop;
-            s+=pulse(dropPhase)*port::min(drop,(1200-drop)*14)/5600;
-        }
+        auto s=shower.read(bank+words::ambient.offset,rainPosition++);
         return s*wet/8192;
     }
     int foreground(){
@@ -53,19 +70,25 @@ class Mixer {
             ++position;
             return sample*fade/128;
         }
+        if(gap>0){--gap;return 0;}
         while(word<play.phrase.used){
             const int id=int(play.phrase.ids[word]);
             if(id>=int(words::count)){word++;position=0;continue;}
             const auto &where=words::table[id];
-            if(unsigned(position)<where.length)return words::decode[bank[where.offset+position++]];
-            word++;position=0;
+            if(unsigned(position)<2*where.length)return speech.read(bank+where.offset,unsigned(position++));
+            word++;position=0;speech={};
+            // A clock prefix joins directly to the minute and AM/PM.
+            // Use a short, natural pause only between complete sentences.
+            if(word<play.phrase.used && !(id>=words::clock1 && id<=words::clock12) && id!=words::minus){
+                gap=2240;return 0;
+            }
         }
         return 0;
     }
 public:
     explicit Mixer(const uint8_t *clips):bank(clips){}
     void replace(const Playback &p){
-        play=p;word=position=0;phase=0;bell=p.chime?6400:0;
+        play=p;word=position=gap=0;phase=0;speech={};bell=p.chime?6400:0;
         if(!play.pcm)play.size=0;
         if(play.size)play.phrase.used=0;
     }

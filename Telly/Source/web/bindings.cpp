@@ -60,10 +60,19 @@ void hardware(){
         if(t>=3200){recordAt=-1;h.note=Note::Review;}
     }
     switch(w.request){
-    case R::Join:h.online=true;h.net=Link::Online;w.message("Simulated network");break;
+    case R::CampusJoin:
+        std::strcpy(w.ssid,"Stanford");w.remember=w.rememberCampus;w.knownNetwork=true;
+        h.savedWifi=w.remember;city();std::strcpy(h.weather.place,"Stanford, CA");
+        w.message("Demo only. Use the real TV.");break;
+    case R::Join:h.savedWifi=w.remember;w.knownNetwork=true;h.online=true;h.net=Link::Online;w.message("Simulated network");break;
     case R::Place:h.net=Link::Place;std::strcpy(h.weather.candidate,"Seattle, Washington, US");break;
-    case R::Accept:case R::Refresh:city();break;
-    case R::Forget:h.online=false;h.net=Link::Off;h.weather={};h.epoch=0;sample=false;break;
+    case R::Accept:city();break;
+    case R::Refresh:{
+        const bool campus=!std::strcmp(h.weather.place,"Stanford, CA");
+        city();if(campus)std::strcpy(h.weather.place,"Stanford, CA");
+        break;
+    }
+    case R::Forget:h.savedWifi=false;h.online=false;h.net=Link::Off;h.weather={};h.epoch=0;sample=false;break;
     case R::VoiceOnce:if(w.voice)listenUntil=w.now+1700;break;
     case R::Record:recordAt=w.now;h.note=Note::Recording;mixer.replace({});break;
     case R::Finish:recordAt=-1;h.note=Note::Review;break;
@@ -110,13 +119,11 @@ EXPORT(samples) int16_t *samples(){
     return audio;
 }
 EXPORT(scene) void scene(int n){
-    if(n==5){w.act(A::Flip);return;}
-    if(n==6){w.act(A::SoundUp);return;}
-    if(n==7){w.act(A::SoundDown);return;}
     reset();
     if(n==1){city();w.command(Command::Morning);}
     if(n==2)w.startTimer(5);
-    if(n==3){w.hw.hasNote=true;w.act(A::Wrap);}
+    if(n==3)w.act(A::Games);
+    if(n==5)w.act(A::Campus);
     if(n==4)w.command(Command::Rain);
     hardware();
 }

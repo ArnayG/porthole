@@ -8,6 +8,10 @@
 #include <cassert>
 using namespace sky;
 int main(int argc,char**argv){
+    assert(stanfordOffset(1772963999)==-28800 && stanfordOffset(1772964000)==-25200);
+    assert(stanfordOffset(1793523599)==-25200 && stanfordOffset(1793523600)==-28800);
+    assert(stanfordOffset(1793523600-3600*24*13)==-25200);
+    std::puts("PASS Stanford time at both 2026 DST changes without a forecast");
     char url[384]{},title[64]{};
     assert(!searchURL(url,sizeof url,""));
     assert(!searchURL(url,sizeof url,"2\r3"));

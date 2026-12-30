@@ -10,6 +10,8 @@
 #include "esp_partition.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "esp_mac.h"
+#include <cstdio>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -35,9 +37,14 @@ struct Profile {
     uint32_t version=1;
     char ssid[33]{},password[64]{};
     sky::Location city{};
+    // Version 1 always uses a protected personal network. Version 2 is
+    // the one explicit campus registration flow. No other open joins.
+    bool campus()const{
+        return version==2 && !std::memcmp(ssid,"Stanford",9) && !password[0];
+    }
     bool valid()const{
-        return version==1 && ssid[0] && ssid[32]==0 && password[63]==0 &&
-               std::strlen(password)>=8 && (!city.name[0]||city.valid());
+        if(!ssid[0] || ssid[32] || password[63] || (city.name[0] && !city.valid()))return false;
+        return campus() || (version==1 && std::strlen(password)>=8);
     }
 };
 struct Job {
@@ -149,7 +156,7 @@ bool connect(){
     wifi_config_t sta{};
     std::memcpy(sta.sta.ssid,profile.ssid,sizeof sta.sta.ssid);
     std::memcpy(sta.sta.password,profile.password,sizeof sta.sta.password);
-    sta.sta.threshold.authmode=WIFI_AUTH_WPA2_PSK;
+    sta.sta.threshold.authmode=profile.campus()?WIFI_AUTH_OPEN:WIFI_AUTH_WPA2_PSK;
     sta.sta.pmf_cfg.capable=true;
     sta.sta.sae_pwe_h2e=WPA3_SAE_PWE_BOTH;
     const auto ok=esp_wifi_set_config(WIFI_IF_STA,&sta)==ESP_OK;
@@ -165,7 +172,7 @@ bool connect(){
 }
 bool startTime(){
     if(!sntp){
-        esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+        esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG(profile.campus()?"time.stanford.edu":"pool.ntp.org");
         config.sync_cb=sync;
         config.wait_for_sync=false;
         sntp=esp_netif_sntp_init(&config)==ESP_OK;
@@ -274,7 +281,7 @@ void accept(Job &job){
         post(L::Off);return;
     }
     if(job.request==R::Join){
-        bool same=profile.valid()&&!std::strcmp(job.network.ssid,profile.ssid);
+        bool same=profile.valid()&&job.network.version==profile.version&&!std::strcmp(job.network.ssid,profile.ssid);
         if(same && !job.network.password[0])std::memcpy(job.network.password,profile.password,sizeof profile.password);
         if(!job.network.valid()){post(L::NoWifi);return;}
         const bool keep=same && job.remember && loaded && !std::strcmp(job.network.password,profile.password);
@@ -331,8 +338,17 @@ bool dispatch(Job &job){
     return xQueueOverwrite(jobs,&job)==pdTRUE;
 }
 bool clearing=false;
+bool switchAfterSync=false;
+int64_t previousManual=-1;
 }
 void initNetwork(port::World &w){
+    // Read the stable station address for local display. This does not
+    // start Wi-Fi. Never log or put this identifier in a URL or QR code.
+    uint8_t sta[6]{};
+    if(esp_read_mac(sta,ESP_MAC_WIFI_STA)==ESP_OK){
+        std::snprintf(w.hw.station,sizeof w.hw.station,"%02X:%02X:%02X:%02X:%02X:%02X",
+            sta[0],sta[1],sta[2],sta[3],sta[4],sta[5]);
+    }
     loaded=readProfile();
     w.hw.savedWifi=loaded;
     if(!loaded)return;
@@ -354,6 +370,15 @@ void networkLoop(port::World &w){
         w.hw.savedWifi=result.saved;
         if(result.state==L::NoWifi&&!result.saved)w.knownNetwork=false;
         w.hw.weather=result.weather;
+        const bool campusTime=w.hw.weather.havePlace &&
+            !std::strcmp(w.hw.weather.place,"Stanford, CA");
+        if(switchAfterSync && result.linked && w.hw.epoch>=minEpoch &&
+           (campusTime || result.weather.ready)){
+            // A failed connection must not erase a manually set clock.
+            // A new manual setting made during a slow request takes priority.
+            if(w.manualAt==previousManual){w.autoZone=true;w.manualAt=-1;}
+            switchAfterSync=false;
+        }
         if(result.storageError)w.message("Wi-Fi storage failed. Retry Forget.");
         if(clearing&&result.state==L::Off){
             clearing=false;
@@ -363,16 +388,30 @@ void networkLoop(port::World &w){
             w.remember=result.saved;
         w.dirty=true;
     }
+    if(w.hw.epoch>=minEpoch && w.hw.weather.havePlace &&
+       !std::strcmp(w.hw.weather.place,"Stanford, CA"))
+        w.hw.weather.offsetSeconds=sky::stanfordOffset(w.hw.epoch);
     const R r=w.request;
-    if(r!=R::Join&&r!=R::Place&&r!=R::Accept&&r!=R::Refresh&&r!=R::Forget)return;
+    if(r!=R::Join&&r!=R::CampusJoin&&r!=R::Place&&r!=R::Accept&&r!=R::Refresh&&r!=R::Forget)return;
     w.request=R::None;
     if(clearing){w.message("Forgetting Wi-Fi");return;}
     Job j{};j.request=r;
-    if(r==R::Join){
+    if(r==R::Join||r==R::CampusJoin){
         if(w.now<connectionTried){w.message("Please wait before retrying");return;}
+        if(r==R::CampusJoin){
+            if(!w.hw.station[0]){w.message("Wi-Fi address unavailable");return;}
+            // Coordinates from Open-Meteo's GeoNames entry for Stanford,
+            // California. This is a city preset, never a location reading.
+            w.remember=w.rememberCampus;w.knownNetwork=false;
+            std::memset(w.ssid,0,sizeof w.ssid);std::strcpy(w.ssid,"Stanford");
+            wipe(w.password,sizeof w.password);
+            j.network.version=2;
+            j.network.city={374241,-1221661,"Stanford, CA"};
+            j.request=R::Join;
+        }
         std::memcpy(j.network.ssid,w.ssid,sizeof w.ssid);
         std::memcpy(j.network.password,w.password,sizeof w.password);
-        if(!j.network.password[0] && !w.knownNetwork){w.keyboard(port::Input::Password);return;}
+        if(r==R::Join && !j.network.password[0] && !w.knownNetwork){w.keyboard(port::Input::Password);return;}
         wipe(w.password,sizeof w.password);j.remember=w.remember;w.knownNetwork=true;
         w.hw.net=L::Joining;
         connectionTried=w.now+3000;
@@ -388,7 +427,11 @@ void networkLoop(port::World &w){
         if(w.now<nextRefresh){w.message("Please wait before refreshing");return;}
         nextRefresh=w.now+30000;w.hw.net=L::Fetching;
     }
-    if(!dispatch(j)){clearing=false;w.hw.net=L::NoWifi;w.message("Network unavailable");}
+    if(r==R::Join || r==R::CampusJoin || r==R::Forget || r==R::Accept){
+        switchAfterSync=(r==R::CampusJoin || r==R::Accept);
+        previousManual=w.manualAt;
+    }
+    if(!dispatch(j)){switchAfterSync=false;clearing=false;w.hw.net=L::NoWifi;w.message("Network unavailable");}
     wipe(&j,sizeof j);
     w.dirty=true;
 }

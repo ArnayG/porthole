@@ -38,6 +38,9 @@ static void tap(A a){
 }
 static void keys(const char *text){for(;*text;++text)tap(A(int(A::Key)+*text));}
 int main(){
+    Phrase bounds;
+    for(int i=0;i<100;++i)bounds.add(words::welcome);
+    assert(bounds.used==18 && bounds.ids[17]==words::welcome);
     auto f=std::fopen("main/art.bin","rb");assert(f);assert(std::fread(art.data(),1,art.size(),f)==art.size());std::fclose(f);
     w.hw.codec=w.hw.touch=w.hw.store=true;
     w.advance(0);show("First-boot");assert(!w.voice&&!w.hw.online&&w.minutes()<0);
@@ -46,7 +49,7 @@ int main(){
     w.now=2720;w.hw.playing=true;show("Speaking");w.hw.playing=false;
     tap(A::Clock);show("Set-time");tap(A::Hour);tap(A::Ten);tap(A::Half);tap(A::Apply);
     assert(w.page==P::Home&&w.minutes()==70);
-    tap(A::Timer);show("Set-timer");tap(A::Try);tap(A::Back);tap(A::Gift);
+    tap(A::Timer);show("Set-timer");tap(A::Try);tap(A::Back);tap(A::Settings);tap(A::Gift);
     assert(w.active()&&w.page==P::Gift);w.advance(w.now+5300);
     assert(w.page==P::Finished&&!w.active());show("Finished");
     tap(A::Repeat);tap(A::Pause);assert(w.paused>0);auto r=w.remaining();
@@ -54,7 +57,48 @@ int main(){
     w.phrase.used=0;w.command(Command(103));assert(w.duration==180&&w.active());show("Timer");
     w.command(Command::Pause);assert(w.paused);w.command(Command::Resume);assert(w.deadline);
     w.command(Command::Cancel);assert(!w.active());tap(A::Back);
-    tap(A::Gift);show("Gift");tap(A::Record);show("Record");tap(A::ConfirmRecord);
+    tap(A::Games);show("Games");
+    tap(A::Flight);show("Star-flight");tap(A::GameStart);
+    show();assert(w.hit(86,155)==A::Steer);
+    w.touch(true,287,180);w.touch(true,415,244);w.touch(false,415,180);
+    assert(w.game.goal==180);
+    for(int j=0;j<38;++j)w.advance(w.now+65);
+    assert(w.game.score>0);show("Flying");
+    tap(A::GamePause);show("Flight-pause");
+    int stopped=w.game.elapsed;w.advance(w.now+9900);
+    assert(w.game.elapsed==stopped);tap(A::GameResume);
+    for(int i=0;i<145;i++)w.advance(w.now+220);
+    assert(w.game.stage==Stage::End);show("Flight-score");tap(A::Back);
+    tap(A::Pairs);show("Snow-pairs");tap(A::GameStart);
+    int positions[6][2]{},counts[6]{};
+    for(int i=0;i<12;i++)positions[int(w.game.cards[i])][counts[int(w.game.cards[i])]++]=i;
+    auto card=[&](int i){return A(int(A::Cell)+i);};
+    for(int i=0;i<6;i++)assert(counts[i]==2);
+    tap(card(positions[0][0]));tap(card(positions[1][0]));assert(w.game.hideAt);
+    tap(card(positions[1][1]));assert(w.game.steps==1);
+    w.advance(w.now+920);assert(w.game.first==-1 && w.game.second==-1);
+    for(int i=0;i<6;i++){
+        tap(card(positions[i][0]));
+        if(i==3)show("Matching");
+        tap(card(positions[i][1]));
+    }
+    w.advance(w.now+900);assert(w.game.stage==Stage::End&&w.game.fewest==7);
+    show("Pairs-score");tap(A::Back);tap(A::Lights);show("Cabin-lights");tap(A::GameStart);
+    for(int i=1;i<=8;i++){
+        assert(w.game.round==i && w.game.lit!=Arcade::all);
+        if(i==3){tap(A::GameHint);show("Hint");tap(A::GameReset);assert(w.game.hint==-1);}
+        if(i==4)show("Windows");
+        for(int j=0;j<i;j++){
+            tap(A::GameHint);assert(w.game.hint>=0);
+            tap(card(w.game.hint));
+        }
+        assert(w.game.lit==Arcade::all);w.advance(w.now+1100);
+        assert(w.game.stage==Stage::End);
+        if(i<8)tap(A::GameNext);
+    }
+    show("Cabins-score");tap(A::Back);tap(A::Back);
+    assert(w.page==P::Home);w.request=Request::None;
+    tap(A::Settings);tap(A::Gift);show("Gift");tap(A::Record);show("Record");tap(A::ConfirmRecord);
     assert(w.request==Request::Record);w.hw.note=Note::Recording;w.hw.recorded=89134;w.hw.peak=8700;show("Recording");
     tap(A::StopRecording);assert(w.request==Request::Finish);
     w.hw.note=Note::Review;w.advance(w.now+250);assert(w.page==P::Review);show("Review");
@@ -63,6 +107,13 @@ int main(){
     assert(w.wrapped&&w.page==P::Unwrap);show("Christmas");tap(A::Play);assert(!w.wrapped&&w.request==Request::Unpack);
     tap(A::Delete);show("Erase");tap(A::Back);tap(A::Back);
     tap(A::Settings);show("Settings");tap(A::Network);show("Network");
+    tap(A::Campus);assert(!w.rememberCampus);show("Stanford-demo");
+    // Locally administered sample used in tests only.
+    std::strcpy(w.hw.station,"02:00:00:00:00:01");show("Stanford");
+    tap(A::CampusRemember);assert(w.rememberCampus);tap(A::Back);
+    tap(A::Campus);assert(!w.rememberCampus);tap(A::CampusConnect);
+    assert(w.request==Request::CampusJoin && w.page==P::Network && !w.password[0]);
+    w.request=Request::None;
     tap(A::EnterSSID);show("Keyboard");keys("local");tap(A::Next);tap(A::EnterPass);keys("password");show("Keyboard-secret");tap(A::Next);assert(!w.entry[0]);
     tap(A::Connect);show("Join");assert(!w.remember);tap(A::Connect);assert(w.request==Request::Join);
     w.hw.online=true;w.hw.net=Link::Online;tap(A::City);keys("seattle");tap(A::Next);assert(w.request==Request::Place);
@@ -74,11 +125,11 @@ int main(){
     std::strcpy(wx.place,"Seattle, US");
     for(int i=0;i<4;i++){wx.hours[i]=10+3*i;wx.codes[i]=i==0?2:i==1?1:i==2?45:80;wx.upcoming[i]=6-2*i;}
     show("Weather");tap(A::Units);assert(w.celsius);tap(A::Units);tap(A::Back);
-    show("Clock");w.phrase.used=0;tap(A::Cardinal);assert(w.phrase.used>=6);w.phrase.used=0;
+    show("Clock");w.phrase.used=0;tap(A::Cardinal);assert(w.phrase.used==4);w.phrase.used=0;
     w.hw.mic=Mic::Listening;w.voice=true;show("Listening");tap(A::Cardinal);assert(w.request==Request::VoiceOnce);
     w.voice=false;w.hw.mic=Mic::Off;w.request=Request::None;tap(A::Voice);show("Voice-off");tap(A::Enable);assert(w.voice);
     w.hw.mic=Mic::Waiting;w.advance(w.now+3000);show("Voice-on");tap(A::Help);show("Commands");tap(A::Back);tap(A::Back);
-    show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used>=7);
+    show("Willow");w.phrase.used=0;w.command(Command::Morning);assert(w.phrase.used==5);
     w.command(Command::Night);show("Night");tap(A::Rain);assert(w.rainEnd);
     w.advance(w.now+901000);assert(!w.rainEnd);tap(A::Close);
     w.hw.epoch+=7201;assert(!w.weatherFresh());tap(A::Weather);show("Stale");
@@ -96,10 +147,10 @@ int main(){
     }
     w.hw.epoch=0;w.manualAt=-1;w.change(P::Home);
     w.now=0xffffffffu-100;w.startTimer(60);w.advance(w.now+60001);assert(w.page==P::Finished);
-    for(int i=0;i<=int(P::Help);i++){w.change(P(i));show();}
+    for(int i=0;i<=int(P::Campus);i++){w.change(P(i));show();}
     std::mt19937 rng(72981);
     for(int i=0;i<700;i++){
-        if(i%8==0)w.change(P(rng()%(int(P::Help)+1)));
+        if(i%8==0)w.change(P(rng()%(int(P::Campus)+1)));
         else if(i%5==0)w.command(Command(rng()%161));
         show();
         int x=int(rng()%480),y=int(rng()%320);
@@ -107,6 +158,19 @@ int main(){
         w.advance(w.now+int(rng()%60000));w.phrase.used=0;
         assert(w.entrySize>=0&&w.entrySize<=63&&w.volume>=0&&w.volume<=10);
     }
+    for(int board=0;board<int(Arcade::all);++board){
+        int state=board,steps=0;
+        while(state!=Arcade::all){
+            int k=Arcade::suggest(state);
+            assert(k>=0 && k<9 && ++steps<=9);state^=Arcade::neighborhood(k);
+        }
+    }
+    w=World{};w.startTimer(5);w.act(A::Games);w.act(A::Flight);w.act(A::GameStart);
+    for(int i=0;i<50;i++)w.advance(w.now+100);
+    assert(w.page==P::Finished && w.returnGame && w.game.stage==Stage::Pause);
+    tap(A::Done);assert(w.page==P::PlayGame);tap(A::GameResume);
+    assert(w.game.stage==Stage::Play);
+    std::puts("PASS flight steering and pause, timer interruption and resume, all six pairs, all 511 non-winning boards and all eight cabins");
     // A timer expiring mid-recording may not appear on the microphone.
     w=World{};w.startTimer(1);w.phrase.used=0;w.change(P::Record);w.hw.note=Note::Recording;
     w.advance(1001);assert(w.alarmPending&&w.page==P::Record&&w.phrase.used==0);
@@ -131,5 +195,5 @@ int main(){
     for(unsigned i=512;i<800;i+=8)sample(i,i<580);
     assert(edges==4&&w.page==P::Home);
     std::puts("PASS duplicate touch rejection, timer while recording, city change, local greetings and voice shortcut");
-    std::puts("PASS 19 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
+    std::puts("PASS 22 pages and variants, gift record/review/wrap, offline clock, setup, all 95 printable keys, forecast age, 60 voice timer durations, pause/expiry, uptime rollover, 700 random gestures.");
 }

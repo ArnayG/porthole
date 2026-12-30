@@ -47,12 +47,18 @@ def checked(data):
     require(data[0x8000:APP]==table+b"\xff"*(0x8000-len(table)),"Wrong partitions or preloaded settings")
     boot=image_end(data,0,0x8000)
     app=image_end(data,APP,MODEL)-APP
-    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and data[APP+48:APP+54]==b"1.0.0\0"
-            and data[APP+80:APP+87]==b"willow\0","Expected Willow 1.0.0 app descriptor")
+    require(data[APP+32:APP+36]==b"\x32\x54\xcd\xab" and data[APP+48:APP+54] in (b"1.0.0\0",b"1.1.0\0")
+            and data[APP+80:APP+87]==b"willow\0","Expected Willow app descriptor")
     for text in (b"Willow local start.",b"Built-in synthetic test only",b"geocoding-api.open-meteo.com",
                  b"heywillow",b"willow-audio",b"willow-net",b"willow-words",b"First frame failed"):
         require(text in data[APP:APP+app],"A required product feature is missing")
     require(b"RIG " not in data[APP:APP+app],"Emulator build cannot be installed")
+    if data[APP+48:APP+54]==b"1.1.0\0":
+        contents=data[APP:APP+app]
+        for text in (b"Star flight",b"Snow pairs",b"Cabin lights",b"Join Stanford",b"time.stanford.edu"):
+            require(text in contents,"Missing 1.1 features")
+        for asset in ("art.z","words.bin","test_input.bin"):
+            require((ROOT/"main"/asset).read_bytes() in contents,"Missing or stale "+asset)
     model=data[MODEL:NOTES]
     require(struct.unpack_from("<I",model)[0]==3,"Missing speech model files")
     at=4;offset=472
