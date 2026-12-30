@@ -1,0 +1,145 @@
+{
+  "layer_mm": 0.2,
+  "method": "STL at each layer midpoint. Every new island must overlap the preceding section. Beyond a 0.20 mm offset, test potential bead centers 0.25 mm inside the boundary on a 0.18 mm grid for a two-sided chord of at most 4 mm in one of eight directions. No slicer was launched.",
+  "parts": {
+    "Test_USB_back": {
+      "layers": 66,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 361.6,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 0.0,
+      "bridge_regions": []
+    },
+    "Test_USB_face": {
+      "layers": 84,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 386.9,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 0.21,
+      "bridge_regions": []
+    },
+    "Test_cradle": {
+      "layers": 98,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 2587.0,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 1.66,
+      "bridge_regions": [
+        {
+          "layer_mid_mm": 12.5,
+          "max_radius_mm": 1.66,
+          "max_chord_mm": 3.5,
+          "samples": 2279,
+          "without_two_sided_support": 0
+        },
+        {
+          "layer_mid_mm": 13.3,
+          "max_radius_mm": 0.332,
+          "max_chord_mm": 0.7,
+          "samples": 22,
+          "without_two_sided_support": 0
+        },
+        {
+          "layer_mid_mm": 14.1,
+          "max_radius_mm": 0.84,
+          "max_chord_mm": 1.8,
+          "samples": 136,
+          "without_two_sided_support": 0
+        }
+      ]
+    },
+    "Test_lid": {
+      "layers": 89,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 164.8,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 1.76,
+      "bridge_regions": [
+        {
+          "layer_mid_mm": 14.9,
+          "max_radius_mm": 1.758,
+          "max_chord_mm": 3.6,
+          "samples": 477,
+          "without_two_sided_support": 0
+        }
+      ]
+    },
+    "01_Front": {
+      "layers": 161,
+      "first_layer_islands": 2,
+      "bed_contact_mm2": 3446.8,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 1.76,
+      "bridge_regions": [
+        {
+          "layer_mid_mm": 1.1,
+          "max_radius_mm": 1.055,
+          "max_chord_mm": 2.3,
+          "samples": 2015,
+          "without_two_sided_support": 0
+        },
+        {
+          "layer_mid_mm": 29.3,
+          "max_radius_mm": 1.758,
+          "max_chord_mm": 3.6,
+          "samples": 1908,
+          "without_two_sided_support": 0
+        }
+      ]
+    },
+    "02_Back": {
+      "layers": 159,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 7583.5,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 1.66,
+      "bridge_regions": [
+        {
+          "layer_mid_mm": 13.3,
+          "max_radius_mm": 1.66,
+          "max_chord_mm": 3.5,
+          "samples": 3274,
+          "without_two_sided_support": 0
+        },
+        {
+          "layer_mid_mm": 14.1,
+          "max_radius_mm": 0.332,
+          "max_chord_mm": 0.7,
+          "samples": 44,
+          "without_two_sided_support": 0
+        },
+        {
+          "layer_mid_mm": 14.9,
+          "max_radius_mm": 0.84,
+          "max_chord_mm": 1.8,
+          "samples": 275,
+          "without_two_sided_support": 0
+        }
+      ]
+    },
+    "03_Key": {
+      "layers": 18,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 294.4,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 0.27,
+      "bridge_regions": []
+    },
+    "04_Speaker_spring": {
+      "layers": 31,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 133.6,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 0.21,
+      "bridge_regions": []
+    },
+    "05_Service_pick": {
+      "layers": 10,
+      "first_layer_islands": 1,
+      "bed_contact_mm2": 201.9,
+      "unattached": [],
+      "max_unsupported_radius_mm_approx": 0.21,
+      "bridge_regions": []
+    }
+  }
+}

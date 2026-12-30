@@ -1,0 +1,359 @@
+{
+  "filename": "Willow-X1C-PLA-0.6.3mf",
+  "sha256": "da4113dc94fc49ccc1c7428a00af776e662f1f860684741a89d332812643d2d6",
+  "unit": "mm",
+  "reader": "lib3mf 2.5.0",
+  "strict": true,
+  "warnings": 0,
+  "sliced": false,
+  "geometry_test": "Reconstruct through the reference 3MF SDK. Transform to physical plate coordinates. Match all vertices one-to-one with each STL, including winding and every triangle. Check Z contact, 8 mm optional outer brim plus brim gap and X1C keepouts with bounding rectangles.",
+  "profile": {
+    "printer_settings_id": "Bambu Lab X1 Carbon 0.6 nozzle",
+    "nozzle_diameter": [
+      "0.6"
+    ],
+    "printer_variant": "0.6",
+    "filament_settings_id": [
+      "Generic PLA"
+    ],
+    "filament_type": [
+      "PLA"
+    ],
+    "filament_ids": [
+      "GFL99"
+    ],
+    "filament_colour": [
+      "#0D4939"
+    ],
+    "filament_density": [
+      "1.24"
+    ],
+    "nozzle_temperature": [
+      "220"
+    ],
+    "nozzle_temperature_initial_layer": [
+      "220"
+    ],
+    "textured_plate_temp": [
+      "55"
+    ],
+    "textured_plate_temp_initial_layer": [
+      "55"
+    ],
+    "curr_bed_type": "Textured PEI Plate",
+    "wall_loops": "4",
+    "top_shell_layers": "5",
+    "bottom_shell_layers": "5",
+    "layer_height": "0.2",
+    "initial_layer_print_height": "0.2",
+    "sparse_infill_density": "15%",
+    "sparse_infill_pattern": "gyroid",
+    "brim_type": "outer_only",
+    "brim_width": "5",
+    "brim_object_gap": "0.18",
+    "enable_prime_tower": "0",
+    "skirt_loops": "0",
+    "enable_support": "0",
+    "wall_generator": "arachne",
+    "elefant_foot_compensation": "0.15",
+    "print_sequence": "by layer",
+    "printable_area": [
+      "0x0",
+      "256x0",
+      "256x256",
+      "0x256"
+    ],
+    "bed_exclude_area": [
+      "0x0",
+      "18x0",
+      "18x28",
+      "0x28"
+    ],
+    "line_width": "0.62",
+    "print_settings_id": "0.20mm Willow PLA @BBL X1C 0.6 nozzle"
+  },
+  "plates": [
+    {
+      "id": 1,
+      "title": "01 - Fit checks",
+      "count": 8,
+      "objects": {
+        "Test_USB_face": {
+          "source": "Test_USB_face.stl",
+          "stl_sha256": "d07ea888805bdff8457a6feb0e46059dbcf870a17de75f65ab1927aaab5e3d3c",
+          "oriented_triangles": 3448,
+          "max_vertex_error_mm": 2e-07,
+          "height_mm": 16.8,
+          "bed_xy_mm": [
+            [
+              180.9,
+              92.28
+            ],
+            [
+              195.1,
+              147.72
+            ]
+          ]
+        },
+        "Test_USB_back": {
+          "source": "Test_USB_back.stl",
+          "stl_sha256": "687d33d0ded1dfe7dee4a01d4473558a8767450ea26b3690b1e7b126dab57f06",
+          "oriented_triangles": 3912,
+          "max_vertex_error_mm": 1e-07,
+          "height_mm": 13.28,
+          "bed_xy_mm": [
+            [
+              214.765,
+              92.28
+            ],
+            [
+              225.235,
+              147.72
+            ]
+          ]
+        },
+        "Test_lid": {
+          "source": "Test_lid.stl",
+          "stl_sha256": "f69d8556d64371ad39139750f8260d3bc7d0509bf9fe7a445a3291db609c6b21",
+          "oriented_triangles": 896,
+          "max_vertex_error_mm": 0.0,
+          "height_mm": 17.8,
+          "bed_xy_mm": [
+            [
+              181.3,
+              174.8
+            ],
+            [
+              194.7,
+              187.2
+            ]
+          ]
+        },
+        "Test_cradle": {
+          "source": "Test_cradle.stl",
+          "stl_sha256": "ef79cc3a0a99ed80c57c5de71a8ac12ed6392e6e16564625d4729b77ef63caa8",
+          "oriented_triangles": 13248,
+          "max_vertex_error_mm": 4e-07,
+          "height_mm": 19.6,
+          "bed_xy_mm": [
+            [
+              47.43,
+              96.9
+            ],
+            [
+              162.57,
+              171.1
+            ]
+          ]
+        },
+        "03_Key": {
+          "source": "03_Key.stl",
+          "stl_sha256": "eab9c74e4c6ed25e14da990f1d7545bb32c3612fb19d06f92a440407490d1b24",
+          "oriented_triangles": 4404,
+          "max_vertex_error_mm": 1e-07,
+          "height_mm": 3.6,
+          "bed_xy_mm": [
+            [
+              53.55,
+              58.427
+            ],
+            [
+              160.45,
+              65.573
+            ]
+          ]
+        },
+        "03_Key_B": {
+          "source": "03_Key.stl",
+          "stl_sha256": "eab9c74e4c6ed25e14da990f1d7545bb32c3612fb19d06f92a440407490d1b24",
+          "oriented_triangles": 4404,
+          "max_vertex_error_mm": 1e-07,
+          "height_mm": 3.6,
+          "bed_xy_mm": [
+            [
+              53.55,
+              203.427
+            ],
+            [
+              160.45,
+              210.573
+            ]
+          ]
+        },
+        "04_Speaker_spring": {
+          "source": "04_Speaker_spring.stl",
+          "stl_sha256": "bdab77cbe3effa270162278297af95e7feac2ec2b7172681e00473407432fb05",
+          "oriented_triangles": 3644,
+          "max_vertex_error_mm": 1e-07,
+          "height_mm": 6.2,
+          "bed_xy_mm": [
+            [
+              18.24,
+              98.3
+            ],
+            [
+              29.76,
+              169.7
+            ]
+          ]
+        },
+        "05_Service_pick": {
+          "source": "05_Service_pick.stl",
+          "stl_sha256": "fc27fe17eabe81b7a7608c8b393e0f40bf20867833a380322abba0443f9d7321",
+          "oriented_triangles": 3332,
+          "max_vertex_error_mm": 0.0,
+          "height_mm": 1.92,
+          "bed_xy_mm": [
+            [
+              211.2,
+              168.75
+            ],
+            [
+              220.8,
+              223.25
+            ]
+          ]
+        }
+      },
+      "height_mm": 19.6,
+      "minimum_bbox_separation_mm": 16.5,
+      "remaining_between_5mm_brims_mm": 6.14,
+      "remaining_between_8mm_brims_mm": 0.14,
+      "edge_margin_after_8mm_brim_and_front_strip_mm": 10.06
+    },
+    {
+      "id": 2,
+      "title": "02 - Willow case",
+      "count": 7,
+      "objects": {
+        "01_Front": {
+          "source": "01_Front.stl",
+          "stl_sha256": "46e3936ac64cda4c4d8a9bdb6542703e6fb39d4001c2fea170db2ac6de69ac51",
+          "oriented_triangles": 17264,
+          "max_vertex_error_mm": 7.35e-05,
+          "height_mm": 32.2,
+          "bed_xy_mm": [
+            [
+              42.4,
+              30.997
+            ],
+            [
+              157.6,
+              113.003
+            ]
+          ]
+        },
+        "02_Back": {
+          "source": "02_Back.stl",
+          "stl_sha256": "9655a8b5d28c74537880e6681ab60aad958d2d5a3e80c4af6cca9d1b40314b4f",
+          "oriented_triangles": 27872,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 31.76,
+          "bed_xy_mm": [
+            [
+              42.4,
+              135.361
+            ],
+            [
+              157.6,
+              216.639
+            ]
+          ]
+        },
+        "03_Key": {
+          "source": "03_Key.stl",
+          "stl_sha256": "eab9c74e4c6ed25e14da990f1d7545bb32c3612fb19d06f92a440407490d1b24",
+          "oriented_triangles": 4404,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 3.6,
+          "bed_xy_mm": [
+            [
+              180.427,
+              31.55
+            ],
+            [
+              187.574,
+              138.45
+            ]
+          ]
+        },
+        "03_Key_B": {
+          "source": "03_Key.stl",
+          "stl_sha256": "eab9c74e4c6ed25e14da990f1d7545bb32c3612fb19d06f92a440407490d1b24",
+          "oriented_triangles": 4404,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 3.6,
+          "bed_xy_mm": [
+            [
+              204.427,
+              31.55
+            ],
+            [
+              211.574,
+              138.45
+            ]
+          ]
+        },
+        "03_Key_spare": {
+          "source": "03_Key.stl",
+          "stl_sha256": "eab9c74e4c6ed25e14da990f1d7545bb32c3612fb19d06f92a440407490d1b24",
+          "oriented_triangles": 4404,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 3.6,
+          "bed_xy_mm": [
+            [
+              228.427,
+              31.55
+            ],
+            [
+              235.574,
+              138.45
+            ]
+          ]
+        },
+        "04_Speaker_spring": {
+          "source": "04_Speaker_spring.stl",
+          "stl_sha256": "bdab77cbe3effa270162278297af95e7feac2ec2b7172681e00473407432fb05",
+          "oriented_triangles": 3644,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 6.2,
+          "bed_xy_mm": [
+            [
+              181.24,
+              160.3
+            ],
+            [
+              192.76,
+              231.7
+            ]
+          ]
+        },
+        "05_Service_pick": {
+          "source": "05_Service_pick.stl",
+          "stl_sha256": "fc27fe17eabe81b7a7608c8b393e0f40bf20867833a380322abba0443f9d7321",
+          "oriented_triangles": 3332,
+          "max_vertex_error_mm": 1.22e-05,
+          "height_mm": 1.92,
+          "bed_xy_mm": [
+            [
+              218.2,
+              168.75
+            ],
+            [
+              227.8,
+              223.25
+            ]
+          ]
+        }
+      },
+      "height_mm": 32.2,
+      "minimum_bbox_separation_mm": 16.853,
+      "remaining_between_5mm_brims_mm": 6.493,
+      "remaining_between_8mm_brims_mm": 0.493,
+      "edge_margin_after_8mm_brim_and_front_strip_mm": 2.817
+    }
+  ],
+  "all_triangles_equal": true,
+  "total_placed_triangles": 102612,
+  "largest_error_mm": 7.35e-05
+}

@@ -1,0 +1,68 @@
+{
+  "observed": {
+    "method": "Metric scale from 94 tick inliers, checked against 53 imperial subdivisions. Robust image gradients at LCD edges. Circle fits on the four printed mounting rings. These rings and a projective mapping to the nominal hole positions provide an approximate PCB plane. The ring-based PCB estimate is not an independent pitch measurement.",
+    "scale_pixels_per_mm_full_photo": [
+      37.605,
+      37.693
+    ],
+    "lit_display_mm": [
+      73.4,
+      48.8
+    ],
+    "pcb_rough_mm": [
+      101.2,
+      54.1
+    ],
+    "ring_based_pitch_rough_mm": [
+      94.4,
+      47.8
+    ],
+    "apparent_lit_offset_from_nominal_mm_approx": [
+      -0.3,
+      -0.16
+    ],
+    "microphone_relative_to_pcb_center_mm_approx": [
+      46.8,
+      17.4
+    ],
+    "wire_exit_right_of_socket_mm_approx": 6.4,
+    "visible_usb_boot_width_mm_approx": 10.8,
+    "limitations": "Gross size and orientation only. A single photo cannot resolve submillimetre press fits, depth, USB body thickness, the back of the PCB or material shrinkage. Keep the nominal mounting pitch and check the hardware on plate 1.",
+    "mechanical_drawing": "https://www.lcdwiki.com/res/ES3C35P/3.5inch_ESP32-S3_touch_Size.pdf"
+  },
+  "nominal_board_mm": [
+    101.5,
+    54.5
+  ],
+  "nominal_display_mm": [
+    73.44,
+    48.96
+  ],
+  "nominal_pitch_mm": [
+    94.5,
+    47.9
+  ],
+  "modeled_routing_extra_width_mm": 8,
+  "checked_step_gaps_mm": {
+    "speaker_connector_extended_against_back_and_keys": 0.81,
+    "speaker_connector_extended_against_front": 0.56,
+    "lead_turn_to_offset_exit": 0.91,
+    "mic_-1_-1": 0.34,
+    "mic_-1_1": 0.34,
+    "mic_1_-1": 0.34,
+    "mic_1_1": 0.34,
+    "lit_screen_with_photo_offset_and_both_joint_clearances": 0.2516,
+    "glass_to_front_at_joint_extreme_-1_-1": 0.46,
+    "glass_to_front_at_joint_extreme_-1_1": 0.46,
+    "glass_to_front_at_joint_extreme_1_-1": 0.46,
+    "glass_to_front_at_joint_extreme_1_1": 0.46,
+    "usb_boot_-0.49_0": 0.978,
+    "usb_boot_0.49_0": 0.978,
+    "usb_boot_-0.49_0.32": 1.13,
+    "usb_boot_0.49_0.32": 1.13
+  },
+  "joint_play_per_side_mm": [
+    0.24,
+    0.25
+  ]
+}

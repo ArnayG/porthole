@@ -1,0 +1,345 @@
+{
+  "model": "Planar elastic CST. Vertical contact, sliding ends, no friction. Reactions are estimates only.",
+  "limits": "A nominal isotropic material, a solid mid-plane profile and small deflections. Excludes layer texture, creep, fatigue, manufacturing tolerances and actual speaker stiffness. Try the fit plate first.",
+  "E_MPa": 2800.0,
+  "assumed_nu": 0.36,
+  "source": "Illustrative PLA elastic modulus, not a measured property of this spool. Strain and travel are the relevant checks.",
+  "meshes": [
+    {
+      "nominal_mesh_mm": 0.3,
+      "key_nodes": 5434,
+      "spring_nodes": 2441,
+      "area_difference_percent": [
+        0.0,
+        0.0
+      ],
+      "results": {
+        "speaker": {
+          "strain_percent_area_p99": 0.169,
+          "strain_percent_area_p999": 0.213,
+          "local_peak_percent": 0.265,
+          "peak_at_mm": [
+            -6.93,
+            20.61
+          ],
+          "end_contact_z_mm": [
+            28.8,
+            28.8
+          ],
+          "lateral_travel_abs_mm": 0.282,
+          "lateral_extreme_mm": [
+            -35.462,
+            35.491
+          ],
+          "rim_reaction_N_est": 1.707,
+          "rail_reactions_N_est": [
+            0.987,
+            0.72
+          ],
+          "active_nodes": 4,
+          "iterations": 24
+        },
+        "speaker_entry": {
+          "strain_percent_area_p99": 0.286,
+          "strain_percent_area_p999": 0.363,
+          "local_peak_percent": 0.454,
+          "peak_at_mm": [
+            -6.93,
+            20.61
+          ],
+          "end_contact_z_mm": [
+            29.38,
+            28.8
+          ],
+          "lateral_travel_abs_mm": 0.551,
+          "lateral_extreme_mm": [
+            -35.235,
+            35.416
+          ],
+          "rim_reaction_N_est": 2.866,
+          "rail_reactions_N_est": [
+            1.691,
+            1.175
+          ],
+          "active_nodes": 3,
+          "iterations": 24
+        },
+        "speaker_plus_0.3": {
+          "strain_percent_area_p99": 0.269,
+          "strain_percent_area_p999": 0.339,
+          "local_peak_percent": 0.423,
+          "peak_at_mm": [
+            -6.93,
+            20.61
+          ],
+          "end_contact_z_mm": [
+            29.1,
+            29.1
+          ],
+          "lateral_travel_abs_mm": 0.45,
+          "lateral_extreme_mm": [
+            -35.319,
+            35.367
+          ],
+          "rim_reaction_N_est": 2.724,
+          "rail_reactions_N_est": [
+            1.576,
+            1.148
+          ],
+          "active_nodes": 4,
+          "iterations": 24
+        },
+        "barbs": {
+          "strain_percent_area_p99": 0.301,
+          "strain_percent_area_p999": 0.463,
+          "local_peak_percent": 0.727,
+          "peak_at_mm": [
+            37.72,
+            27.39
+          ],
+          "force_per_tooth_N_est": 1.5,
+          "min_tip_separation_mm": 0.848,
+          "tip_compression_mm": 0.453
+        },
+        "barbs_tight": {
+          "strain_percent_area_p99": 0.381,
+          "strain_percent_area_p999": 0.586,
+          "local_peak_percent": 0.92,
+          "peak_at_mm": [
+            37.72,
+            27.39
+          ],
+          "force_per_tooth_N_est": 1.897,
+          "min_tip_separation_mm": 0.563,
+          "tip_compression_mm": 0.573
+        },
+        "preload": {
+          "strain_percent_area_p99": 0.17,
+          "strain_percent_area_p999": 0.237,
+          "local_peak_percent": 0.36,
+          "peak_at_mm": [
+            -22.65,
+            27.4
+          ],
+          "movement": [
+            0.003,
+            0.001
+          ],
+          "cam_end": [
+            -0.0,
+            0.008,
+            -0.001
+          ],
+          "shoulder": [
+            23.589,
+            29.22
+          ],
+          "normal_force_at_lugs_N_est": [
+            3.122,
+            3.231
+          ],
+          "center_movement_mm": -0.0,
+          "active_nodes": 44,
+          "iterations": 18
+        },
+        "tight": {
+          "strain_percent_area_p99": 0.512,
+          "strain_percent_area_p999": 0.712,
+          "local_peak_percent": 1.08,
+          "peak_at_mm": [
+            -22.65,
+            27.4
+          ],
+          "movement": [
+            0.109,
+            0.103
+          ],
+          "cam_end": [
+            0.099,
+            0.123,
+            0.096
+          ],
+          "shoulder": [
+            23.686,
+            29.339
+          ],
+          "normal_force_at_lugs_N_est": [
+            9.366,
+            9.692
+          ],
+          "center_movement_mm": 0.1,
+          "active_nodes": 30,
+          "iterations": 19
+        }
+      }
+    },
+    {
+      "nominal_mesh_mm": 0.2,
+      "key_nodes": 11810,
+      "spring_nodes": 5188,
+      "area_difference_percent": [
+        0.0,
+        0.0
+      ],
+      "results": {
+        "speaker": {
+          "strain_percent_area_p99": 0.164,
+          "strain_percent_area_p999": 0.21,
+          "local_peak_percent": 0.277,
+          "peak_at_mm": [
+            -7.16,
+            20.54
+          ],
+          "end_contact_z_mm": [
+            28.8,
+            28.8
+          ],
+          "lateral_travel_abs_mm": 0.286,
+          "lateral_extreme_mm": [
+            -35.458,
+            35.492
+          ],
+          "rim_reaction_N_est": 1.687,
+          "rail_reactions_N_est": [
+            0.991,
+            0.697
+          ],
+          "active_nodes": 4,
+          "iterations": 31
+        },
+        "speaker_entry": {
+          "strain_percent_area_p99": 0.276,
+          "strain_percent_area_p999": 0.351,
+          "local_peak_percent": 0.471,
+          "peak_at_mm": [
+            -7.16,
+            20.54
+          ],
+          "end_contact_z_mm": [
+            29.38,
+            28.8
+          ],
+          "lateral_travel_abs_mm": 0.557,
+          "lateral_extreme_mm": [
+            -35.23,
+            35.414
+          ],
+          "rim_reaction_N_est": 2.84,
+          "rail_reactions_N_est": [
+            1.684,
+            1.156
+          ],
+          "active_nodes": 3,
+          "iterations": 27
+        },
+        "speaker_plus_0.3": {
+          "strain_percent_area_p99": 0.262,
+          "strain_percent_area_p999": 0.335,
+          "local_peak_percent": 0.442,
+          "peak_at_mm": [
+            -7.16,
+            20.54
+          ],
+          "end_contact_z_mm": [
+            29.1,
+            29.1
+          ],
+          "lateral_travel_abs_mm": 0.456,
+          "lateral_extreme_mm": [
+            -35.314,
+            35.369
+          ],
+          "rim_reaction_N_est": 2.693,
+          "rail_reactions_N_est": [
+            1.582,
+            1.111
+          ],
+          "active_nodes": 4,
+          "iterations": 33
+        },
+        "barbs": {
+          "strain_percent_area_p99": 0.295,
+          "strain_percent_area_p999": 0.454,
+          "local_peak_percent": 0.628,
+          "peak_at_mm": [
+            37.53,
+            25.5
+          ],
+          "force_per_tooth_N_est": 1.409,
+          "min_tip_separation_mm": 0.848,
+          "tip_compression_mm": 0.453
+        },
+        "barbs_tight": {
+          "strain_percent_area_p99": 0.374,
+          "strain_percent_area_p999": 0.575,
+          "local_peak_percent": 0.794,
+          "peak_at_mm": [
+            37.53,
+            25.5
+          ],
+          "force_per_tooth_N_est": 1.782,
+          "min_tip_separation_mm": 0.563,
+          "tip_compression_mm": 0.573
+        },
+        "preload": {
+          "strain_percent_area_p99": 0.159,
+          "strain_percent_area_p999": 0.221,
+          "local_peak_percent": 0.344,
+          "peak_at_mm": [
+            33.89,
+            27.43
+          ],
+          "movement": [
+            0.003,
+            0.001
+          ],
+          "cam_end": [
+            -0.0,
+            0.007,
+            -0.001
+          ],
+          "shoulder": [
+            23.589,
+            29.219
+          ],
+          "normal_force_at_lugs_N_est": [
+            2.986,
+            3.107
+          ],
+          "center_movement_mm": -0.0,
+          "active_nodes": 63,
+          "iterations": 28
+        },
+        "tight": {
+          "strain_percent_area_p99": 0.476,
+          "strain_percent_area_p999": 0.662,
+          "local_peak_percent": 1.033,
+          "peak_at_mm": [
+            33.89,
+            27.43
+          ],
+          "movement": [
+            0.11,
+            0.104
+          ],
+          "cam_end": [
+            0.099,
+            0.121,
+            0.096
+          ],
+          "shoulder": [
+            23.686,
+            29.337
+          ],
+          "normal_force_at_lugs_N_est": [
+            8.958,
+            9.321
+          ],
+          "center_movement_mm": 0.1,
+          "active_nodes": 42,
+          "iterations": 25
+        }
+      }
+    }
+  ]
+}

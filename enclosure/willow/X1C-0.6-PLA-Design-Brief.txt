@@ -1,0 +1,31 @@
+My 3D printing brief • Bambu Lab X1 Carbon • 0.6 mm nozzle • PLA
+
+My screwless Willow enclosure printed and assembled successfully. Use these CAD dimensions and saved 3MF settings as a starting point for similar parts. The fit is confirmed. Actual printed dimensions and any slicer overrides are unknown.
+
+Fit and tolerances
+
+• Design in millimeters at 100% scale. Start with 0.25 mm clearance per side for removable slides, locating pins and component pockets. Add 0.50 mm total to the mating width or diameter. Larger gaps have felt loose on my printer.
+• Sliding key — 3.60 mm key in a 4.10 mm slot.
+• Locating pin — Ø2.72 mm pin through a Ø3.20 mm board hole into a Ø3.22 mm printed socket. Radial clearances were 0.24 and 0.25 mm.
+• Speaker — 40.5 × 28.5 mm housing in a 41.0 × 29.0 mm pocket. A bowed spring deflected 0.50 mm against the rigid back to keep it snug.
+• Use tapered lead-ins and 0.3–0.4 mm chamfers on bed-facing edges of moving parts. Test press fits, print-in-place joints, vertical gaps and other materials separately.
+
+Geometry that worked
+
+• Use about 2.7 mm structural walls and 2.8 mm panels. Brace tall posts and guides into nearby walls with short ribs. Tall, thin standalone features have wobbled and failed on earlier prints.
+• Print broad exterior faces down with recessed details. Use 45° chamfers, split large openings at the case seam and keep bridges short. Willow’s longest modeled bridge was 3.6 mm.
+• Prefer screwless joints that reopen without damage. Use positive stops and replaceable latches for retention. Willow used two identical sliding keys, a spare and a printed release pick. Print springs and split latches flat so they flex within the layers.
+
+Saved Bambu Studio settings
+
+• Generic PLA on textured PEI, 220 °C nozzle and 55 °C bed. Match the actual spool and plate.
+• 0.20 mm layers including the first, 0.62 mm line width, Arachne, 4 walls, 5 top and 5 bottom layers, 15% gyroid.
+• 5 mm outer brim, 0.18 mm brim gap, 0.15 mm elephant’s foot compensation, zero XY hole and contour compensation, supports off.
+• First layer 32 mm/s, outer walls 55 mm/s, inner walls 80 mm/s. Volumetric limit 12 mm³/s.
+• Nominal build volume 256 × 256 × 256 mm. The saved profile limits Z to 250 mm and excludes 18 × 28 mm at the front left. Leave room for an 8 mm brim.
+
+What to deliver
+
+• One unsliced 3MF for this printer and nozzle. Plate 1 should test the actual mating features at full size in their final print orientations. Plate 2 should contain the whole assembly. After cooling and brim removal, check insertion, retention and release before printing plate 2.
+• Verify watertight meshes, bed contact, spacing, overhangs, assembly paths and clearances, including plugs and wiring. Include oriented STLs, STEP and editable CAD source separately.
+• Save the 3MF in Downloads. Leave Bambu Studio closed. I’ll open and slice the project myself.
